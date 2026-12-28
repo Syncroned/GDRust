@@ -135,7 +135,8 @@ pub struct TriggerRuntime {
     pub scene: TriggerScene,
     pub group_opacity: HashMap<i32, f64>,
     fired: Vec<bool>,
-    touch_inside: Vec<bool>,
+    touch_toggle_state: Vec<bool>,
+    touch_input_held: bool,
     disabled_groups: HashSet<i32>,
     spawn_queue: Vec<(f64, i32)>,
     tweens: Vec<Tween>,
@@ -159,12 +160,13 @@ pub struct TriggerRuntime {
 impl TriggerRuntime {
     pub fn new(scene: TriggerScene) -> Self {
         let fired = vec![false; scene.triggers.len()];
-        let touch_inside = vec![false; scene.triggers.len()];
+        let touch_toggle_state = vec![true; scene.triggers.len()];
         Self {
             scene,
             group_opacity: HashMap::new(),
             fired,
-            touch_inside,
+            touch_toggle_state,
+            touch_input_held: false,
             disabled_groups: HashSet::new(),
             spawn_queue: Vec::new(),
             tweens: Vec::new(),
@@ -247,6 +249,23 @@ impl TriggerRuntime {
     }
 
     pub fn advance_with_player(&mut self, player_x: f64, player_y: f64, dt_seconds: f64) {
+        self.advance_with_player_input(player_x, player_y, dt_seconds, false, false);
+    }
+
+    /// Advance while exposing the rising edge of the primary jump input.
+    ///
+    /// Touch-triggered ordinary triggers are activated by a click/press after the player
+    /// has crossed their x position. Holding the input from before the crossing does not
+    /// activate them, matching the reconstructed runtime ordering.
+    pub fn advance_with_player_input(
+        &mut self,
+        player_x: f64,
+        player_y: f64,
+        dt_seconds: f64,
+        jump_pressed: bool,
+        jump_held: bool,
+    ) {
+        let jump_released = self.touch_input_held && !jump_held;
         self.time += dt_seconds;
         let player_delta = [player_x - self.player_x, player_y - self.player_y];
         let camera_delta = [
@@ -259,7 +278,13 @@ impl TriggerRuntime {
         self.player_y = player_y;
         self.fire_due_spawns();
         self.fire_crossed_triggers();
-        self.fire_touch_triggers();
+        if jump_pressed {
+            self.fire_touch_triggers();
+        }
+        if jump_pressed || jump_released {
+            self.update_touch_toggles(jump_pressed, jump_held);
+        }
+        self.touch_input_held = jump_held;
         self.advance_tweens(dt_seconds, player_delta, camera_delta);
         self.advance_camera_tweens(dt_seconds);
         for pulse in &mut self.pulses {
@@ -424,7 +449,11 @@ impl TriggerRuntime {
             let index = self.next_crossing;
             self.next_crossing += 1;
             let trigger = &self.scene.triggers[index];
-            if trigger.spawn_only || trigger.touch || self.trigger_disabled(trigger) {
+            if trigger.spawn_only
+                || trigger.touch
+                || matches!(trigger.kind, TriggerKind::TouchToggle)
+                || self.trigger_disabled(trigger)
+            {
                 continue;
             }
             if trigger.multi || !self.fired[index] {
@@ -437,17 +466,15 @@ impl TriggerRuntime {
     fn fire_touch_triggers(&mut self) {
         for index in 0..self.scene.triggers.len() {
             let trigger = &self.scene.triggers[index];
-            if !trigger.touch || self.trigger_disabled(trigger) {
-                self.touch_inside[index] = false;
+            if !trigger.touch
+                || trigger.x > self.player_x
+                || self.trigger_disabled(trigger)
+                || (!trigger.multi && self.fired[index])
+            {
                 continue;
             }
-            let inside = (self.player_x - trigger.x).abs() <= trigger.radius + 15.0
-                && (self.player_y - trigger.y).abs() <= trigger.radius + 15.0;
-            let was_inside = std::mem::replace(&mut self.touch_inside[index], inside);
-            if inside && !was_inside && (trigger.multi || !self.fired[index]) {
-                self.fired[index] = true;
-                self.activate(index);
-            }
+            self.fired[index] = true;
+            self.activate(index);
         }
     }
 
@@ -500,6 +527,49 @@ impl TriggerRuntime {
                 self.fired[index] = true;
                 self.activate(index);
             }
+        }
+    }
+
+    fn set_group_active(&mut self, group: i32, active: bool) {
+        if active {
+            self.disabled_groups.remove(&group);
+        } else {
+            self.disabled_groups.insert(group);
+        }
+        for index in self.target_indices(group) {
+            self.scene.objects[index].active = active;
+        }
+    }
+
+    fn update_touch_toggles(&mut self, jump_pressed: bool, jump_held: bool) {
+        for index in 0..self.scene.triggers.len() {
+            let trigger = &self.scene.triggers[index];
+            if !matches!(trigger.kind, TriggerKind::TouchToggle)
+                || trigger.x > self.player_x
+                || trigger.touch_player == 2
+                || self.trigger_disabled(trigger)
+            {
+                continue;
+            }
+            let active = if trigger.touch_hold {
+                if jump_held {
+                    trigger.touch_toggle_mode != 2
+                } else {
+                    trigger.touch_toggle_mode == 2
+                }
+            } else {
+                if !jump_pressed {
+                    continue;
+                }
+                match trigger.touch_toggle_mode {
+                    1 => true,
+                    2 => false,
+                    _ => !self.touch_toggle_state[index],
+                }
+            };
+            self.touch_toggle_state[index] = active;
+            let group = trigger.target_group;
+            self.set_group_active(group, active);
         }
     }
 
@@ -746,15 +816,9 @@ impl TriggerRuntime {
                 );
             }
             TriggerKind::Toggle => {
-                if trigger.activate_group {
-                    self.disabled_groups.remove(&trigger.target_group);
-                } else {
-                    self.disabled_groups.insert(trigger.target_group);
-                }
-                for index in self.target_indices(trigger.target_group) {
-                    self.scene.objects[index].active = trigger.activate_group;
-                }
+                self.set_group_active(trigger.target_group, trigger.activate_group);
             }
+            TriggerKind::TouchToggle => {}
             TriggerKind::Spawn => {
                 self.spawn_queue.push((
                     self.time + trigger.spawn_delay.max(0.0),
@@ -1060,14 +1124,49 @@ mod tests {
     }
 
     #[test]
-    fn touch_trigger_uses_player_overlap_rising_edge() {
+    fn touch_trigger_activates_on_press_after_center_x_crossing() {
         let mut runtime = runtime(
             "kA6,0;1,1,2,0,3,15,57,7;1,901,2,50,3,20,51,7,28,100,11,1,87,1;",
         );
-        runtime.advance_with_player(100.0, 0.0, 0.0);
+        runtime.advance_with_player_input(51.0, 0.0, 0.0, false, false);
         assert_eq!(runtime.scene.objects[0].move_offset, [0.0, 0.0]);
-        runtime.advance_with_player(45.0, 20.0, 0.0);
+        runtime.advance_with_player_input(52.0, 0.0, 0.0, true, true);
         assert_eq!(runtime.scene.objects[0].move_offset, [100.0, 0.0]);
+    }
+
+    #[test]
+    fn touch_trigger_does_not_activate_before_center_x_crossing() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,901,2,50,3,20,51,7,28,100,11,1,87,1;",
+        );
+        runtime.advance_with_player_input(49.0, 20.0, 0.0, true, true);
+        assert_eq!(runtime.scene.objects[0].move_offset, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn touch_toggle_switches_target_group_on_presses_after_crossing() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,1595,2,10,3,15,51,7;",
+        );
+        runtime.advance_with_player_input(11.0, 0.0, 0.0, true, true);
+        assert!(!runtime.scene.objects[0].active);
+        runtime.advance_with_player_input(12.0, 0.0, 0.0, false, false);
+        assert!(!runtime.scene.objects[0].active);
+        runtime.advance_with_player_input(13.0, 0.0, 0.0, true, true);
+        assert!(runtime.scene.objects[0].active);
+    }
+
+    #[test]
+    fn hold_touch_toggle_follows_input_state() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,1595,2,10,3,15,51,7,81,1;",
+        );
+        runtime.advance_with_player_input(11.0, 0.0, 0.0, false, false);
+        assert!(runtime.scene.objects[0].active);
+        runtime.advance_with_player_input(12.0, 0.0, 0.0, true, true);
+        assert!(runtime.scene.objects[0].active);
+        runtime.advance_with_player_input(13.0, 0.0, 0.0, false, false);
+        assert!(!runtime.scene.objects[0].active);
     }
 
     #[test]

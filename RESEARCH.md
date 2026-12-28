@@ -288,3 +288,8 @@ The playable `gd-level-viewer` harness explains why physical speed-portal collis
 ## Split object rotation keys
 
 Large 2.2 levels use object keys 131 and 132 alongside legacy rotation key6. Viewer reconstruction treats key131 as the initial visual rotation when either split key exists; if key131 is absent, key6 remains the initial rotation and key132 is a target/final rotation. The difference `132-131` (or `132-6`) is the object's split rotation delta. GDRust now exposes these as typed `LevelObject` accessors and uses the initial rotation in collision import and static rendering instead of incorrectly preferring key6 in every case.
+
+
+## Touch activation semantics
+
+Viewer runtime reconstruction establishes two separate touch systems. Ordinary triggers with property11 are not proximity-activated by their radius: they become eligible only after the player crosses the trigger center x and are fired by a later primary-input press edge. Merely holding input through the crossing does not activate them. Object1595 (Touch Toggle) is separate: once its center x is crossed, input transitions control target group51 according to hold property81 and toggle mode82. Toggle mode0 flips an initially-on state, mode1 forces on, mode2 forces off; hold mode follows input down/up transitions, with mode2 inverted in the reconstructed runtime. Property198 value2 is player-2-only and ignored for the primary player.

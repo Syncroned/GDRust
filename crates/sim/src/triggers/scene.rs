@@ -23,6 +23,7 @@ pub enum TriggerKind {
     CameraRotate,
     Toggle,
     Spawn,
+    TouchToggle,
 }
 
 
@@ -144,6 +145,9 @@ pub struct TriggerObject {
     pub activate_group: bool,
     pub spawn_delay: f64,
     pub radius: f64,
+    pub touch_hold: bool,
+    pub touch_toggle_mode: i32,
+    pub touch_player: i32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -220,6 +224,7 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         2015 => Some(TriggerKind::CameraRotate),
         1049 => Some(TriggerKind::Toggle),
         1268 => Some(TriggerKind::Spawn),
+        1595 => Some(TriggerKind::TouchToggle),
         _ => None,
     }
 }
@@ -451,6 +456,9 @@ impl TriggerScene {
                             .max(numeric_property(object, "128").unwrap_or(1.0).abs())
                             .max(numeric_property(object, "129").unwrap_or(1.0).abs())
                             .max(0.01),
+                    touch_hold: bool_property(object, "81"),
+                    touch_toggle_mode: numeric_property(object, "82").unwrap_or(0.0) as i32,
+                    touch_player: numeric_property(object, "198").unwrap_or(0.0) as i32,
                 });
             }
         }
