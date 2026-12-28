@@ -33,11 +33,19 @@ impl SolidBox {
 }
 
 pub fn player_outer_box(x: f64, y: f64) -> SolidBox {
-    SolidBox::from_internal_center(x, y, 30.0, 30.0)
+    player_outer_box_scaled(x, y, 1.0)
+}
+
+pub fn player_outer_box_scaled(x: f64, y: f64, scale: f64) -> SolidBox {
+    SolidBox::from_internal_center(x, y, 30.0 * scale, 30.0 * scale)
 }
 
 pub fn player_inner_box(x: f64, y: f64) -> SolidBox {
-    SolidBox::from_internal_center(x, y, 9.0, 9.0)
+    player_inner_box_scaled(x, y, 1.0)
+}
+
+pub fn player_inner_box_scaled(x: f64, y: f64, scale: f64) -> SolidBox {
+    SolidBox::from_internal_center(x, y, 9.0 * scale, 9.0 * scale)
 }
 
 pub fn boxes_overlap(a: SolidBox, b: SolidBox) -> bool {
@@ -73,5 +81,11 @@ pub struct JumpRing {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GravityPortal {
     pub inverse: bool,
+    pub collision: SolidBox,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SizePortal {
+    pub mini: bool,
     pub collision: SolidBox,
 }

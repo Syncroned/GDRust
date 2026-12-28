@@ -2,7 +2,7 @@ use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
-use crate::world::{GravityPortal, JumpPad, JumpRing, PadKind, RingKind, SolidBox};
+use crate::world::{GravityPortal, JumpPad, JumpRing, PadKind, RingKind, SizePortal, SolidBox};
 use crate::{GameMode, PlayerSpeed};
 
 /// Static collision geometry extracted from a parsed level.
@@ -19,6 +19,7 @@ pub struct StaticLevelCollision {
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
     pub gravity_portals: Vec<GravityPortal>,
+    pub size_portals: Vec<SizePortal>,
     pub stats: StaticCollisionStats,
 }
 
@@ -44,6 +45,7 @@ pub struct StaticCollisionStats {
     pub imported_pads: usize,
     pub imported_rings: usize,
     pub imported_gravity_portals: usize,
+    pub imported_size_portals: usize,
     pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -103,13 +105,19 @@ impl StaticLevelCollision {
                 4 => Some(false),
                 _ => None,
             };
+            let size_mini = match hitbox.object_type {
+                17 => Some(false),
+                18 => Some(true),
+                _ => None,
+            };
             let supported_type = hitbox.object_type == 0
                 || hitbox.object_type == 2
                 || portal_mode.is_some()
                 || portal_speed.is_some()
                 || pad_kind.is_some()
                 || ring_kind.is_some()
-                || gravity_inverse.is_some();
+                || gravity_inverse.is_some()
+                || size_mini.is_some();
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -183,6 +191,12 @@ impl StaticLevelCollision {
                     collision: collision_box,
                 });
                 out.stats.imported_gravity_portals += 1;
+            } else if let Some(mini) = size_mini {
+                out.size_portals.push(SizePortal {
+                    mini,
+                    collision: collision_box,
+                });
+                out.stats.imported_size_portals += 1;
             }
         }
         out

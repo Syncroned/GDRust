@@ -1,5 +1,5 @@
 use crate::level::{ModePortal, SpeedPortal};
-use crate::world::{GravityPortal, boxes_overlap, player_outer_box};
+use crate::world::{GravityPortal, SizePortal, boxes_overlap, player_outer_box_scaled};
 use crate::{
     BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
     RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
@@ -23,6 +23,7 @@ pub struct GameplayKernel {
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
     pub gravity_portals: Vec<GravityPortal>,
+    pub size_portals: Vec<SizePortal>,
     active_mode: GameMode,
 }
 
@@ -46,6 +47,7 @@ impl GameplayKernel {
             mode_portals: Vec::new(),
             speed_portals: Vec::new(),
             gravity_portals: Vec::new(),
+            size_portals: Vec::new(),
             active_mode: GameMode::Cube,
         }
     }
@@ -87,7 +89,7 @@ impl PhysicsKernel for GameplayKernel {
         if state.dead {
             return;
         }
-        let outer = player_outer_box(state.x, state.y);
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         let speed = self
             .speed_portals
             .iter()
@@ -95,6 +97,13 @@ impl PhysicsKernel for GameplayKernel {
             .map(|portal| portal.speed);
         if let Some(speed) = speed {
             self.set_speed(speed);
+        }
+        for portal in &self.size_portals {
+            if boxes_overlap(outer, portal.collision) && state.mini != portal.mini && !state.dead {
+                state.mini = portal.mini;
+                state.scale = if portal.mini { 0.6 } else { 1.0 };
+                break;
+            }
         }
         for portal in &self.gravity_portals {
             if boxes_overlap(outer, portal.collision)
@@ -139,6 +148,7 @@ mod tests {
         on_ground: bool,
         #[serde(rename = "upsideDown")]
         upside_down: bool,
+        scale: f64,
     }
 
     fn oracle_mode(mode: &str) -> GameMode {
@@ -247,6 +257,94 @@ mod tests {
                 );
                 assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
             }
+        }
+    }
+    #[test]
+    fn matches_mini_size_portal_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_mini_size_portal.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.size_portals.push(SizePortal {
+            mini: true,
+            collision: SolidBox::from_level_center(20.0, 15.0, 31.0, 90.0),
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: sample.tick >= 2,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+                ("scale", state.scale, sample.scale),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+    #[test]
+    fn matches_size_portal_roundtrip_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_size_portal_roundtrip.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.size_portals.push(SizePortal {
+            mini: true,
+            collision: SolidBox::from_level_center(20.0, 15.0, 31.0, 90.0),
+        });
+        kernel.size_portals.push(SizePortal {
+            mini: false,
+            collision: SolidBox::from_level_center(250.0, 15.0, 31.0, 90.0),
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: sample.tick >= 2,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+                ("scale", state.scale, sample.scale),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
 }

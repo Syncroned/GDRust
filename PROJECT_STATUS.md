@@ -70,4 +70,4 @@ Latest local verification before initial public push:
 - `cargo test -p gd_sim --lib`: passing, 26 tests.
 - Local external fixture ingestion: 115, 7609, 52529 and 79199 objects across four user-supplied GMDs.
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, 29 tests.
+- `cargo test --workspace --no-fail-fast`: passing, 31 tests.

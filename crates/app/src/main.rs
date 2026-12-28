@@ -177,6 +177,7 @@ fn main() -> Result<()> {
             kernel.ship.solids = collision.solids.clone();
             kernel.ship.hazards = collision.hazards.clone();
             kernel.gravity_portals = collision.gravity_portals;
+            kernel.size_portals = collision.size_portals;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()

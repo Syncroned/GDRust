@@ -90,6 +90,7 @@ pub struct PlayerState {
     pub mode: GameMode,
     pub upside_down: bool,
     pub mini: bool,
+    pub scale: f64,
     pub on_ground: bool,
     pub dead: bool,
 }
@@ -107,6 +108,7 @@ impl Default for PlayerState {
             mode: GameMode::Cube,
             upside_down: false,
             mini: false,
+            scale: 1.0,
             on_ground: false,
             dead: false,
         }

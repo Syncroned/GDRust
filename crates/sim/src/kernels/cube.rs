@@ -1,6 +1,6 @@
 use crate::world::{
-    JumpPad, JumpRing, PadKind, RingKind, SolidBox, boxes_overlap, player_inner_box,
-    player_outer_box,
+    JumpPad, JumpRing, PadKind, RingKind, SolidBox, boxes_overlap, player_inner_box_scaled,
+    player_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
@@ -70,7 +70,7 @@ impl CubeKernel {
         if self.pad_latches.len() != self.pads.len() {
             self.pad_latches.resize(self.pads.len(), false);
         }
-        let outer = player_outer_box(state.x, state.y);
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         for index in 0..self.pads.len() {
             let pad = self.pads[index];
             let overlapping = boxes_overlap(outer, pad.collision);
@@ -102,7 +102,7 @@ impl CubeKernel {
         if state.dead || self.rings.is_empty() || !input.jump_held || !fresh_press {
             return;
         }
-        let outer = player_outer_box(state.x, state.y);
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         for ring in &self.rings {
             if !boxes_overlap(outer, ring.collision) {
                 continue;
@@ -134,7 +134,7 @@ impl CubeKernel {
             return;
         }
 
-        let outer = player_outer_box(state.x, state.y);
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         for hazard in &self.hazards {
             if boxes_overlap(outer, *hazard) {
                 state.dead = true;
@@ -142,7 +142,7 @@ impl CubeKernel {
             }
         }
 
-        let inner = player_inner_box(state.x, state.y);
+        let inner = player_inner_box_scaled(state.x, state.y, state.scale);
         let mut landed = false;
         for solid in &self.solids {
             if boxes_overlap(outer, *solid) && inner.bottom >= solid.top {
@@ -157,7 +157,7 @@ impl CubeKernel {
             return;
         }
 
-        let inner = player_inner_box(state.x, state.y);
+        let inner = player_inner_box_scaled(state.x, state.y, state.scale);
         for solid in &self.solids {
             if boxes_overlap(inner, *solid) {
                 state.dead = true;
@@ -175,14 +175,19 @@ impl PhysicsKernel for CubeKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
+        let jump_velocity = if state.mini {
+            self.jump_velocity_per_frame * 0.8
+        } else {
+            self.jump_velocity_per_frame
+        };
         if input.jump_held && state.on_ground {
             state.velocity_y = if state.upside_down {
-                -self.jump_velocity_per_frame
+                -jump_velocity
             } else {
-                self.jump_velocity_per_frame
+                jump_velocity
             };
             state.on_ground = false;
-            if fresh_press {
+            if fresh_press && !state.mini {
                 state.velocity_y += if state.upside_down {
                     self.gravity_per_frame * dt_frames
                 } else {
@@ -222,8 +227,13 @@ impl PhysicsKernel for CubeKernel {
             state.velocity_y = self.pad_boost_velocity;
         }
 
-        if !state.upside_down && state.velocity_y <= 0.0 && state.y <= self.ground_y {
-            state.y = self.ground_y;
+        let ground_center_y = if state.mini {
+            self.ground_y - 6.0
+        } else {
+            self.ground_y
+        };
+        if !state.upside_down && state.velocity_y <= 0.0 && state.y <= ground_center_y {
+            state.y = ground_center_y;
             state.velocity_y = 0.0;
             state.on_ground = true;
         }
