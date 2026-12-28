@@ -57,6 +57,10 @@ impl StaticLevelCollision {
         let mut out = Self::default();
         out.stats.object_count = level.objects.len();
         for object in &level.objects {
+            if object.get("121") == Some("1") {
+                out.stats.skipped_no_touch += 1;
+                continue;
+            }
             let Some(id) = object.id() else {
                 out.stats.unknown_objects += 1;
                 continue;
