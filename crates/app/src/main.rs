@@ -102,6 +102,7 @@ fn main() -> Result<()> {
             kernel.speed_portals = collision.speed_portals;
             kernel.cube.pads = collision.pads;
             kernel.cube.rings = collision.rings;
+            kernel.gravity_portals = collision.gravity_portals;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()

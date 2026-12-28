@@ -1,5 +1,5 @@
 use crate::level::{ModePortal, SpeedPortal};
-use crate::world::{boxes_overlap, player_outer_box};
+use crate::world::{GravityPortal, boxes_overlap, player_outer_box};
 use crate::{
     BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
     RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
@@ -22,6 +22,7 @@ pub struct GameplayKernel {
     pub swing: SwingKernel,
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
+    pub gravity_portals: Vec<GravityPortal>,
     active_mode: GameMode,
 }
 
@@ -44,6 +45,7 @@ impl GameplayKernel {
             swing: SwingKernel::normal_speed(),
             mode_portals: Vec::new(),
             speed_portals: Vec::new(),
+            gravity_portals: Vec::new(),
             active_mode: GameMode::Cube,
         }
     }
@@ -94,6 +96,17 @@ impl PhysicsKernel for GameplayKernel {
         if let Some(speed) = speed {
             self.set_speed(speed);
         }
+        for portal in &self.gravity_portals {
+            if boxes_overlap(outer, portal.collision)
+                && state.upside_down != portal.inverse
+                && !state.dead
+            {
+                state.upside_down = portal.inverse;
+                state.velocity_y = 0.0;
+                state.on_ground = false;
+                break;
+            }
+        }
         for portal in &self.mode_portals {
             if portal.mode != self.active_mode && boxes_overlap(outer, portal.collision) {
                 self.active_mode = portal.mode;
@@ -124,6 +137,8 @@ mod tests {
         mode: String,
         #[serde(rename = "onGround")]
         on_ground: bool,
+        #[serde(rename = "upsideDown")]
+        upside_down: bool,
     }
 
     fn oracle_mode(mode: &str) -> GameMode {
@@ -178,6 +193,60 @@ mod tests {
                 sample.tick
             );
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_gravity_portal_oracles() {
+        for (oracle_text, inverse_only) in [
+            (
+                include_str!("../../../../fixtures/traces/cube_inverse_gravity_portal.json"),
+                true,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_gravity_portal_roundtrip.json"),
+                false,
+            ),
+        ] {
+            let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.gravity_portals.push(GravityPortal {
+                inverse: true,
+                collision: SolidBox::from_level_center(100.0, 15.0, 25.0, 75.0),
+            });
+            if !inverse_only {
+                kernel.gravity_portals.push(GravityPortal {
+                    inverse: false,
+                    collision: SolidBox::from_level_center(250.0, 15.0, 25.0, 75.0),
+                });
+            }
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "tick {} {}: actual {:?}, oracle {:?}",
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "tick {}",
+                    sample.tick
+                );
+                assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+            }
         }
     }
 }

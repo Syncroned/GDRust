@@ -69,3 +69,9 @@ pub struct JumpRing {
     pub kind: RingKind,
     pub collision: SolidBox,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GravityPortal {
+    pub inverse: bool,
+    pub collision: SolidBox,
+}

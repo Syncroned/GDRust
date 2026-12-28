@@ -2,7 +2,7 @@ use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
-use crate::world::{JumpPad, JumpRing, PadKind, RingKind, SolidBox};
+use crate::world::{GravityPortal, JumpPad, JumpRing, PadKind, RingKind, SolidBox};
 use crate::{GameMode, PlayerSpeed};
 
 /// Static collision geometry extracted from a parsed level.
@@ -18,6 +18,7 @@ pub struct StaticLevelCollision {
     pub speed_portals: Vec<SpeedPortal>,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
+    pub gravity_portals: Vec<GravityPortal>,
     pub stats: StaticCollisionStats,
 }
 
@@ -42,6 +43,7 @@ pub struct StaticCollisionStats {
     pub imported_speed_portals: usize,
     pub imported_pads: usize,
     pub imported_rings: usize,
+    pub imported_gravity_portals: usize,
     pub skipped_rotated_solids: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -96,12 +98,18 @@ impl StaticLevelCollision {
                 13 => Some(RingKind::Gravity),
                 _ => None,
             };
+            let gravity_inverse = match hitbox.object_type {
+                3 => Some(true),
+                4 => Some(false),
+                _ => None,
+            };
             let supported_type = hitbox.object_type == 0
                 || hitbox.object_type == 2
                 || portal_mode.is_some()
                 || portal_speed.is_some()
                 || pad_kind.is_some()
-                || ring_kind.is_some();
+                || ring_kind.is_some()
+                || gravity_inverse.is_some();
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -165,6 +173,12 @@ impl StaticLevelCollision {
                     collision: collision_box,
                 });
                 out.stats.imported_rings += 1;
+            } else if let Some(inverse) = gravity_inverse {
+                out.gravity_portals.push(GravityPortal {
+                    inverse,
+                    collision: collision_box,
+                });
+                out.stats.imported_gravity_portals += 1;
             }
         }
         out
