@@ -15,7 +15,7 @@ Implemented:
 - Rectangular hazard collision validated against a standard spike oracle trace.
 - Circular saw/hazard collision validated against center-aligned and vertically offset oracle traces, including the original game's imperfect center/corner-only circle test.
 - Normal-size wave, ship, UFO, ball, robot, spider, and swing-copter empty-level movement validated for both input polarities, including floor/ceiling contact where reached; wave, ball and robot speed-dependent movement is validated across all five speed-table entries, and ship/UFO/swing/robot inverted-gravity input patterns are oracle-validated.
-- Embedded factual object collision metadata for 2170 object IDs.
+- Embedded factual object collision metadata for 2170 object IDs, including decompilation-backed Collision Block type39 rectangular solid import (oracle-unvalidated).
 - First horizontal follow-camera approximation validated on the flat-ground oracle trace.
 - Deterministic simulation/rendering separation at the architecture level.
 - Configurable fixed-step scheduler, currently defaulting to 240 Hz as a research hypothesis.
