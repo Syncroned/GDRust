@@ -32,11 +32,12 @@ Implemented and test-covered:
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
 - Oracle-probed green gravity modulator behavior, including per-tick gravity toggling and velocity halving.
+- Oracle-validated normal-gravity spider pad auto-teleport and airborne spider-orb input teleport, including the spider-specific 27x27 outer interaction rectangle.
 
 Not implemented / not canonical yet:
 
 - Collision remains a first-pass oracle model; rectangular objects and circular hazards are covered, but slopes, platforms, ice, moving objects and much richer original collision semantics are missing.
-- Spider/teleport/toggle orbs, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing.
+- Teleport/toggle orbs, reverse-gravity spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing.
 - No trigger execution.
 - Camera behavior is only a first horizontal follow approximation.
 - Object rendering is partial and lacks glow blending, exact color inheritance, child hierarchies, particles, camera effects and exact visual parity.

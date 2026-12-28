@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
-use crate::world::{CollisionList, HazardObject};
+use crate::world::{CollisionList, HazardObject, SolidBox, boxes_overlap};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size spider movement in empty floor/ceiling bounds.
@@ -11,6 +11,8 @@ pub struct SpiderKernel {
     press_consumed: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
+    pub spider_pads: CollisionList,
+    pub spider_orbs: CollisionList,
 }
 
 impl Default for SpiderKernel {
@@ -28,6 +30,8 @@ impl SpiderKernel {
             press_consumed: false,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
+            spider_pads: CollisionList::default(),
+            spider_orbs: CollisionList::default(),
         }
     }
 }
@@ -40,6 +44,7 @@ impl PhysicsKernel for SpiderKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let buffered_press = input.jump_held && !self.press_consumed;
+        let mut spider_pad_activated = false;
         if buffered_press && state.on_ground {
             state.upside_down = !state.upside_down;
             if state.upside_down {
@@ -67,8 +72,54 @@ impl PhysicsKernel for SpiderKernel {
 
         collide_rectangular_objects(state, &self.solids, &self.hazards);
 
+        if !state.dead {
+            let outer = SolidBox::from_internal_center(
+                state.x,
+                state.y,
+                27.0 * state.scale,
+                27.0 * state.scale,
+            );
+            if buffered_press
+                && self
+                    .spider_orbs
+                    .overlapping(outer)
+                    .into_iter()
+                    .any(|orb| boxes_overlap(orb, outer))
+            {
+                state.upside_down = !state.upside_down;
+                if state.upside_down {
+                    state.y = self.ceiling_center_y;
+                    state.velocity_y = 1.0;
+                } else {
+                    state.y = self.floor_center_y;
+                    state.velocity_y = -1.0;
+                }
+                state.on_ground = false;
+                spider_pad_activated = true;
+                self.press_consumed = true;
+            } else if self
+                .spider_pads
+                .overlapping(outer)
+                .into_iter()
+                .any(|pad| boxes_overlap(pad, outer))
+            {
+                state.upside_down = !state.upside_down;
+                if state.upside_down {
+                    state.y = self.ceiling_center_y;
+                    state.velocity_y = 1.0;
+                } else {
+                    state.y = self.floor_center_y;
+                    state.velocity_y = -1.0;
+                }
+                state.on_ground = false;
+                spider_pad_activated = true;
+            }
+        }
+
         state.on_ground = false;
-        if !state.upside_down && state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
+        if spider_pad_activated {
+            state.on_ground = false;
+        } else if !state.upside_down && state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
             state.y = self.floor_center_y;
             state.on_ground = true;
         } else if state.upside_down && state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
@@ -116,6 +167,47 @@ mod tests {
                 },
                 1.0 / 240.0,
             );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+            assert_eq!(
+                state.upside_down, sample.upside_down,
+                "tick {} upside_down",
+                sample.tick
+            );
+        }
+    }
+
+    #[test]
+    fn matches_spider_pad_teleport_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/spider_pad_teleport.json"
+        ))
+        .unwrap();
+        let mut kernel = SpiderKernel::normal_speed();
+        kernel
+            .spider_pads
+            .push(crate::world::SolidBox::from_level_center(
+                100.0, 15.0, 30.0, 30.0,
+            ));
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
             for (field, actual, expected) in [
                 ("x", state.x, sample.x),
                 ("y", state.y, sample.y),

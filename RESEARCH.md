@@ -103,3 +103,12 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 3. Map function names/addresses from Geode bindings into zword queries.
 4. Record each conclusion with evidence, confidence and version scope.
 5. Validate conclusions through executable comparison where possible; otherwise mark them as inferred.
+
+
+### Spider interaction objects
+
+- `sim.playerRect()` reports a 27x27 outer rectangle for normal spider gameplay, unlike the cube's 30x30 rectangle. This difference exactly explains the observed spider-pad activation tick when using the authored 30x30 pad object rectangle; no unexplained pad-width shrink is needed.
+- Object 3005 (type44) is the spider pad. In an isolated normal-gravity floor probe it activates without input, toggles gravity upside-down, moves the player directly to the section ceiling center and sets vertical velocity to +1 on the activation tick. The oracle marks the activation tick airborne, then grounded on the following tick while vertical velocity continues increasing by 0.129 per tick.
+- Object 3004 (type43) is the spider orb. Its authored hitbox scale is 1.2x1.2 (36x36 at base size). In an airborne probe after a cube jump and spider portal, a fresh press while overlapping it toggles gravity and teleports to the section ceiling with the same +1 vertical velocity.
+- Oracle input probes must use `sim.push()`/`sim.release()` around fixed `sim.step(0.25)` calls. The step argument is timestep, not input state; treating it as input produces invalid spider probes.
+- Reverse-gravity/ceiling-mounted spider pad behavior has not yet been validated; simple upside-down placement probes did not activate and may require correct orientation semantics.

@@ -23,6 +23,8 @@ pub struct StaticLevelCollision {
     pub rings: Vec<JumpRing>,
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
+    pub spider_pads: CollisionList,
+    pub spider_orbs: CollisionList,
     pub dash_stops: CollisionList,
     pub stats: StaticCollisionStats,
 }
@@ -50,6 +52,8 @@ pub struct StaticCollisionStats {
     pub imported_rings: usize,
     pub imported_gravity_portals: usize,
     pub imported_size_portals: usize,
+    pub imported_spider_pads: usize,
+    pub imported_spider_orbs: usize,
     pub imported_dash_stops: usize,
     pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
@@ -134,6 +138,8 @@ impl StaticLevelCollision {
                 || gravity_inverse.is_some()
                 || hitbox.object_type == 42
                 || size_mini.is_some()
+                || hitbox.object_type == 43
+                || hitbox.object_type == 44
                 || id == 1829;
             if !supported_type {
                 out.stats.unsupported_objects += 1;
@@ -233,6 +239,16 @@ impl StaticLevelCollision {
                     collision: collision_box,
                 });
                 out.stats.imported_size_portals += 1;
+            } else if hitbox.object_type == 43 {
+                out.spider_orbs.push(collision_box);
+                out.stats.imported_spider_orbs += 1;
+            } else if hitbox.object_type == 44 {
+                let center_x = (collision_box.left + collision_box.right) * 0.5;
+                let center_y = (collision_box.bottom + collision_box.top) * 0.5;
+                out.spider_pads.push(SolidBox::from_internal_center(
+                    center_x, center_y, width, height,
+                ));
+                out.stats.imported_spider_pads += 1;
             } else if id == 1829 {
                 out.dash_stops.push(collision_box);
                 out.stats.imported_dash_stops += 1;
@@ -269,6 +285,28 @@ mod tests {
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_gravity_portals, 1);
         assert!(collision.gravity_portals[0].toggle);
+    }
+
+    #[test]
+    fn imports_spider_orbs() {
+        let level = parse_level_data("kS38,1;1,3004,2,70,3,60;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_spider_orbs, 1);
+        assert_eq!(
+            collision.spider_orbs[0].right - collision.spider_orbs[0].left,
+            36.0
+        );
+    }
+
+    #[test]
+    fn imports_spider_pads() {
+        let level = parse_level_data("kS38,1;1,3005,2,100,3,15;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_spider_pads, 1);
+        assert_eq!(
+            collision.spider_pads[0].right - collision.spider_pads[0].left,
+            30.0
+        );
     }
 
     #[test]

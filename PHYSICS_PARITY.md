@@ -30,13 +30,14 @@ Partially implemented and oracle-probed:
 - Green gravity modulator per-tick gravity toggling and vertical-velocity halving; the isolated oracle trace currently matches within 3e-4 because exact floating-point/rounding ordering remains unresolved.
 - Yellow, pink, gravity, green, black and red jump orb impulses, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
+- Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.
 
 Not implemented:
 
 - Complete collision resolution: slopes, platforms, ice, moving objects and all special hitboxes.
-- Spider, teleport and toggle orb behavior; dash interaction with slopes, objects and mode-specific cases.
+- Teleport and toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases.
 - General object collision for non-cube modes.
 - Dual mode.
 - Platformer movement.
@@ -59,6 +60,8 @@ Not implemented:
 | Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs | medium | matches within 1e-5 in isolated probes |
 | Circular hazard collision | Oracle traces `cube_saw_center_death.json` and `cube_saw_offset_death.json`; GDPlayer decompilation of `objectIntersectsCircle` | medium-high | matches within 1e-6 for isolated saw probes; importer derives explicit/shared radii |
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
+| Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
+| Airborne spider orb | Oracle trace `spider_orb_airborne.json` | medium-high | matches within 1e-6 for cube-jump/spider-portal airborne-to-ceiling isolated probe |
 
 
 
@@ -86,7 +89,7 @@ Comparison output must identify:
 
 ## Current discrepancies
 
-Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), one standard rectangular spike death probe, two circular saw death probes, and normal-size empty-level free/held movement for wave, ship, UFO, ball, robot, spider, and swing-copter, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
+Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), one standard rectangular spike death probe, two circular saw death probes, isolated normal-gravity spider pad/orb teleport probes, and normal-size empty-level free/held movement for wave, ship, UFO, ball, robot, spider, and swing-copter, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
 
 ## Numerical policy
 

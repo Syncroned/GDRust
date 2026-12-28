@@ -231,6 +231,10 @@ fn main() -> Result<()> {
             kernel.robot.hazards = collision.hazards.clone();
             kernel.spider.solids = collision.solids.clone();
             kernel.spider.hazards = collision.hazards.clone();
+            kernel.spider.spider_pads = collision.spider_pads.clone();
+            kernel.spider.spider_orbs = collision.spider_orbs.clone();
+            kernel.spider.spider_pads = collision.spider_pads.clone();
+            kernel.spider.spider_orbs = collision.spider_orbs.clone();
             kernel.swing.solids = collision.solids.clone();
             kernel.swing.hazards = collision.hazards.clone();
             kernel.gravity_portals = collision.gravity_portals;
@@ -271,7 +275,7 @@ fn main() -> Result<()> {
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
                     "final": last,
-                    "warning": "only unrotated solid/hazard hitboxes and mode/speed portals and jump pads/rings are currently imported; triggers, slopes, circular hazards and moving objects are not yet active"
+                    "warning": "only supported solid/hazard hitboxes, portals, pads/rings and spider interaction objects are currently imported; triggers, slopes and moving objects are not yet active"
                 }))?
             );
         }
