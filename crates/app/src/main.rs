@@ -307,6 +307,25 @@ fn main() -> Result<()> {
                     });
                 }
             }
+            let white_pixel = image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 255, 255, 255]));
+            let ground_texture = renderer.upload_sprite(&white_pixel);
+            instances.insert(
+                0,
+                SpriteInstance {
+                    texture: ground_texture,
+                    center_x: 74.8,
+                    center_y: 45.0,
+                    width: 569.6,
+                    height: 90.0,
+                    rotation_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: color_channels
+                        .get(&1001)
+                        .copied()
+                        .unwrap_or([0.0, 0.4, 1.0, 1.0]),
+                },
+            );
             if let Some(player_frame) = library.frame("player_01_001.png") {
                 let player_texture = renderer.upload_sprite(player_frame);
                 instances.push(SpriteInstance {

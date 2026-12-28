@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+image = "0.25"
 anyhow.workspace = true
 clap.workspace = true
 gd_level.workspace = true
