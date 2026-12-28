@@ -32,6 +32,7 @@ pub struct CubeKernel {
     last_slope_target: f64,
     slope_jump_buffered: bool,
     ground_contact: bool,
+    solid_support_contact: bool,
     ground_grace_ticks: u32,
     ground_state_initialized: bool,
     previous_upside_down: bool,
@@ -68,6 +69,7 @@ impl CubeKernel {
             last_slope_target: 0.0,
             slope_jump_buffered: false,
             ground_contact: false,
+            solid_support_contact: false,
             ground_grace_ticks: 0,
             ground_state_initialized: false,
             previous_upside_down: false,
@@ -263,6 +265,20 @@ impl CubeKernel {
         self.on_slope = contacted;
     }
 
+    fn solid_support_still_overlaps(&self, state: &PlayerState) -> bool {
+        let radius = 15.0 * state.scale;
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        self.solids.overlapping(outer).iter().any(|solid| {
+            outer.left < solid.right
+                && outer.right > solid.left
+                && if state.upside_down {
+                    (state.y - (solid.bottom - radius)).abs() < 0.1
+                } else {
+                    (state.y - (solid.top + radius)).abs() < 0.1
+                }
+        })
+    }
+
     fn collide_static_solids(&mut self, state: &mut PlayerState) -> bool {
         collide_rectangular_objects(state, &self.solids, &self.hazards)
     }
@@ -293,6 +309,13 @@ impl PhysicsKernel for CubeKernel {
         if !input.jump_held {
             self.ring_input_consumed = false;
             self.dash_input_consumed = false;
+        }
+
+        let dx = (self.speed_units_per_second * dt_seconds) as f32;
+        state.x = ((state.x as f32) + dx) as f64;
+        if self.solid_support_contact && !self.solid_support_still_overlaps(state) {
+            self.ground_contact = false;
+            self.solid_support_contact = false;
         }
 
         let fresh_press = input.jump_held
@@ -351,9 +374,6 @@ impl PhysicsKernel for CubeKernel {
             state.velocity_y = state.velocity_y.max(-15.0);
         }
 
-        let dx = (self.speed_units_per_second * dt_seconds) as f32;
-        state.x = ((state.x as f32) + dx) as f64;
-
         if (!self.ground_contact || self.on_slope) && !state.dashing {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
@@ -379,15 +399,17 @@ impl PhysicsKernel for CubeKernel {
         let ring_activated = self.collide_rings(state, input, fresh_press);
         let pad_activated = self.collide_pads(state);
         self.collide_slopes(state, fresh_press);
-        support_contact |= self.collide_static_solids(state);
+        let static_support = self.collide_static_solids(state);
+        support_contact |= static_support;
         if ring_activated || pad_activated {
             support_contact = false;
         }
         support_contact |= self.on_slope;
         self.ground_contact = support_contact;
+        self.solid_support_contact = static_support && support_contact;
         if support_contact {
-            self.ground_grace_ticks = 11;
-        } else if self.ground_grace_ticks > 0 {
+            self.ground_grace_ticks = 10;
+        } else if state.upside_down && self.ground_grace_ticks > 0 {
             self.ground_grace_ticks -= 1;
             if self.ground_grace_ticks == 0 {
                 state.on_ground = false;
@@ -884,4 +906,121 @@ mod tests {
             |tick| tick >= 2,
         );
     }
+    #[test]
+    fn matches_block_edge_landing_and_side_death_oracles() {
+        #[derive(Deserialize)]
+        struct EdgeOracleTrace {
+            cases: Vec<EdgeOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct EdgeOracleCase {
+            #[serde(rename = "centerX")]
+            center_x: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: EdgeOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_block_edges.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.solids.push(crate::world::SolidBox::from_level_center(
+                case.center_x,
+                30.0,
+                30.0,
+                30.0,
+            ));
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..55).contains(&sample.tick),
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_05,
+                        "x{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.center_x,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(state.on_ground, sample.on_ground, "x{} tick {} ground", case.center_x, sample.tick);
+                assert_eq!(state.dead, sample.dead, "x{} tick {} dead", case.center_x, sample.tick);
+            }
+        }
+    }
+
+    #[test]
+    fn matches_top_edge_input_timing_oracles() {
+        #[derive(Deserialize)]
+        struct TopEdgeOracleTrace {
+            cases: Vec<TopEdgeOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct TopEdgeOracleCase {
+            #[serde(rename = "pressTick")]
+            press_tick: u64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: TopEdgeOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_top_edge_input.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.solids.push(crate::world::SolidBox::from_level_center(
+                178.0, 30.0, 30.0, 30.0,
+            ));
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..55).contains(&sample.tick)
+                            || (case.press_tick..case.press_tick + 2).contains(&sample.tick),
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_05,
+                        "press {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.press_tick,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "press {} tick {} ground",
+                    case.press_tick, sample.tick
+                );
+            }
+        }
+    }
+
 }

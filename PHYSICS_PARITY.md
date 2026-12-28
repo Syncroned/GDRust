@@ -73,7 +73,7 @@ Not implemented:
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
 | Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
 | Airborne spider orb | Oracle trace `spider_orb_airborne.json` | medium-high | matches within 1e-6 for cube-jump/spider-portal airborne-to-ceiling isolated probe |
-| Inverted-gravity solid underside landing | Oracle traces `cube_upside_solid_landing.json` and `cube_edge_coyote.json` | high | landing, horizontal edge exit, exposed ground-flag hysteresis and the final valid/invalid coyote-jump ticks match |
+| Rectangular block edge interaction | Oracle traces `cube_block_edges.json`, `cube_top_edge_input.json`, `cube_upside_solid_landing.json` and `cube_edge_coyote.json` | high | permissive leading-edge landing, trailing-edge side death, normal-gravity edge input timing, inverted underside hysteresis and final valid/invalid inverted input ticks match |
 | Unrotated descending floor slope | Oracle trace `cube_slope45_downhill.json`, after repairing missing `atanf`/`atan2` imports in the local translated executable harness | medium-high | matches x/y/vy/ground state within 1e-5 for all ticks in one no-input probe and one press-at-slope jump probe; rotated, ceiling and non-cube variants remain unimplemented |
 
 
