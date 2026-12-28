@@ -9,6 +9,9 @@ pub struct CameraStateLike {
     pub x: f32,
     pub y: f32,
     pub zoom: f32,
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub rotation_degrees: f32,
 }
 
 use thiserror::Error;

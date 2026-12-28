@@ -351,10 +351,17 @@ fn push_sprite_vertices(
         }
         let wx = instance.center_x + lx * cos - ly * sin;
         let wy = instance.center_y + lx * sin + ly * cos;
-        let px = (wx - camera.x) * scale_x;
-        let py_up = (wy - camera.y) * scale_y;
-        let ndc_x = px / viewport_width as f32 * 2.0 - 1.0;
-        let ndc_y = 1.0 - (viewport_height as f32 - py_up) / viewport_height as f32 * 2.0;
+        let zoom = camera.zoom.max(0.05);
+        let px = (wx - camera.x - camera.offset_x) * scale_x * zoom;
+        let py_up = (wy - camera.y - camera.offset_y) * scale_y * zoom;
+        let center_x = viewport_width as f32 * 0.5;
+        let center_y = viewport_height as f32 * 0.5;
+        let rotation = -camera.rotation_degrees.to_radians();
+        let (rotation_sin, rotation_cos) = rotation.sin_cos();
+        let rotated_x = (px - center_x) * rotation_cos - (py_up - center_y) * rotation_sin + center_x;
+        let rotated_y = (px - center_x) * rotation_sin + (py_up - center_y) * rotation_cos + center_y;
+        let ndc_x = rotated_x / viewport_width as f32 * 2.0 - 1.0;
+        let ndc_y = 1.0 - (viewport_height as f32 - rotated_y) / viewport_height as f32 * 2.0;
         vertices.push(Vertex {
             position: [ndc_x, ndc_y],
             uv: [u, v],

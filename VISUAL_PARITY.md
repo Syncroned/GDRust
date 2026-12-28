@@ -18,6 +18,7 @@ Implemented:
 - Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
 - Player cube sprite composited at the initial state in static probe renders.
+- Camera zoom, offset and rotation transform support in the sprite projection path, matching the trigger timeline representation but not yet coupled to live trigger execution.
 
 Not implemented / incomplete:
 
@@ -27,7 +28,7 @@ Not implemented / incomplete:
 - Correct z-order and object ordering across layers, batches and additive/normal groups.
 - Moving objects and trigger-driven visual state.
 - Background/ground sprite geometry, parallax, line details and texture variation.
-- Camera effects, zoom, rotation, shake and free-object camera modes.
+- Camera-trigger composition with the follow camera, shake and free-object camera modes.
 - Particles, trails, screen effects, UI, text and editor/helper rendering.
 - Automated screenshot alignment, perceptual comparison and categorized pixel-difference reports.
 

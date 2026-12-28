@@ -522,6 +522,9 @@ fn main() -> Result<()> {
                     x: -210.0,
                     y: 35.0,
                     zoom: 1.0,
+                    offset_x: 0.0,
+                    offset_y: 0.0,
+                    rotation_degrees: 0.0,
                 },
                 {
                     let color = color_channels
