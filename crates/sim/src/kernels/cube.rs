@@ -25,6 +25,7 @@ pub struct CubeKernel {
     pub rings: Vec<JumpRing>,
     pad_latches: Vec<bool>,
     previous_jump_held: bool,
+    previous_scale: f64,
     ring_input_consumed: bool,
     dash_input_consumed: bool,
     on_slope: bool,
@@ -56,6 +57,7 @@ impl CubeKernel {
             rings: Vec::new(),
             pad_latches: Vec::new(),
             previous_jump_held: false,
+            previous_scale: 1.0,
             ring_input_consumed: false,
             dash_input_consumed: false,
             on_slope: false,
@@ -72,6 +74,23 @@ impl CubeKernel {
 }
 
 impl CubeKernel {
+    fn pad_impulse(kind: PadKind, scale: f64, upside_down: bool) -> f64 {
+        let base = match kind {
+            PadKind::Yellow => 16.0,
+            PadKind::Pink => 10.4,
+            PadKind::Gravity => 6.4,
+            PadKind::Red => 20.0,
+        } * if scale == 1.0 { 1.0 } else { 0.8 };
+        match kind {
+            PadKind::Gravity => {
+                if upside_down { base } else { -base }
+            }
+            _ => {
+                if upside_down { -base } else { base }
+            }
+        }
+    }
+
     fn collide_pads(&mut self, state: &mut PlayerState) {
         if state.dead || self.pads.is_empty() {
             return;
@@ -84,35 +103,13 @@ impl CubeKernel {
             let pad = self.pads[index];
             let overlapping = boxes_overlap(outer, pad.collision);
             if overlapping && !self.pad_latches[index] {
-                match pad.kind {
-                    PadKind::Yellow => {
-                        state.velocity_y = if state.upside_down { -16.0 } else { 16.0 };
-                    }
-                    PadKind::Pink => {
-                        state.velocity_y = if state.upside_down { -10.4 } else { 10.4 };
-                    }
-                    PadKind::Gravity => {
-                        state.upside_down = !state.upside_down;
-                        state.velocity_y = if state.upside_down { 6.4 } else { -6.4 };
-                    }
-                    PadKind::Red => {
-                        state.velocity_y = if state.upside_down { -20.0 } else { 20.0 };
-                    }
+                if pad.kind == PadKind::Gravity {
+                    state.upside_down = !state.upside_down;
                 }
+                state.velocity_y = Self::pad_impulse(pad.kind, state.scale, state.upside_down);
                 state.on_ground = false;
             } else if overlapping && pad.kind != PadKind::Gravity {
-                state.velocity_y = match pad.kind {
-                    PadKind::Yellow => {
-                        if state.upside_down { -16.0 } else { 16.0 }
-                    }
-                    PadKind::Pink => {
-                        if state.upside_down { -10.4 } else { 10.4 }
-                    }
-                    PadKind::Red => {
-                        if state.upside_down { -20.0 } else { 20.0 }
-                    }
-                    PadKind::Gravity => state.velocity_y,
-                };
+                state.velocity_y = Self::pad_impulse(pad.kind, state.scale, state.upside_down);
                 state.on_ground = false;
             }
             self.pad_latches[index] = overlapping;
@@ -232,7 +229,8 @@ impl PhysicsKernel for CubeKernel {
         state.tick += 1;
         state.mode = GameMode::Cube;
         state.velocity_x = self.speed_units_per_second;
-
+        let size_changed = self.previous_scale != state.scale;
+        self.previous_scale = state.scale;
         if state.dashing && !input.jump_held {
             state.dashing = false;
         }
@@ -268,6 +266,21 @@ impl PhysicsKernel for CubeKernel {
             } else {
                 -self.gravity_per_frame * dt_frames
             };
+        }
+        if size_changed
+            && state.scale < 1.0
+            && state.on_ground
+            && !state.upside_down
+            && state.y > self.ground_y - 6.0
+        {
+            state.on_ground = false;
+            if !state.dashing {
+                state.velocity_y += if state.upside_down {
+                    self.gravity_per_frame * dt_frames
+                } else {
+                    -self.gravity_per_frame * dt_frames
+                };
+            }
         }
         if state.dashing {
             state.velocity_y = 0.0;

@@ -875,4 +875,72 @@ mod tests {
         }
     }
 
+    #[test]
+    fn matches_mini_cube_pad_oracles() {
+        #[derive(Deserialize)]
+        struct MiniPadOracleTrace {
+            cases: Vec<MiniPadOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct MiniPadOracleCase {
+            pad: String,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: MiniPadOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_mini_pads.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let (kind, width, height) = match case.pad.as_str() {
+                "yellow" => (PadKind::Yellow, 25.0, 4.0),
+                "pink" => (PadKind::Pink, 25.0, 5.0),
+                "gravity" => (PadKind::Gravity, 25.0, 6.0),
+                "red" => (PadKind::Red, 29.0, 7.0),
+                other => panic!("unknown pad {other}"),
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.size_portals.push(SizePortal {
+                mini: true,
+                collision: SolidBox::from_level_center(20.0, 15.0, 31.0, 90.0),
+            });
+            kernel.cube.pads.push(crate::world::JumpPad {
+                kind,
+                collision: SolidBox::from_level_center(80.0, 15.0, width, height),
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_05),
+                    ("vy", state.velocity_y, sample.vy, 0.000_001),
+                    ("scale", state.scale, sample.scale, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.pad,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} tick {} onGround",
+                    case.pad, sample.tick
+                );
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} tick {} upsideDown",
+                    case.pad, sample.tick
+                );
+            }
+        }
+    }
+
 }
