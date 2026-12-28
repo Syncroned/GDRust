@@ -44,7 +44,7 @@ pub struct StaticCollisionStats {
     pub imported_pads: usize,
     pub imported_rings: usize,
     pub imported_gravity_portals: usize,
-    pub skipped_rotated_solids: usize,
+    pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
     pub unknown_objects: usize,
@@ -121,8 +121,7 @@ impl StaticLevelCollision {
             let quarter_turns = (rotation / 90.0).round() as i64;
             let quarter_rotation = (rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
             if !quarter_rotation {
-                out.stats.skipped_rotated_solids += 1;
-                continue;
+                out.stats.arbitrary_angle_objects += 1;
             }
             let (Some(x), Some(level_y)) = (object.x(), object.y()) else {
                 out.stats.unknown_objects += 1;

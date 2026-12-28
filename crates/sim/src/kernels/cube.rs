@@ -389,6 +389,19 @@ mod tests {
     }
 
     #[test]
+    fn matches_translated_executable_diagonal_plank_side_death() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(200.0, 15.0, 30.0, 14.0));
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_diagonal_plank_side_death.json"),
+            kernel,
+            |_| false,
+        );
+    }
+
+    #[test]
     fn matches_translated_executable_jump_rings() {
         for (oracle, kind) in [
             (

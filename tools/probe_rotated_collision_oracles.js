@@ -18,3 +18,4 @@ function run(name, object, ticks = 160) {
 }
 const out = path.join(__dirname, '../fixtures/traces');
 fs.writeFileSync(path.join(out, 'cube_rotated_plank_side_death.json'), JSON.stringify(run('cube_rotated_plank_side_death', { id: 40, x: 200, y: 7, rot: 90, sx: 1, sy: 1, fx: false, fy: false, bw: 30, bh: 14, mv: false }), null, 2));
+fs.writeFileSync(path.join(out, 'cube_diagonal_plank_side_death.json'), JSON.stringify(run('cube_diagonal_plank_side_death', { id: 40, x: 200, y: 15, rot: 45, sx: 1, sy: 1, fx: false, fy: false, bw: 30, bh: 14, mv: false }), null, 2));
