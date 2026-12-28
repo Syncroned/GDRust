@@ -96,6 +96,7 @@ impl StaticLevelCollision {
                 8 => Some(PadKind::Yellow),
                 9 => Some(PadKind::Pink),
                 10 => Some(PadKind::Gravity),
+                34 => Some(PadKind::Red),
                 _ => None,
             };
             let ring_kind = match hitbox.object_type {

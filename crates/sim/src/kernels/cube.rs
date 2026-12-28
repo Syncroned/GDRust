@@ -91,6 +91,11 @@ impl CubeKernel {
                         state.velocity_y = if state.upside_down { 6.4 } else { -6.4 };
                         self.pad_gravity_freeze_ticks = 0;
                     }
+                    PadKind::Red => {
+                        state.velocity_y = 20.0;
+                        self.pad_gravity_freeze_ticks = 4;
+                        self.pad_boost_velocity = 20.0;
+                    }
                 }
                 state.on_ground = false;
             }
@@ -478,6 +483,12 @@ mod tests {
                 PadKind::Gravity,
                 25.0,
                 6.0,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_red_pad.json"),
+                PadKind::Red,
+                29.0,
+                7.0,
             ),
         ] {
             let mut kernel = CubeKernel::normal_speed();

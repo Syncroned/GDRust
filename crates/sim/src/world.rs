@@ -57,6 +57,7 @@ pub enum PadKind {
     Yellow,
     Pink,
     Gravity,
+    Red,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
