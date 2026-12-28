@@ -1,4 +1,4 @@
-use crate::kernels::static_collision::collide_rectangular_objects;
+use crate::kernels::static_collision::collide_rectangular_objects_for_mode;
 use crate::world::{CollisionList, HazardObject};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
@@ -77,7 +77,12 @@ impl PhysicsKernel for UfoKernel {
         let dy = (motion_velocity * dt_frames) as f32 * 0.9_f32;
         state.y = ((state.y as f32) + dy) as f64;
 
-        collide_rectangular_objects(state, &self.solids, &self.hazards);
+        collide_rectangular_objects_for_mode(
+            state,
+            &self.solids,
+            &self.hazards,
+            crate::GameMode::Ufo,
+        );
 
         state.on_ground = false;
         if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
@@ -200,5 +205,4 @@ mod tests {
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
-
 }

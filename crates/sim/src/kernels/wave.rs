@@ -14,6 +14,7 @@ pub struct WaveKernel {
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
+    ground_latched: bool,
 }
 
 impl Default for WaveKernel {
@@ -31,6 +32,7 @@ impl WaveKernel {
             ceiling_center_y: 380.0,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
+            ground_latched: false,
         }
     }
 }
@@ -51,12 +53,14 @@ impl PhysicsKernel for WaveKernel {
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
-        let motion_frame_speed = self.speed_units_per_second / 60.0;
+        let motion_frame_speed =
+            self.speed_units_per_second / 60.0 * if state.scale == 1.0 { 1.0 } else { 2.0 };
         let vertical_direction = if state.velocity_y >= 0.0 { 1.0 } else { -1.0 };
         let dy = (motion_frame_speed * vertical_direction * dt_frames) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
-        let point = SolidBox::from_internal_center(state.x, state.y, 3.0, 3.0);
+        let point =
+            SolidBox::from_internal_center(state.x, state.y, 3.0 * state.scale, 3.0 * state.scale);
         if !state.dead
             && (self
                 .solids
@@ -72,12 +76,17 @@ impl PhysicsKernel for WaveKernel {
             state.dead = true;
         }
 
-        state.on_ground = false;
-        if state.velocity_y < 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
+        if !self.ground_latched {
+            state.on_ground = false;
+        }
+        let floor_center_y = self.floor_center_y - 10.0 * (1.0 - state.scale);
+        let ceiling_center_y = self.ceiling_center_y + 10.0 * (1.0 - state.scale);
+        if state.velocity_y < 0.0 && state.y <= floor_center_y {
+            state.y = floor_center_y;
             state.on_ground = !state.pad_boosted;
-        } else if state.velocity_y > 0.0 && state.y >= self.ceiling_center_y {
-            state.y = self.ceiling_center_y;
+            self.ground_latched |= state.on_ground;
+        } else if state.velocity_y > 0.0 && state.y >= ceiling_center_y {
+            state.y = ceiling_center_y;
             state.velocity_y = 0.0;
         }
     }

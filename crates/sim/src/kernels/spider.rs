@@ -1,4 +1,4 @@
-use crate::kernels::static_collision::collide_rectangular_objects;
+use crate::kernels::static_collision::collide_rectangular_objects_for_mode;
 use crate::world::{CollisionList, HazardObject, SolidBox, boxes_overlap};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
@@ -70,7 +70,12 @@ impl PhysicsKernel for SpiderKernel {
             state.y = ((state.y as f32) + dy) as f64;
         }
 
-        collide_rectangular_objects(state, &self.solids, &self.hazards);
+        collide_rectangular_objects_for_mode(
+            state,
+            &self.solids,
+            &self.hazards,
+            crate::GameMode::Spider,
+        );
 
         if !state.dead {
             let outer = SolidBox::from_internal_center(

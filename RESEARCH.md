@@ -177,6 +177,12 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Mini wave scale behavior
+
+- In `wave_mini_bounds.json`, mini wave positional vertical movement is doubled even though the reported vertical velocity remains the normal-speed table value `5.193`. Normal wave positional motion is one horizontal-speed frame unit; mini wave moves two units per 240 Hz tick.
+- Mini wave floor and ceiling centers are symmetrically inset by four units relative to normal scale: 96 and 384 versus 100 and 380. This corresponds to a ten-unit scale adjustment multiplied by `1 - scale`.
+- Once the probe wave first contacts the floor before input, the oracle's exposed `onGround` flag remains true even while the wave rises through midair. GDRust reproduces this sticky flag as an oracle-observed compatibility quirk; whether it is a true gameplay flag or a harness-visible implementation artifact remains unresolved.
+
 ### Static slope collision
 
 - The unmodified local `gdsim.js` oracle was invalid for angle-dependent behavior because the x64 import implementations omitted `atanf` and double `atan2`; missing imports leave `X[0]` unchanged, making `atanf` act as an identity. For a 30x30 slope this produced the false radius `15/cos(1)` instead of `15/cos(atan(1))`. The local research harness is now patched with both imports; GDRust fixtures generated after the patch must not be mixed with pre-patch slope measurements.

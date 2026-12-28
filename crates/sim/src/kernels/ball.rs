@@ -1,4 +1,4 @@
-use crate::kernels::static_collision::collide_rectangular_objects;
+use crate::kernels::static_collision::collide_rectangular_objects_for_mode;
 use crate::world::{CollisionList, HazardObject};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
@@ -64,7 +64,12 @@ impl PhysicsKernel for BallKernel {
         let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
         state.y = ((state.y as f32) + dy) as f64;
 
-        collide_rectangular_objects(state, &self.solids, &self.hazards);
+        collide_rectangular_objects_for_mode(
+            state,
+            &self.solids,
+            &self.hazards,
+            crate::GameMode::Ball,
+        );
 
         state.on_ground = false;
         let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
@@ -221,5 +226,4 @@ mod tests {
             }
         }
     }
-
 }

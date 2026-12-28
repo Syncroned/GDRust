@@ -1,6 +1,7 @@
 use crate::PlayerState;
 use crate::world::{
-    CollisionList, HazardObject, boxes_overlap, player_inner_box_scaled, player_outer_box_scaled,
+    CollisionList, HazardObject, boxes_overlap, player_mode_inner_box_scaled,
+    player_mode_outer_box_scaled,
 };
 
 /// Shared first-pass rectangular collision model used by the player-object collision probes.
@@ -13,11 +14,20 @@ pub fn collide_rectangular_objects(
     solids: &CollisionList,
     hazards: &CollisionList<HazardObject>,
 ) -> bool {
+    collide_rectangular_objects_for_mode(state, solids, hazards, crate::GameMode::Cube)
+}
+
+pub fn collide_rectangular_objects_for_mode(
+    state: &mut PlayerState,
+    solids: &CollisionList,
+    hazards: &CollisionList<HazardObject>,
+    mode: crate::GameMode,
+) -> bool {
     if state.dead || (solids.is_empty() && hazards.is_empty()) {
         return false;
     }
 
-    let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+    let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, mode);
     for hazard in hazards.overlapping(outer) {
         if hazard.intersects_player_outer(outer) {
             state.dead = true;
@@ -25,7 +35,7 @@ pub fn collide_rectangular_objects(
         }
     }
 
-    let inner = player_inner_box_scaled(state.x, state.y, state.scale);
+    let inner = player_mode_inner_box_scaled(state.x, state.y, state.scale, mode);
     let mut landed = false;
     for solid in solids.overlapping(outer) {
         if state.upside_down {
@@ -48,7 +58,7 @@ pub fn collide_rectangular_objects(
         return true;
     }
 
-    let inner = player_inner_box_scaled(state.x, state.y, state.scale);
+    let inner = player_mode_inner_box_scaled(state.x, state.y, state.scale, mode);
     for solid in solids.overlapping(inner) {
         if boxes_overlap(inner, solid) {
             state.dead = true;
