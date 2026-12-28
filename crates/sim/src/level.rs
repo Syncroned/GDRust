@@ -2,7 +2,7 @@ use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
-use crate::world::SolidBox;
+use crate::world::{JumpPad, PadKind, SolidBox};
 use crate::{GameMode, PlayerSpeed};
 
 /// Static collision geometry extracted from a parsed level.
@@ -16,6 +16,7 @@ pub struct StaticLevelCollision {
     pub hazards: Vec<SolidBox>,
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
+    pub pads: Vec<JumpPad>,
     pub stats: StaticCollisionStats,
 }
 
@@ -38,6 +39,7 @@ pub struct StaticCollisionStats {
     pub imported_hazards: usize,
     pub imported_mode_portals: usize,
     pub imported_speed_portals: usize,
+    pub imported_pads: usize,
     pub skipped_rotated_solids: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -80,10 +82,17 @@ impl StaticLevelCollision {
                 1334 => Some(PlayerSpeed::Fastest),
                 _ => None,
             };
+            let pad_kind = match hitbox.object_type {
+                8 => Some(PadKind::Yellow),
+                9 => Some(PadKind::Pink),
+                10 => Some(PadKind::Gravity),
+                _ => None,
+            };
             let supported_type = hitbox.object_type == 0
                 || hitbox.object_type == 2
                 || portal_mode.is_some()
-                || portal_speed.is_some();
+                || portal_speed.is_some()
+                || pad_kind.is_some();
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -135,6 +144,12 @@ impl StaticLevelCollision {
                     speed,
                 });
                 out.stats.imported_speed_portals += 1;
+            } else if let Some(kind) = pad_kind {
+                out.pads.push(JumpPad {
+                    kind,
+                    collision: collision_box,
+                });
+                out.stats.imported_pads += 1;
             }
         }
         out

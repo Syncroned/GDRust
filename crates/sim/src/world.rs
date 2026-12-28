@@ -43,3 +43,16 @@ pub fn player_inner_box(x: f64, y: f64) -> SolidBox {
 pub fn boxes_overlap(a: SolidBox, b: SolidBox) -> bool {
     a.overlaps(b)
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PadKind {
+    Yellow,
+    Pink,
+    Gravity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct JumpPad {
+    pub kind: PadKind,
+    pub collision: SolidBox,
+}

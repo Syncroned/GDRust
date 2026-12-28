@@ -24,6 +24,7 @@ Implemented and test-covered:
 - Modular dispatcher kernel with imported mode/speed portals and an oracle-exact cube-to-ship transition probe.
 - Initial custom `wgpu` sprite renderer with external atlas loading and a static level rendering command.
 - Oracle-validated cube movement across all five player speeds.
+- Oracle-validated yellow/pink/gravity jump pads, imported from real level object data.
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
 
@@ -66,7 +67,7 @@ Not implemented / not canonical yet:
 Latest local verification before initial public push:
 
 - `cargo test -p gd_level --lib`: passing, 6 tests.
-- `cargo test -p gd_sim --lib`: passing, 24 tests.
+- `cargo test -p gd_sim --lib`: passing, 25 tests.
 - Local external fixture ingestion: 115, 7609, 52529 and 79199 objects across four user-supplied GMDs.
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, 27 tests.
+- `cargo test --workspace --no-fail-fast`: passing, 28 tests.

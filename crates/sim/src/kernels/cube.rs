@@ -1,4 +1,4 @@
-use crate::world::{SolidBox, boxes_overlap, player_inner_box, player_outer_box};
+use crate::world::{JumpPad, PadKind, SolidBox, boxes_overlap, player_inner_box, player_outer_box};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
 /// Empirically validated 2.2 cube kernel for the empty-flat-ground case.
@@ -16,6 +16,10 @@ pub struct CubeKernel {
     pub ground_y: f64,
     pub solids: Vec<SolidBox>,
     pub hazards: Vec<SolidBox>,
+    pub pads: Vec<JumpPad>,
+    pad_latches: Vec<bool>,
+    pad_gravity_freeze_ticks: u32,
+    pad_boost_velocity: f64,
     previous_jump_held: bool,
 }
 
@@ -38,6 +42,10 @@ impl CubeKernel {
             ground_y: 105.0,
             solids: Vec::new(),
             hazards: Vec::new(),
+            pads: Vec::new(),
+            pad_latches: Vec::new(),
+            pad_gravity_freeze_ticks: 0,
+            pad_boost_velocity: 0.0,
             previous_jump_held: false,
         }
     }
@@ -50,6 +58,41 @@ impl CubeKernel {
 }
 
 impl CubeKernel {
+    fn collide_pads(&mut self, state: &mut PlayerState) {
+        if state.dead || self.pads.is_empty() {
+            return;
+        }
+        if self.pad_latches.len() != self.pads.len() {
+            self.pad_latches.resize(self.pads.len(), false);
+        }
+        let outer = player_outer_box(state.x, state.y);
+        for index in 0..self.pads.len() {
+            let pad = self.pads[index];
+            let overlapping = boxes_overlap(outer, pad.collision);
+            if overlapping && !self.pad_latches[index] {
+                match pad.kind {
+                    PadKind::Yellow => {
+                        state.velocity_y = 16.0;
+                        self.pad_gravity_freeze_ticks = 4;
+                        self.pad_boost_velocity = 16.0;
+                    }
+                    PadKind::Pink => {
+                        state.velocity_y = 10.4;
+                        self.pad_gravity_freeze_ticks = 7;
+                        self.pad_boost_velocity = 10.4;
+                    }
+                    PadKind::Gravity => {
+                        state.upside_down = !state.upside_down;
+                        state.velocity_y = if state.upside_down { 6.4 } else { -6.4 };
+                        self.pad_gravity_freeze_ticks = 0;
+                    }
+                }
+                state.on_ground = false;
+            }
+            self.pad_latches[index] = overlapping;
+        }
+    }
+
     /// First-pass solid collision model derived from executable-oracle probes.
     ///
     /// A top contact is permissive at thin horizontal edges and is decided with the outer player
@@ -102,16 +145,36 @@ impl PhysicsKernel for CubeKernel {
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
         if input.jump_held && state.on_ground {
-            state.velocity_y = self.jump_velocity_per_frame;
+            state.velocity_y = if state.upside_down {
+                -self.jump_velocity_per_frame
+            } else {
+                self.jump_velocity_per_frame
+            };
             state.on_ground = false;
             if fresh_press {
-                state.velocity_y -= self.gravity_per_frame * dt_frames;
+                state.velocity_y += if state.upside_down {
+                    self.gravity_per_frame * dt_frames
+                } else {
+                    -self.gravity_per_frame * dt_frames
+                };
             }
         } else if !state.on_ground {
-            state.velocity_y -= self.gravity_per_frame * dt_frames;
+            state.velocity_y += if state.upside_down {
+                self.gravity_per_frame * dt_frames
+            } else {
+                -self.gravity_per_frame * dt_frames
+            };
+        }
+        let reset_pad_velocity = !state.on_ground && self.pad_gravity_freeze_ticks > 0;
+        if reset_pad_velocity {
+            self.pad_gravity_freeze_ticks -= 1;
         }
 
-        state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+        if state.upside_down {
+            state.velocity_y = state.velocity_y.min(15.0);
+        } else {
+            state.velocity_y = state.velocity_y.max(-15.0);
+        }
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
@@ -121,9 +184,13 @@ impl PhysicsKernel for CubeKernel {
             state.y = ((state.y as f32) + dy) as f64;
         }
 
+        self.collide_pads(state);
         self.collide_static_solids(state);
+        if reset_pad_velocity {
+            state.velocity_y = self.pad_boost_velocity;
+        }
 
-        if state.velocity_y <= 0.0 && state.y <= self.ground_y {
+        if !state.upside_down && state.velocity_y <= 0.0 && state.y <= self.ground_y {
             state.y = self.ground_y;
             state.velocity_y = 0.0;
             state.on_ground = true;
@@ -152,6 +219,8 @@ mod tests {
         #[serde(rename = "onGround")]
         on_ground: bool,
         dead: bool,
+        #[serde(rename = "upsideDown")]
+        upside_down: bool,
     }
 
     fn assert_matches_oracle(
@@ -192,6 +261,11 @@ mod tests {
                 sample.tick
             );
             assert_eq!(state.dead, sample.dead, "tick {} dead", sample.tick);
+            assert_eq!(
+                state.upside_down, sample.upside_down,
+                "tick {} upside_down",
+                sample.tick
+            );
         }
     }
 
@@ -254,6 +328,37 @@ mod tests {
             kernel,
             |_| false,
         );
+    }
+
+    #[test]
+    fn matches_translated_executable_jump_pads() {
+        for (oracle, kind, width, height) in [
+            (
+                include_str!("../../../../fixtures/traces/cube_yellow_pad.json"),
+                PadKind::Yellow,
+                25.0,
+                4.0,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_pink_pad.json"),
+                PadKind::Pink,
+                25.0,
+                5.0,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_gravity_pad.json"),
+                PadKind::Gravity,
+                25.0,
+                6.0,
+            ),
+        ] {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.pads.push(JumpPad {
+                kind,
+                collision: SolidBox::from_level_center(100.0, 15.0, width, height),
+            });
+            assert_matches_oracle(oracle, kernel, |_| false);
+        }
     }
 
     #[test]

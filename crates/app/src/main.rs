@@ -100,6 +100,7 @@ fn main() -> Result<()> {
             kernel.cube.hazards = collision.hazards;
             kernel.mode_portals = collision.mode_portals;
             kernel.speed_portals = collision.speed_portals;
+            kernel.cube.pads = collision.pads;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -131,7 +132,7 @@ fn main() -> Result<()> {
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
                     "final": last,
-                    "warning": "only unrotated solid/hazard hitboxes and mode/speed portals are currently imported; triggers, slopes, circular hazards and moving objects are not yet active"
+                    "warning": "only unrotated solid/hazard hitboxes and mode/speed portals and jump pads are currently imported; triggers, slopes, circular hazards and moving objects are not yet active"
                 }))?
             );
         }
