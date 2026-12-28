@@ -1,6 +1,7 @@
 use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
+use crate::GameMode;
 use crate::objectdb::object_hitbox;
 use crate::world::SolidBox;
 
@@ -13,7 +14,14 @@ use crate::world::SolidBox;
 pub struct StaticLevelCollision {
     pub solids: Vec<SolidBox>,
     pub hazards: Vec<SolidBox>,
+    pub mode_portals: Vec<ModePortal>,
     pub stats: StaticCollisionStats,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ModePortal {
+    pub collision: SolidBox,
+    pub mode: GameMode,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,6 +29,7 @@ pub struct StaticCollisionStats {
     pub object_count: usize,
     pub imported_solids: usize,
     pub imported_hazards: usize,
+    pub imported_mode_portals: usize,
     pub skipped_rotated_solids: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -44,7 +53,19 @@ impl StaticLevelCollision {
                 out.stats.skipped_no_touch += 1;
                 continue;
             }
-            let supported_type = hitbox.object_type == 0 || hitbox.object_type == 2;
+            let portal_mode = match hitbox.object_type {
+                5 => Some(GameMode::Ship),
+                6 => Some(GameMode::Cube),
+                16 => Some(GameMode::Ball),
+                19 => Some(GameMode::Ufo),
+                26 => Some(GameMode::Wave),
+                27 => Some(GameMode::Robot),
+                33 => Some(GameMode::Spider),
+                41 => Some(GameMode::Swing),
+                _ => None,
+            };
+            let supported_type =
+                hitbox.object_type == 0 || hitbox.object_type == 2 || portal_mode.is_some();
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -69,16 +90,27 @@ impl StaticLevelCollision {
                 .get("129")
                 .and_then(|value| value.parse::<f64>().ok())
                 .unwrap_or(1.0);
-            let width = hitbox.base_width * hitbox.multiplier_x * scale_x.abs();
-            let height = hitbox.base_height * hitbox.multiplier_y * scale_y.abs();
+            let (base_width, base_height) = if portal_mode.is_some() {
+                (34.0, 86.0)
+            } else {
+                (hitbox.base_width, hitbox.base_height)
+            };
+            let width = base_width * hitbox.multiplier_x * scale_x.abs();
+            let height = base_height * hitbox.multiplier_y * scale_y.abs();
             let collision_box =
                 SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height);
             if hitbox.object_type == 0 {
                 out.solids.push(collision_box);
                 out.stats.imported_solids += 1;
-            } else {
+            } else if hitbox.object_type == 2 {
                 out.hazards.push(collision_box);
                 out.stats.imported_hazards += 1;
+            } else if let Some(mode) = portal_mode {
+                out.mode_portals.push(ModePortal {
+                    collision: collision_box,
+                    mode,
+                });
+                out.stats.imported_mode_portals += 1;
             }
         }
         out

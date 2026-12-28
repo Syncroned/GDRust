@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
-use gd_sim::{CubeKernel, InputState, PhysicsKernel, PlayerState, StaticLevelCollision};
+use gd_sim::{GameplayKernel, InputState, PhysicsKernel, PlayerState, StaticLevelCollision};
 
 #[derive(Parser)]
 #[command(name = "gdrt", about = "Geometry Dash runtime development tooling")]
@@ -77,9 +77,11 @@ fn main() -> Result<()> {
             let package = LevelPackage::open(&path)
                 .with_context(|| format!("failed to load {}", path.display()))?;
             let collision = StaticLevelCollision::from_level(&package.level);
-            let mut kernel = CubeKernel::normal_speed();
-            kernel.solids = collision.solids;
-            kernel.hazards = collision.hazards;
+            let stats = collision.stats.clone();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.solids = collision.solids;
+            kernel.cube.hazards = collision.hazards;
+            kernel.mode_portals = collision.mode_portals;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -107,11 +109,11 @@ fn main() -> Result<()> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
-                    "collision": collision.stats,
+                    "collision": stats,
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
                     "final": last,
-                    "warning": "only unrotated solid and rectangular hazard hitboxes are currently imported; portals, triggers, slopes, circular hazards and moving objects are not yet active"
+                    "warning": "only unrotated solid/hazard hitboxes and mode portals are currently imported; triggers, slopes, circular hazards and moving objects are not yet active"
                 }))?
             );
         }

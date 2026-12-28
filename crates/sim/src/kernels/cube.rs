@@ -1,5 +1,5 @@
 use crate::world::{SolidBox, boxes_overlap, player_inner_box, player_outer_box};
-use crate::{InputState, PhysicsKernel, PlayerState};
+use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Empirically validated 2.2 cube kernel for the empty-flat-ground case.
 ///
@@ -87,6 +87,7 @@ impl PhysicsKernel for CubeKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         let dt_frames = dt_seconds * 60.0;
         state.tick += 1;
+        state.mode = GameMode::Cube;
         state.velocity_x = self.speed_units_per_second;
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
