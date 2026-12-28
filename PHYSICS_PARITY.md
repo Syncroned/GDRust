@@ -31,13 +31,13 @@ Partially implemented and oracle-probed:
 - Yellow, pink, gravity, green, black and red jump orb impulses, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
 - Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
-- Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity and subsequent floor landing.
+- Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.
 
 Not implemented:
 
-- Complete collision resolution: rotated/ceiling slopes, slope jumping and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes.
+- Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes.
 - Teleport and toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases.
 - General object collision for non-cube modes.
 - Dual mode.
@@ -63,7 +63,7 @@ Not implemented:
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
 | Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
 | Airborne spider orb | Oracle trace `spider_orb_airborne.json` | medium-high | matches within 1e-6 for cube-jump/spider-portal airborne-to-ceiling isolated probe |
-| Unrotated descending floor slope | Oracle trace `cube_slope45_downhill.json`, after repairing missing `atanf`/`atan2` imports in the local translated executable harness | medium-high | matches x/y/vy/ground state within 1e-5 for all 160 no-input probe ticks; rotated, ceiling, jumping and non-cube variants remain unimplemented |
+| Unrotated descending floor slope | Oracle trace `cube_slope45_downhill.json`, after repairing missing `atanf`/`atan2` imports in the local translated executable harness | medium-high | matches x/y/vy/ground state within 1e-5 for all ticks in one no-input probe and one press-at-slope jump probe; rotated, ceiling and non-cube variants remain unimplemented |
 
 
 

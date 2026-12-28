@@ -30,6 +30,7 @@ pub struct CubeKernel {
     ring_input_consumed: bool,
     on_slope: bool,
     last_slope_target: f64,
+    slope_jump_buffered: bool,
 }
 
 impl Default for CubeKernel {
@@ -61,6 +62,7 @@ impl CubeKernel {
             ring_input_consumed: false,
             on_slope: false,
             last_slope_target: 0.0,
+            slope_jump_buffered: false,
         }
     }
 
@@ -157,12 +159,13 @@ impl CubeKernel {
         }
     }
 
-    fn collide_slopes(&mut self, state: &mut PlayerState) {
+    fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool) {
         if state.dead || state.upside_down || self.slopes.is_empty() {
             self.on_slope = false;
             return;
         }
         let was_on_slope = self.on_slope;
+        let was_airborne = !state.on_ground;
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         let radius = 15.0 * state.scale;
         let mut contacted = false;
@@ -196,6 +199,9 @@ impl CubeKernel {
                 state.y = target;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
+                if fresh_press && was_airborne {
+                    self.slope_jump_buffered = true;
+                }
                 contacted = true;
                 self.last_slope_target = target;
             } else if stationary_target {
@@ -226,7 +232,8 @@ impl PhysicsKernel for CubeKernel {
             self.ring_input_consumed = false;
         }
 
-        let fresh_press = input.jump_held && !self.previous_jump_held;
+        let fresh_press = input.jump_held
+            && (!self.previous_jump_held || std::mem::take(&mut self.slope_jump_buffered));
         let jump_velocity = if state.mini {
             self.jump_velocity_per_frame * 0.8
         } else {
@@ -288,7 +295,7 @@ impl PhysicsKernel for CubeKernel {
 
         self.collide_rings(state, input, fresh_press);
         self.collide_pads(state);
-        self.collide_slopes(state);
+        self.collide_slopes(state, fresh_press);
         self.collide_static_solids(state);
         if reset_pad_velocity {
             state.velocity_y = self.pad_boost_velocity;
@@ -338,6 +345,51 @@ mod tests {
                 &mut state,
                 InputState {
                     jump_held: false,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_001,
+                "tick {} x expected {} got {}",
+                sample.tick,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                sample.tick,
+                sample.y,
+                state.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_01,
+                "tick {} vy expected {} got {}",
+                sample.tick,
+                sample.vy,
+                state.velocity_y
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_slope45_downhill_jump_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_slope45_downhill_jump.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+        });
+        let mut state = PlayerState::default();
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (56..=100).contains(&sample.tick),
                     player2_jump_held: false,
                 },
                 1.0 / 240.0,
