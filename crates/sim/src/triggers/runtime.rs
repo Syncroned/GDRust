@@ -39,6 +39,8 @@ struct TweenTarget {
 
 #[derive(Debug, Clone, PartialEq)]
 struct Tween {
+    owner_groups: Vec<i32>,
+    paused: bool,
     elapsed: f64,
     auxiliary: [f64; 2],
     duration: f64,
@@ -897,6 +899,8 @@ impl TriggerRuntime {
                         })
                         .collect();
                     self.tweens.push(Tween {
+                        owner_groups: trigger.groups.clone(),
+                        paused: false,
                         elapsed: 0.0,
                         auxiliary: [0.0, 0.0],
                         duration: trigger.duration,
@@ -979,6 +983,8 @@ impl TriggerRuntime {
                     self.group_opacity.insert(trigger.target_group, trigger.opacity);
                 } else {
                     self.tweens.push(Tween {
+                        owner_groups: trigger.groups.clone(),
+                        paused: false,
                         elapsed: 0.0,
                         auxiliary: [0.0, 0.0],
                         duration: trigger.duration,
@@ -1056,6 +1062,8 @@ impl TriggerRuntime {
                         },
                     );
                     self.tweens.push(Tween {
+                        owner_groups: trigger.groups.clone(),
+                        paused: false,
                         elapsed: 0.0,
                         auxiliary: [0.0, 0.0],
                         duration: trigger.duration,
@@ -1155,6 +1163,8 @@ impl TriggerRuntime {
                     .collect();
                 if let Some(center) = self.center_of(trigger.move_target_group) {
                     self.tweens.push(Tween {
+                        owner_groups: trigger.groups.clone(),
+                        paused: false,
                         elapsed: 0.0,
                         auxiliary: center,
                         duration: trigger.duration,
@@ -1177,6 +1187,8 @@ impl TriggerRuntime {
                     speed
                 };
                 self.tweens.push(Tween {
+                    owner_groups: trigger.groups.clone(),
+                    paused: false,
                     elapsed: 0.0,
                     auxiliary: [0.0, 0.0],
                     duration: trigger.duration + trigger.follow_player_delay,
@@ -1195,6 +1207,28 @@ impl TriggerRuntime {
                         delay: trigger.follow_player_delay,
                     },
                 });
+            }
+            TriggerKind::Stop => {
+                let target_group = trigger.target_group;
+                match trigger.stop_mode {
+                    1 => {
+                        for tween in &mut self.tweens {
+                            if tween.owner_groups.contains(&target_group) {
+                                tween.paused = true;
+                            }
+                        }
+                    }
+                    2 => {
+                        for tween in &mut self.tweens {
+                            if tween.owner_groups.contains(&target_group) {
+                                tween.paused = false;
+                            }
+                        }
+                    }
+                    _ => self
+                        .tweens
+                        .retain(|tween| !tween.owner_groups.contains(&target_group)),
+                }
             }
             TriggerKind::Pickup => {
                 let current = self.item_value(trigger.item_id) as f64;
@@ -1609,6 +1643,8 @@ impl TriggerRuntime {
             return;
         }
         self.tweens.push(Tween {
+            owner_groups: trigger.groups.clone(),
+            paused: false,
             elapsed: 0.0,
             auxiliary: [0.0, 0.0],
             duration: trigger.duration,
@@ -1628,6 +1664,10 @@ impl TriggerRuntime {
     fn advance_tweens(&mut self, dt_seconds: f64, player_delta: [f64; 2], camera_delta: [f64; 2]) {
         let mut index = 0;
         while index < self.tweens.len() {
+            if self.tweens[index].paused {
+                index += 1;
+                continue;
+            }
             let tween = &mut self.tweens[index];
             tween.elapsed += dt_seconds;
             let linear_progress = (tween.elapsed / tween.duration).clamp(0.0, 1.0);
@@ -1965,6 +2005,20 @@ mod tests {
         );
         runtime.advance(2.5, 0.0);
         assert_eq!(runtime.scene.objects[0].move_offset, [30.0, 0.0]);
+    }
+
+    #[test]
+    fn stop_trigger_halts_tweens_owned_by_target_group() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,901,2,0,3,0,51,7,57,8,28,100,10,1;1,1616,2,0.4,3,0,51,8,580,0;",
+        );
+        runtime.advance_with_player(0.3, 0.0, 0.1);
+        runtime.advance_with_player(0.5, 0.0, 0.1);
+        let stopped = runtime.scene.objects[0].move_offset[0];
+        assert!(stopped > 0.0);
+        runtime.advance_with_player(0.7, 0.0, 0.1);
+        runtime.advance_with_player(0.9, 0.0, 0.1);
+        assert_eq!(runtime.scene.objects[0].move_offset[0], stopped);
     }
 
     #[test]

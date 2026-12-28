@@ -25,6 +25,7 @@ pub enum TriggerKind {
     Spawn,
     Follow,
     FollowPlayerY,
+    Stop,
     Pickup,
     Count,
     InstantCount,
@@ -175,6 +176,7 @@ pub struct TriggerObject {
     pub spawn_reset_remap: bool,
     pub spawn_remaps: Vec<(i32, f64)>,
     pub spawn_order: f64,
+    pub stop_mode: i32,
     pub radius: f64,
     pub touch_hold: bool,
     pub touch_toggle_mode: i32,
@@ -343,6 +345,7 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         1814 => Some(TriggerKind::FollowPlayerY),
         1817 => Some(TriggerKind::Pickup),
         1611 => Some(TriggerKind::Count),
+        1616 => Some(TriggerKind::Stop),
         1811 => Some(TriggerKind::InstantCount),
         3619 => Some(TriggerKind::ItemEdit),
         3620 => Some(TriggerKind::ItemCompare),
@@ -628,6 +631,7 @@ impl TriggerScene {
                     spawn_reset_remap: bool_property(object, "581"),
                     spawn_remaps: parse_number_pairs(object.get("442")),
                     spawn_order: numeric_property(object, "115").unwrap_or(0.0),
+                    stop_mode: numeric_property(object, "580").unwrap_or(0.0) as i32,
                     radius: 15.0
                         * numeric_property(object, "32").unwrap_or(1.0).abs()
                             .max(numeric_property(object, "128").unwrap_or(1.0).abs())

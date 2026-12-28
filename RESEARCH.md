@@ -339,3 +339,5 @@ Trigger1347 copies the movement of center group71 into target group51 for its du
 - Sequence triggers use key435 group/count pairs with repeat expansion, minimum interval key437, pause reset key438 and end mode key436. Random trigger group selection honors key63 spawn delay. Time Control is object3617 in 2.2 (3616 is accepted as a compatibility alias). Follow Player Y uses keys90/91/105 for speed, delay and max-speed reconstruction.
 
 - Spawn triggers propagate group remaps through nested spawn chains unless reset key581 is set, add explicit key442 remaps, sort spawn-order key115 when key441 is enabled, and process zero-delay spawns on the same tick.
+
+- Stop trigger1616 affects running object tweens whose source trigger belongs to its target group: mode580=0 removes them,1 pauses elapsed time,2 resumes.
