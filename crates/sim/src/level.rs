@@ -118,7 +118,9 @@ impl StaticLevelCollision {
                 .get("6")
                 .and_then(|value| value.parse::<f64>().ok())
                 .unwrap_or(0.0);
-            if rotation != 0.0 {
+            let quarter_turns = (rotation / 90.0).round() as i64;
+            let quarter_rotation = (rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
+            if !quarter_rotation {
                 out.stats.skipped_rotated_solids += 1;
                 continue;
             }
@@ -139,8 +141,11 @@ impl StaticLevelCollision {
             } else {
                 (hitbox.base_width, hitbox.base_height)
             };
-            let width = base_width * hitbox.multiplier_x * scale_x.abs();
-            let height = base_height * hitbox.multiplier_y * scale_y.abs();
+            let mut width = base_width * hitbox.multiplier_x * scale_x.abs();
+            let mut height = base_height * hitbox.multiplier_y * scale_y.abs();
+            if quarter_turns.rem_euclid(2) == 1 {
+                std::mem::swap(&mut width, &mut height);
+            }
             let collision_box =
                 SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height);
             if hitbox.object_type == 0 {
