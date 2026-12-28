@@ -38,6 +38,8 @@ pub struct ObjectSprite {
     pub flip_x: bool,
     #[serde(default)]
     pub flip_y: bool,
+    #[serde(default)]
+    pub off: [f32; 2],
 }
 
 fn one() -> f32 {

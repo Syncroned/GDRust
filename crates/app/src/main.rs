@@ -695,19 +695,23 @@ fn main() -> Result<()> {
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
                 for part in &visual.sprites {
-                    let texture = *texture_cache
-                        .entry(part.texture_name.clone())
-                        .or_insert_with(|| {
-                            library
-                                .frame(&part.texture_name)
-                                .map(|frame| renderer.upload_sprite(frame))
-                        });
-                    let Some(texture) = texture else {
+                    let Some(frame) = library.frame(&part.texture_name) else {
                         missing_textures.insert(part.texture_name.clone());
                         continue;
                     };
-                    let local_center_x = (part.x + part.w * 0.5) * object_scale_x;
-                    let local_center_y = (part.y + part.h * 0.5) * object_scale_y;
+                    let frame_width = frame.width() as f32 * 0.5;
+                    let frame_height = frame.height() as f32 * 0.5;
+                    let texture = *texture_cache
+                        .entry(part.texture_name.clone())
+                        .or_insert_with(|| renderer.upload_sprite(frame));
+                    let composed_flip_x = object_flip_x ^ part.flip_x;
+                    let composed_flip_y = object_flip_y ^ part.flip_y;
+                    let placement_off_x = if composed_flip_x { -part.off[0] } else { part.off[0] };
+                    let placement_off_y = if composed_flip_y { -part.off[1] } else { part.off[1] };
+                    let local_center_x =
+                        (part.x + placement_off_x + part.w * 0.5) * object_scale_x;
+                    let local_center_y =
+                        (part.y + placement_off_y + part.h * 0.5) * object_scale_y;
                     let x_axis_angle = -object_rotation.to_radians();
                     let y_axis_angle = -(object_rotation + object.rotation_delta_degrees()).to_radians();
                     let rotated_center_x = local_center_x * x_axis_angle.cos()
@@ -729,12 +733,12 @@ fn main() -> Result<()> {
                             texture,
                             center_x: x + dynamic_position[0] + rotated_center_x,
                             center_y: level_y + 90.0 + dynamic_position[1] + rotated_center_y,
-                            width: part.w * object_scale_x.abs() * part.sx.abs(),
-                            height: part.h * object_scale_y.abs() * part.sy.abs(),
+                            width: frame_width * object_scale_x.abs() * part.sx.abs(),
+                            height: frame_height * object_scale_y.abs() * part.sy.abs(),
                             rotation_degrees: object_rotation + part.rot,
                             rotation_delta_degrees: object.rotation_delta_degrees(),
-                            flip_x: object_flip_x ^ part.flip_x,
-                            flip_y: object_flip_y ^ part.flip_y,
+                            flip_x: composed_flip_x,
+                            flip_y: composed_flip_y,
                             tint: {
                                 let mut tint = part_tint(
                                     &part.role,
