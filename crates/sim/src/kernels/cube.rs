@@ -24,8 +24,6 @@ pub struct CubeKernel {
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
     pad_latches: Vec<bool>,
-    pad_gravity_freeze_ticks: u32,
-    pad_boost_velocity: f64,
     previous_jump_held: bool,
     ring_input_consumed: bool,
     dash_input_consumed: bool,
@@ -57,8 +55,6 @@ impl CubeKernel {
             pads: Vec::new(),
             rings: Vec::new(),
             pad_latches: Vec::new(),
-            pad_gravity_freeze_ticks: 0,
-            pad_boost_velocity: 0.0,
             previous_jump_held: false,
             ring_input_consumed: false,
             dash_input_consumed: false,
@@ -90,26 +86,33 @@ impl CubeKernel {
             if overlapping && !self.pad_latches[index] {
                 match pad.kind {
                     PadKind::Yellow => {
-                        state.velocity_y = 16.0;
-                        self.pad_gravity_freeze_ticks = 4;
-                        self.pad_boost_velocity = 16.0;
+                        state.velocity_y = if state.upside_down { -16.0 } else { 16.0 };
                     }
                     PadKind::Pink => {
-                        state.velocity_y = 10.4;
-                        self.pad_gravity_freeze_ticks = 7;
-                        self.pad_boost_velocity = 10.4;
+                        state.velocity_y = if state.upside_down { -10.4 } else { 10.4 };
                     }
                     PadKind::Gravity => {
                         state.upside_down = !state.upside_down;
                         state.velocity_y = if state.upside_down { 6.4 } else { -6.4 };
-                        self.pad_gravity_freeze_ticks = 0;
                     }
                     PadKind::Red => {
-                        state.velocity_y = 20.0;
-                        self.pad_gravity_freeze_ticks = 4;
-                        self.pad_boost_velocity = 20.0;
+                        state.velocity_y = if state.upside_down { -20.0 } else { 20.0 };
                     }
                 }
+                state.on_ground = false;
+            } else if overlapping && pad.kind != PadKind::Gravity {
+                state.velocity_y = match pad.kind {
+                    PadKind::Yellow => {
+                        if state.upside_down { -16.0 } else { 16.0 }
+                    }
+                    PadKind::Pink => {
+                        if state.upside_down { -10.4 } else { 10.4 }
+                    }
+                    PadKind::Red => {
+                        if state.upside_down { -20.0 } else { 20.0 }
+                    }
+                    PadKind::Gravity => state.velocity_y,
+                };
                 state.on_ground = false;
             }
             self.pad_latches[index] = overlapping;
@@ -269,11 +272,6 @@ impl PhysicsKernel for CubeKernel {
         if state.dashing {
             state.velocity_y = 0.0;
         }
-        let reset_pad_velocity = !state.on_ground && self.pad_gravity_freeze_ticks > 0;
-        if reset_pad_velocity {
-            self.pad_gravity_freeze_ticks -= 1;
-        }
-
         if state.upside_down {
             state.velocity_y = state.velocity_y.min(15.0);
         } else {
@@ -303,10 +301,6 @@ impl PhysicsKernel for CubeKernel {
         self.collide_pads(state);
         self.collide_slopes(state, fresh_press);
         self.collide_static_solids(state);
-        if reset_pad_velocity {
-            state.velocity_y = self.pad_boost_velocity;
-        }
-
         self.previous_jump_held = input.jump_held;
     }
 }
