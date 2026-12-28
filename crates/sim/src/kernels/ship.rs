@@ -86,7 +86,7 @@ impl ShipKernel {
         for solid in &self.solids {
             if boxes_overlap(outer, *solid) && inner.bottom >= solid.top && state.velocity_y <= 0.0
             {
-                state.y = solid.top + 15.0;
+                state.y = solid.top + 15.0 * state.scale;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
                 self.solid_contact_latched = true;
