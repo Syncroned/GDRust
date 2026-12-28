@@ -65,6 +65,16 @@ Date: 2026-12-28. Latest release build on the resized 8-vCPU VM, no input, death
 | `signal-drift.gmd` | 79,199 | 42.62 ms | 381.6 ns/tick | 2,620,307 ticks/s | 5 |
 
 
+## Interaction-expanded regression snapshot
+
+Date: 2026-12-28. Release build on the resized 8-vCPU VM, no input, death-reset loop over 100,000 fixed steps. This snapshot includes rotated/scaled collision fixtures, collision-block recognition, toggle-orb interaction dispatch, dynamic grouped collision synchronization and breakable-brick removal. It is a workload/configuration measurement, not a like-for-like comparison with the 10,000-tick table above.
+
+| scene | objects | parse average | simulation cost | throughput |
+| --- | ---: | ---: | ---: | ---: |
+| `gamemode-test.gmd` | 115 | 0.100 ms | 221.9 ns/tick | 4,506,695 ticks/s |
+| `signal-drift.gmd` | 79,199 | 35.55 ms | 209.1 ns/tick | 4,783,073 ticks/s |
+
+
 ## Benchmark suite plan
 
 Scene matrix:
