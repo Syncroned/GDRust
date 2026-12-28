@@ -114,8 +114,8 @@ impl CubeKernel {
         }
     }
 
-    fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, fresh_press: bool) {
-        if state.dead || self.rings.is_empty() || !input.jump_held || !fresh_press {
+    fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, _fresh_press: bool) {
+        if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
             return;
         }
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
@@ -672,6 +672,21 @@ mod tests {
             });
             assert_matches_oracle_tolerance(oracle, kernel, |tick| tick == 34, 0.000_01);
         }
+    }
+
+    #[test]
+    fn matches_translated_executable_early_held_ring() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.rings.push(JumpRing {
+            kind: RingKind::Yellow,
+            collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
+        });
+        assert_matches_oracle_tolerance(
+            include_str!("../../../../fixtures/traces/cube_yellow_ring_early_hold.json"),
+            kernel,
+            |tick| (1..40).contains(&tick),
+            0.000_01,
+        );
     }
 
     #[test]
