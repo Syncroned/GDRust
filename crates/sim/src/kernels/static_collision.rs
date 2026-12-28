@@ -12,16 +12,16 @@ pub fn collide_rectangular_objects(
     state: &mut PlayerState,
     solids: &CollisionList,
     hazards: &CollisionList<HazardObject>,
-) {
+) -> bool {
     if state.dead || (solids.is_empty() && hazards.is_empty()) {
-        return;
+        return false;
     }
 
     let outer = player_outer_box_scaled(state.x, state.y, state.scale);
     for hazard in hazards.overlapping(outer) {
         if hazard.intersects_player_outer(outer) {
             state.dead = true;
-            return;
+            return false;
         }
     }
 
@@ -45,14 +45,15 @@ pub fn collide_rectangular_objects(
         }
     }
     if landed {
-        return;
+        return true;
     }
 
     let inner = player_inner_box_scaled(state.x, state.y, state.scale);
     for solid in solids.overlapping(inner) {
         if boxes_overlap(inner, solid) {
             state.dead = true;
-            return;
+            return false;
         }
     }
+    false
 }

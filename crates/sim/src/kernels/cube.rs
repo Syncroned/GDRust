@@ -31,6 +31,10 @@ pub struct CubeKernel {
     on_slope: bool,
     last_slope_target: f64,
     slope_jump_buffered: bool,
+    ground_contact: bool,
+    ground_grace_ticks: u32,
+    ground_state_initialized: bool,
+    previous_upside_down: bool,
 }
 
 impl Default for CubeKernel {
@@ -63,6 +67,10 @@ impl CubeKernel {
             on_slope: false,
             last_slope_target: 0.0,
             slope_jump_buffered: false,
+            ground_contact: false,
+            ground_grace_ticks: 0,
+            ground_state_initialized: false,
+            previous_upside_down: false,
         }
     }
 
@@ -91,9 +99,9 @@ impl CubeKernel {
         }
     }
 
-    fn collide_pads(&mut self, state: &mut PlayerState) {
+    fn collide_pads(&mut self, state: &mut PlayerState) -> bool {
         if state.dead || self.pads.is_empty() {
-            return;
+            return false;
         }
         if self.pad_latches.len() != self.pads.len() {
             self.pad_latches.resize(self.pads.len(), false);
@@ -108,12 +116,17 @@ impl CubeKernel {
                 }
                 state.velocity_y = Self::pad_impulse(pad.kind, state.scale, state.upside_down);
                 state.on_ground = false;
+                self.ground_contact = false;
+                self.ground_grace_ticks = 0;
             } else if overlapping && pad.kind != PadKind::Gravity {
                 state.velocity_y = Self::pad_impulse(pad.kind, state.scale, state.upside_down);
                 state.on_ground = false;
+                self.ground_contact = false;
+                self.ground_grace_ticks = 0;
             }
             self.pad_latches[index] = overlapping;
         }
+        self.pad_latches.iter().any(|latched| *latched) && !state.on_ground
     }
 
     fn ring_impulse(kind: RingKind, scale: f64, upside_down: bool) -> f64 {
@@ -151,9 +164,9 @@ impl CubeKernel {
         }
     }
 
-    fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, _fresh_press: bool) {
+    fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, _fresh_press: bool) -> bool {
         if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
-            return;
+            return false;
         }
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         for ring in &self.rings {
@@ -185,12 +198,15 @@ impl CubeKernel {
                 }
             }
             state.on_ground = false;
+            self.ground_contact = false;
+            self.ground_grace_ticks = 0;
             self.ring_input_consumed = true;
             if matches!(ring.kind, RingKind::Dash | RingKind::GravityDash) {
                 self.dash_input_consumed = true;
             }
-            break;
+            return true;
         }
+        false
     }
 
     fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool) {
@@ -247,8 +263,8 @@ impl CubeKernel {
         self.on_slope = contacted;
     }
 
-    fn collide_static_solids(&mut self, state: &mut PlayerState) {
-        collide_rectangular_objects(state, &self.solids, &self.hazards);
+    fn collide_static_solids(&mut self, state: &mut PlayerState) -> bool {
+        collide_rectangular_objects(state, &self.solids, &self.hazards)
     }
 }
 
@@ -260,6 +276,17 @@ impl PhysicsKernel for CubeKernel {
         state.velocity_x = self.speed_units_per_second;
         let size_changed = self.previous_scale != state.scale;
         self.previous_scale = state.scale;
+        if !self.ground_state_initialized {
+            self.ground_contact = state.on_ground;
+            self.ground_grace_ticks = if state.on_ground { 10 } else { 0 };
+            self.ground_state_initialized = true;
+            self.previous_upside_down = state.upside_down;
+        }
+        if self.previous_upside_down != state.upside_down {
+            self.ground_contact = false;
+            self.ground_grace_ticks = 0;
+            self.previous_upside_down = state.upside_down;
+        }
         if state.dashing && !input.jump_held {
             state.dashing = false;
         }
@@ -282,6 +309,8 @@ impl PhysicsKernel for CubeKernel {
                 jump_velocity
             };
             state.on_ground = false;
+            self.ground_contact = false;
+            self.ground_grace_ticks = 0;
             if fresh_press && !state.mini {
                 state.velocity_y += if state.upside_down {
                     self.gravity_per_frame * dt_frames
@@ -289,7 +318,7 @@ impl PhysicsKernel for CubeKernel {
                     -self.gravity_per_frame * dt_frames
                 };
             }
-        } else if (!state.on_ground || self.on_slope) && !state.dashing {
+        } else if (!self.ground_contact || self.on_slope) && !state.dashing {
             state.velocity_y += if state.upside_down {
                 self.gravity_per_frame * dt_frames
             } else {
@@ -303,6 +332,8 @@ impl PhysicsKernel for CubeKernel {
             && state.y > self.ground_y - 6.0
         {
             state.on_ground = false;
+            self.ground_contact = false;
+            self.ground_grace_ticks = 0;
             if !state.dashing {
                 state.velocity_y += if state.upside_down {
                     self.gravity_per_frame * dt_frames
@@ -323,7 +354,7 @@ impl PhysicsKernel for CubeKernel {
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
 
-        if (!state.on_ground || self.on_slope) && !state.dashing {
+        if (!self.ground_contact || self.on_slope) && !state.dashing {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
         }
@@ -333,16 +364,37 @@ impl PhysicsKernel for CubeKernel {
         } else {
             self.ground_y
         };
+        let mut support_contact = false;
         if state.velocity_y <= 0.0 && state.y <= ground_center_y {
             state.y = ground_center_y;
             state.velocity_y = 0.0;
-            state.on_ground = !state.upside_down;
+            if !state.upside_down {
+                support_contact = true;
+                state.on_ground = true;
+            } else {
+                state.on_ground = false;
+            }
         }
 
-        self.collide_rings(state, input, fresh_press);
-        self.collide_pads(state);
+        let ring_activated = self.collide_rings(state, input, fresh_press);
+        let pad_activated = self.collide_pads(state);
         self.collide_slopes(state, fresh_press);
-        self.collide_static_solids(state);
+        support_contact |= self.collide_static_solids(state);
+        if ring_activated || pad_activated {
+            support_contact = false;
+        }
+        support_contact |= self.on_slope;
+        self.ground_contact = support_contact;
+        if support_contact {
+            self.ground_grace_ticks = 11;
+        } else if self.ground_grace_ticks > 0 {
+            self.ground_grace_ticks -= 1;
+            if self.ground_grace_ticks == 0 {
+                state.on_ground = false;
+            }
+        } else {
+            state.on_ground = false;
+        }
         self.previous_jump_held = input.jump_held;
     }
 }

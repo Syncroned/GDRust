@@ -171,7 +171,9 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 ### Inverted solid underside contact
 
 - An upside-down cube landing on the underside of an unrotated rectangular solid snaps its center to `solid.bottom - player radius`, zeroes vertical velocity and reports grounded. The first 138 ticks of `cube_upside_solid_landing.json` match exactly, including horizontal edge contact.
-- After the player moves beyond the solid edge, gravity movement resumes immediately, but the reported `onGround` flag remains true for about nine additional ticks. This demonstrates that physical contact and the exposed ground flag are separate state in the original engine. The same hysteresis appears in wrong-orientation mini ball/spider floor traces and is not yet implemented.
+- After the player moves beyond the solid edge, gravity movement resumes immediately, but the reported `onGround` flag remains true for several additional ticks. This demonstrates that physical support and the exposed ground flag are separate state in the original engine.
+- The hysteresis is gameplay-significant coyote time: an inverted cube press at tick 148 still jumps after leaving the probe block edge, while a press at tick 149 does not. GDRust now models this as an eleven-tick cube ground latch while using separate physical support state for gravity and movement. `cube_edge_coyote.json` validates both boundary cases over 180 ticks.
+- Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
 ### Static slope collision
 

@@ -1471,7 +1471,7 @@ mod tests {
             on_ground: true,
             ..PlayerState::default()
         };
-        for sample in oracle.samples.iter().skip(1).take(138) {
+        for sample in oracle.samples.iter().skip(1) {
             kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
             for (field, actual, expected, tolerance) in [
                 ("x", state.x, sample.x, 0.000_001),
@@ -1493,6 +1493,68 @@ mod tests {
                 "tick {} upsideDown",
                 sample.tick
             );
+        }
+    }
+
+    #[test]
+    fn matches_edge_ground_hysteresis_jump_oracles() {
+        #[derive(Deserialize)]
+        struct CoyoteOracleTrace {
+            cases: Vec<CoyoteOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct CoyoteOracleCase {
+            #[serde(rename = "pressTick")]
+            press_tick: u64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: CoyoteOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_edge_coyote.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.gravity_portals.push(crate::world::GravityPortal {
+                inverse: true,
+                toggle: false,
+                collision: SolidBox::from_level_center(50.0, 15.0, 25.0, 75.0),
+            });
+            kernel
+                .cube
+                .solids
+                .push(SolidBox::from_level_center(150.0, 200.0, 30.0, 30.0));
+            let mut state = PlayerState {
+                y: 105.0,
+                on_ground: true,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                let input = InputState {
+                    jump_held: (case.press_tick..case.press_tick + 2).contains(&sample.tick),
+                    player2_jump_held: false,
+                };
+                kernel.step(&mut state, input, 1.0 / 240.0);
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_05),
+                    ("vy", state.velocity_y, sample.vy, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "press {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.press_tick,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "press {} tick {} onGround",
+                    case.press_tick, sample.tick
+                );
+            }
         }
     }
 
