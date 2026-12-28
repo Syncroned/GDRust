@@ -37,10 +37,10 @@ Date: 2026-12-28. Release build, no input, death-reset loop over 10,000 fixed st
 
 | scene | objects | parse average | simulation cost | throughput | death resets |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `gamemode-test.gmd` | 115 | 0.143 ms | 121.7 ns/tick | 8,219,791 ticks/s | 87 |
-| `rainbow-gun-layout.gmd` | 7,609 | 12.44 ms | 212.7 ns/tick | 4,700,872 ticks/s | 33 |
-| `rainbow-gun.gmd` | 52,529 | 150.75 ms | 487.0 ns/tick | 2,053,543 ticks/s | 41 |
-| `signal-drift.gmd` | 79,199 | 269.71 ms | 293.4 ns/tick | 3,408,314 ticks/s | 5 |
+| `gamemode-test.gmd` | 115 | 0.111 ms | 122.6 ns/tick | 8,158,470 ticks/s | 87 |
+| `rainbow-gun-layout.gmd` | 7,609 | 5.73 ms | 206.7 ns/tick | 4,836,858 ticks/s | 33 |
+| `rainbow-gun.gmd` | 52,529 | 44.76 ms | 240.7 ns/tick | 4,154,347 ticks/s | 41 |
+| `signal-drift.gmd` | 79,199 | 64.17 ms | 247.8 ns/tick | 4,035,915 ticks/s | 5 |
 
 Earlier first-pass result on `gamemode-test.gmd` before static-collision broad phasing: 0.229 ms parse average, 220.7 ns/tick, 4,530,893 ticks/s and 877 death resets over 100,000 ticks. The VM hardware is not the reference hardware; treat these as regression measurements only.
 
@@ -86,5 +86,7 @@ Metrics:
 
 ## Experiments log
 
-- 2026-12-28: Added a deterministic 100-unit uniform-grid broad phase around static rectangular solids and hazards. Query results are sorted into original object order before narrow-phase evaluation, preserving existing behavior. On the VM, `gamemode-test.gmd` improved from 220.7 ns/tick to 121.7 ns/tick, while 52k-79k-object external layouts became practical to simulate in the bench harness. Parsing remains the dominant large-level startup cost and is unoptimized.
+- 2026-12-28: Added a deterministic 100-unit uniform-grid broad phase around static rectangular solids and hazards. Query results are sorted into original object order before narrow-phase evaluation, preserving existing behavior. On the VM, `gamemode-test.gmd` improved from 220.7 ns/tick to 121.7 ns/tick, while 52k-79k-object external layouts became practical to simulate in the bench harness. Parsing remains the dominant large-level startup cost.
 
+
+- 2026-12-28: Reduced large-level parse/startup cost without changing the preserved key/value representation. Numeric object keys and short values now use inline compact strings, object/property vectors reserve capacity from delimiter counts, and gzip/zlib decompression uses the optimized pure-Rust `zlib-rs` backend through `flate2`. `signal-drift.gmd` parse time improved from 269.71 ms to 64.17 ms (about 4.2x), and `rainbow-gun.gmd` from 150.75 ms to 44.76 ms (about 3.4x). Remaining parse cost is dominated by constructing hundreds of thousands of preserved key/value entries.

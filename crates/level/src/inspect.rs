@@ -39,7 +39,7 @@ pub fn inspect_package(package: &LevelPackage) -> LevelInspection {
         }
         for property in &object.properties {
             if !is_common_property(&property.key) {
-                *property_keys.entry(property.key.clone()).or_insert(0) += 1;
+                *property_keys.entry(property.key.to_string()).or_insert(0) += 1;
             }
         }
     }
@@ -56,7 +56,7 @@ pub fn inspect_package(package: &LevelPackage) -> LevelInspection {
             .header
             .fields
             .iter()
-            .map(|field| field.key.clone())
+            .map(|field| field.key.to_string())
             .collect(),
         object_count: package.level.objects.len(),
         object_ids,

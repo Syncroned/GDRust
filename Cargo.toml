@@ -21,9 +21,10 @@ gd_render = { path = "crates/render" }
 
 anyhow = "1.0"
 base64 = "0.23"
+compact_str = { version = "0.9", features = ["serde"] }
 bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4.6", features = ["derive"] }
-flate2 = "1.1"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 image = "0.25"
 pollster = "0.4"
 plist = "1.8"

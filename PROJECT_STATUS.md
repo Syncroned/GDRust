@@ -13,7 +13,7 @@ Implemented and test-covered:
 - GD shortened plist tag parsing (`<k>`, `<s>`, `<i>`, `<d>`, `<t/>`, `<f/>`) plus standard plist tags.
 - Metadata storage that preserves entry order, scalar lexical text and unknown keys.
 - Embedded `k4` decoding with gzip/zlib/deflate detection.
-- Level object-string parsing that preserves object order, property order, unknown properties and numeric lexical text.
+- Level object-string parsing that preserves object order, property order, unknown properties and numeric lexical text, with compact inline strings and pre-sized vectors for faster large-level startup.
 - Initial level inspection CLI: object counts, IDs, trigger count, metadata/header keys and coordinate bounds.
 - Deterministic fixed-step simulation scheduling independent of render frame rate.
 - First oracle-validated cube kernel for flat ground, unrotated rectangular solids and rectangular spike hazards.
@@ -35,7 +35,7 @@ Implemented and test-covered:
 
 Not implemented / not canonical yet:
 
-- Collision remains a first-pass rectangular oracle model; slopes, circular hazards, platforms, ice, moving objects and much richer original collision semantics are missing.
+- Collision remains a first-pass oracle model; rectangular objects and circular hazards are covered, but slopes, platforms, ice, moving objects and much richer original collision semantics are missing.
 - Spider/teleport/toggle orbs, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing.
 - No trigger execution.
 - Camera behavior is only a first horizontal follow approximation.

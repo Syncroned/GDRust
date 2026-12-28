@@ -1,3 +1,4 @@
+use compact_str::CompactString;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -15,8 +16,8 @@ pub struct LevelHeader {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KeyValue {
-    pub key: String,
-    pub value: String,
+    pub key: CompactString,
+    pub value: CompactString,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -89,14 +90,14 @@ impl LevelHeader {
 
 pub fn parse_key_value_list(text: &str) -> (Vec<KeyValue>, Option<String>) {
     let mut parts = text.split(',');
-    let mut fields = Vec::new();
+    let mut fields = Vec::with_capacity(text.bytes().filter(|byte| *byte == b',').count() / 2 + 1);
     while let Some(key) = parts.next() {
         let Some(value) = parts.next() else {
             return (fields, (!key.is_empty()).then(|| key.to_owned()));
         };
         fields.push(KeyValue {
-            key: key.to_owned(),
-            value: value.to_owned(),
+            key: CompactString::from(key),
+            value: CompactString::from(value),
         });
     }
     (fields, None)
@@ -112,24 +113,22 @@ pub fn parse_level_data(raw: &str) -> LevelData {
         dangling_key,
     };
 
-    let objects = segments
-        .filter(|segment| !segment.is_empty())
-        .enumerate()
-        .map(|(ordinal, segment)| {
-            let (properties, dangling_key) = parse_key_value_list(segment);
-            let mut properties = properties;
-            if let Some(dangling) = dangling_key {
-                properties.push(KeyValue {
-                    key: dangling,
-                    value: String::new(),
-                });
-            }
-            LevelObject {
-                ordinal,
-                properties,
-            }
-        })
-        .collect();
+    let estimated_objects = raw.bytes().filter(|byte| *byte == b';').count();
+    let mut objects = Vec::with_capacity(estimated_objects);
+    for (ordinal, segment) in segments.filter(|segment| !segment.is_empty()).enumerate() {
+        let (properties, dangling_key) = parse_key_value_list(segment);
+        let mut properties = properties;
+        if let Some(dangling) = dangling_key {
+            properties.push(KeyValue {
+                key: dangling.into(),
+                value: CompactString::new(""),
+            });
+        }
+        objects.push(LevelObject {
+            ordinal,
+            properties,
+        });
+    }
 
     LevelData { header, objects }
 }
