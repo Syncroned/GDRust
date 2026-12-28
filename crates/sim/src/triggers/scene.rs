@@ -24,6 +24,7 @@ pub enum TriggerKind {
     Toggle,
     Spawn,
     Follow,
+    FollowPlayerY,
     Pickup,
     Count,
     InstantCount,
@@ -136,6 +137,9 @@ pub struct TriggerObject {
     pub move_target_distance: f64,
     pub move_target_player: bool,
     pub follow_mods: [f64; 2],
+    pub follow_player_speed: f64,
+    pub follow_player_delay: f64,
+    pub follow_player_max_speed: f64,
     pub rotate_degrees: f64,
     pub rotate_center_group: i32,
     pub rotate_lock: bool,
@@ -206,6 +210,10 @@ pub struct TriggerObject {
     pub timer_dont_override: bool,
     pub timer_control_start: bool,
     pub random_pairs: Vec<(i32, f64)>,
+    pub sequence_pairs: Vec<(i32, f64)>,
+    pub sequence_mode: i32,
+    pub sequence_min_interval: f64,
+    pub sequence_reset_interval: f64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -328,6 +336,7 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         2015 => Some(TriggerKind::CameraRotate),
         1049 => Some(TriggerKind::Toggle),
         1347 => Some(TriggerKind::Follow),
+        1814 => Some(TriggerKind::FollowPlayerY),
         1817 => Some(TriggerKind::Pickup),
         1611 => Some(TriggerKind::Count),
         1811 => Some(TriggerKind::InstantCount),
@@ -335,7 +344,7 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         3620 => Some(TriggerKind::ItemCompare),
         3614 => Some(TriggerKind::Time),
         3615 => Some(TriggerKind::TimeEvent),
-        3616 => Some(TriggerKind::TimeControl),
+        3616 | 3617 => Some(TriggerKind::TimeControl),
         1912 => Some(TriggerKind::Random),
         2068 => Some(TriggerKind::AdvancedRandom),
         3607 => Some(TriggerKind::Sequence),
@@ -532,6 +541,9 @@ impl TriggerScene {
                         numeric_property(object, "72").unwrap_or(1.0),
                         numeric_property(object, "73").unwrap_or(1.0),
                     ],
+                    follow_player_speed: numeric_property(object, "90").unwrap_or(1.0),
+                    follow_player_delay: numeric_property(object, "91").unwrap_or(0.0),
+                    follow_player_max_speed: numeric_property(object, "105").unwrap_or(0.0),
                     rotate_degrees: numeric_property(object, "68").unwrap_or(0.0)
                         + numeric_property(object, "69").unwrap_or(0.0) * 360.0,
                     rotate_center_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
@@ -656,6 +668,10 @@ impl TriggerScene {
                     timer_dont_override: bool_property(object, "468"),
                     timer_control_start: bool_property(object, "472"),
                     random_pairs: parse_number_pairs(object.get("152")),
+                    sequence_pairs: parse_number_pairs(object.get("435")),
+                    sequence_mode: numeric_property(object, "436").unwrap_or(0.0) as i32,
+                    sequence_min_interval: numeric_property(object, "437").unwrap_or(0.0),
+                    sequence_reset_interval: numeric_property(object, "438").unwrap_or(0.0),
                 });
             }
         }

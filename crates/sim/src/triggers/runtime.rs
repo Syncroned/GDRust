@@ -28,6 +28,7 @@ enum TweenKind {
     },
     Lock { mask: u8, mods: [f64; 2] },
     Follow { target_group: i32, mods: [f64; 2] },
+    FollowPlayerY { factor: f64, delay: f64 },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -186,7 +187,7 @@ pub struct TriggerRuntime {
     count_watchers: Vec<CountWatcher>,
     timer_events: Vec<TimerEvent>,
     random_state: u64,
-    sequence_positions: HashMap<usize, usize>,
+    sequence_positions: HashMap<usize, (usize, f64)>,
     next_crossing: usize,
     pub time: f64,
     pub player_x: f64,
@@ -1132,6 +1133,34 @@ impl TriggerRuntime {
                     });
                 }
             }
+            TriggerKind::FollowPlayerY => {
+                let max_speed = trigger.follow_player_max_speed;
+                let speed = trigger.follow_player_speed;
+                let factor = if max_speed > 0.0 {
+                    speed.min(max_speed / (max_speed + 1.0))
+                } else {
+                    speed
+                };
+                self.tweens.push(Tween {
+                    elapsed: 0.0,
+                    auxiliary: [0.0, 0.0],
+                    duration: trigger.duration + trigger.follow_player_delay,
+                    easing: 0,
+                    easing_rate: 1.0,
+                    targets: self
+                        .target_indices(trigger.target_group)
+                        .into_iter()
+                        .map(|index| TweenTarget {
+                            index,
+                            last_progress: 0.0,
+                        })
+                        .collect(),
+                    kind: TweenKind::FollowPlayerY {
+                        factor,
+                        delay: trigger.follow_player_delay,
+                    },
+                });
+            }
             TriggerKind::Pickup => {
                 let current = self.item_value(trigger.item_id) as f64;
                 let value = if trigger.pickup_override {
@@ -1181,7 +1210,11 @@ impl TriggerRuntime {
                     trigger.collision_false_group
                 };
                 if group != 0 {
-                    self.spawn_group(group);
+                    if trigger.spawn_delay > 0.0 {
+                        self.spawn_queue.push((self.time + trigger.spawn_delay, group));
+                    } else {
+                        self.spawn_group(group);
+                    }
                 }
             }
             TriggerKind::AdvancedRandom => {
@@ -1202,12 +1235,40 @@ impl TriggerRuntime {
                 }
             }
             TriggerKind::Sequence => {
-                if !trigger.random_pairs.is_empty() {
-                    let position = self.sequence_positions.entry(trigger_index).or_insert(0);
-                    let group = trigger.random_pairs[*position % trigger.random_pairs.len()].0;
-                    *position = (*position + 1) % trigger.random_pairs.len();
-                    if group != 0 {
-                        self.spawn_group(group);
+                let mut flat = Vec::new();
+                for (group, count) in &trigger.sequence_pairs {
+                    for _ in 0..(*count as usize).max(1) {
+                        flat.push(*group);
+                    }
+                }
+                if !flat.is_empty() {
+                    let state = self
+                        .sequence_positions
+                        .entry(trigger_index)
+                        .or_insert((0, f64::NEG_INFINITY));
+                    if self.time - state.1 >= trigger.sequence_min_interval {
+                        if trigger.sequence_reset_interval > 0.0
+                            && self.time - state.1 > trigger.sequence_reset_interval
+                        {
+                            state.0 = 0;
+                        }
+                        let mut index = state.0;
+                        if index >= flat.len() {
+                            match trigger.sequence_mode {
+                                1 => index %= flat.len(),
+                                2 => index = flat.len() - 1,
+                                _ => {
+                                    *state = (state.0, self.time);
+                                    return;
+                                }
+                            }
+                        }
+                        state.0 += 1;
+                        state.1 = self.time;
+                        let group = flat[index];
+                        if group != 0 {
+                            self.spawn_group(group);
+                        }
                     }
                 }
             }
@@ -1374,10 +1435,12 @@ impl TriggerRuntime {
             | TriggerKind::InstantCollision
             | TriggerKind::PlayerTouchToggle => {}
             TriggerKind::Spawn => {
-                self.spawn_queue.push((
-                    self.time + trigger.spawn_delay.max(0.0),
-                    trigger.target_group,
-                ));
+                if trigger.spawn_delay > 0.0 {
+                    self.spawn_queue
+                        .push((self.time + trigger.spawn_delay, trigger.target_group));
+                } else {
+                    self.spawn_group(trigger.target_group);
+                }
             }
         }
     }
@@ -1579,6 +1642,16 @@ impl TriggerRuntime {
                         }
                     }
                 }
+                TweenKind::FollowPlayerY { factor, delay } => {
+                    if tween.elapsed > *delay && tween.elapsed <= tween.duration {
+                        let movement = player_delta[1] * factor;
+                        if movement != 0.0 {
+                            for target in &targets {
+                                self.scene.objects[target.index].move_offset[1] += movement;
+                            }
+                        }
+                    }
+                }
                 TweenKind::Follow { target_group, mods } => {
                     let target_indices: Vec<usize> = self
                         .scene
@@ -1724,7 +1797,8 @@ impl TriggerRuntime {
                 | TweenKind::Color { .. }
                 | TweenKind::Lock { .. }
                 | TweenKind::TargetMove { .. }
-                | TweenKind::Follow { .. } => {}
+                | TweenKind::Follow { .. }
+                | TweenKind::FollowPlayerY { .. } => {}
             }
         }
     }
@@ -1815,7 +1889,7 @@ mod tests {
     #[test]
     fn time_control_pauses_and_resumes_timer() {
         let mut runtime = runtime(
-            "kA6,0;1,3614,2,0,3,0,80,1;1,3616,2,1,3,0,80,1;1,3616,2,2,3,0,80,1,472,1;",
+            "kA6,0;1,3614,2,0,3,0,80,1;1,3617,2,1,3,0,80,1;1,3617,2,2,3,0,80,1,472,1;",
         );
         runtime.advance(0.5, 0.0);
         runtime.advance(1.5, 0.5);
@@ -1839,10 +1913,22 @@ mod tests {
     #[test]
     fn advanced_random_and_sequence_spawn_configured_groups() {
         let mut runtime = runtime(
-            "kA6,0;1,1,2,0,3,0,57,7;1,2068,2,0,3,0,152,7.1.8.0;1,3607,2,1,3,0,152,7.1.8.1;1,3607,2,2,3,0,152,7.1.8.1;1,901,2,0,3,0,62,1,64,7,87,1,51,7,28,10;",
+            "kA6,0;1,1,2,0,3,0,57,7;1,2068,2,0,3,0,152,7.1.8.0;1,3607,2,1,3,0,435,7.1.8.1;1,3607,2,2,3,0,435,7.1.8.1;1,901,2,0,3,0,62,1,64,7,87,1,51,7,28,10;",
         );
         runtime.advance(2.5, 0.0);
         assert_eq!(runtime.scene.objects[0].move_offset, [30.0, 0.0]);
+    }
+
+    #[test]
+    fn follow_player_y_copies_vertical_player_movement_after_delay() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,1814,2,0,3,0,51,7,10,1,90,0.5,91,0.2;",
+        );
+        runtime.advance_with_player(0.5, 0.0, 0.1);
+        runtime.advance_with_player(1.0, 10.0, 0.1);
+        assert_eq!(runtime.scene.objects[0].move_offset[1], 0.0);
+        runtime.advance_with_player(1.5, 20.0, 0.2);
+        assert!((runtime.scene.objects[0].move_offset[1] - 5.0).abs() < 0.000001);
     }
 
     #[test]
