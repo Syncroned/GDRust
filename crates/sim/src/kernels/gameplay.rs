@@ -543,6 +543,12 @@ impl GameplayKernel {
 
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
         state.mode = mode;
+        if matches!(
+            mode,
+            GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+        ) {
+            state.velocity_y *= 0.5;
+        }
         state.on_ground =
             state.on_ground && matches!(mode, GameMode::Cube | GameMode::Ball | GameMode::Robot);
     }
@@ -620,14 +626,30 @@ impl GameplayKernel {
             state.dead = true;
         }
 
-        let mut primary_exit = false;
-        let mut secondary_exit = false;
-        let secondary_outer = player_mode_outer_box_scaled(
+        let mut secondary_outer = player_mode_outer_box_scaled(
             dual.x,
             dual.y,
             dual.scale,
             self.secondary_active_mode,
         );
+        for portal in &self.mode_portals {
+            if portal.mode != self.secondary_active_mode
+                && boxes_overlap(secondary_outer, portal.collision)
+            {
+                self.secondary_active_mode = portal.mode;
+                Self::enter_mode(&mut dual, portal.mode);
+                secondary_outer = player_mode_outer_box_scaled(
+                    dual.x,
+                    dual.y,
+                    dual.scale,
+                    self.secondary_active_mode,
+                );
+                break;
+            }
+        }
+
+        let mut primary_exit = false;
+        let mut secondary_exit = false;
         for portal in self.dual_portals.iter().filter(|portal| portal.exit) {
             primary_exit |= boxes_overlap(primary_outer, portal.collision);
             secondary_exit |= boxes_overlap(secondary_outer, portal.collision);
@@ -2305,6 +2327,7 @@ mod tests {
         x: f64,
         y: f64,
         vy: f64,
+        mode: String,
         #[serde(rename = "upsideDown")]
         upside_down: bool,
         #[serde(rename = "onGround")]
@@ -2328,6 +2351,7 @@ mod tests {
                 "tick {tick} {label} {field}: actual {actual:?}, oracle {expected:?}"
             );
         }
+        assert_eq!(actual.mode, oracle_mode(&expected.mode), "tick {tick} {label} mode");
         assert_eq!(actual.upside_down, expected.upside_down, "tick {tick} {label} upside");
         assert_eq!(actual.on_ground, expected.on_ground, "tick {tick} {label} ground");
     }
@@ -2352,6 +2376,32 @@ mod tests {
             let hazard = crate::world::HazardObject::Circle(crate::world::CircularHazard::from_level_center(x, y, 12.0));
             kernel.cube.hazards.push(hazard);
             kernel.secondary_cube.hazards.push(hazard);
+        }
+        let mode_portal_y = match case {
+            "mode_both" => Some(15.0),
+            "mode_companion" => Some(80.0),
+            "mode_primary" => Some(-40.0),
+            _ => None,
+        };
+        if let Some(y) = mode_portal_y {
+            kernel.mode_portals.push(crate::level::ModePortal {
+                collision: SolidBox::from_level_center(110.0, y, 34.0, 86.0),
+                mode: GameMode::Ship,
+            });
+        }
+        let pad_y = match case {
+            "pad_primary" => Some(15.0),
+            "pad_companion" => Some(100.0),
+            "pad_neither" => Some(-40.0),
+            _ => None,
+        };
+        if let Some(y) = pad_y {
+            let pad = crate::world::JumpPad {
+                kind: crate::world::PadKind::Yellow,
+                collision: SolidBox::from_level_center(110.0, y, 25.0, 4.0),
+            };
+            kernel.cube.pads.push(pad);
+            kernel.secondary_cube.pads.push(pad);
         }
         let mut state = PlayerState {
             y: 105.0,
@@ -2410,6 +2460,20 @@ mod tests {
     #[test]
     fn matches_dual_companion_death_oracle() {
         assert_dual_case("death_companion", None, Some((100.0, 100.0)), |_| false);
+    }
+
+    #[test]
+    fn matches_dual_mode_transition_oracles() {
+        for case in ["mode_both", "mode_companion", "mode_primary"] {
+            assert_dual_case(case, None, None, |_| false);
+        }
+    }
+
+    #[test]
+    fn matches_dual_pad_oracles() {
+        for case in ["pad_primary", "pad_companion", "pad_neither"] {
+            assert_dual_case(case, None, None, |_| false);
+        }
     }
 
 }

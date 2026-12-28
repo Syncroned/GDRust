@@ -45,5 +45,11 @@ const cases = {
   exit_secondary: runCase([entry, { id: 287, x: 120, y: 100, bw: 41, bh: 91, mv: false }], 100),
   death_primary: runCase([entry, { id: 98, x: 100, y: 15, bw: 40, bh: 40, mv: false }], 90),
   death_companion: runCase([entry, { id: 98, x: 100, y: 100, bw: 40, bh: 40, mv: false }], 90),
+  mode_both: runCase([entry, { id: 13, x: 110, y: 15, bw: 34, bh: 86, mv: false }], 110),
+  mode_companion: runCase([entry, { id: 13, x: 110, y: 80, bw: 34, bh: 86, mv: false }], 110),
+  mode_primary: runCase([entry, { id: 13, x: 110, y: -40, bw: 34, bh: 86, mv: false }], 110),
+  pad_primary: runCase([entry, { id: 35, x: 110, y: 15, bw: 30, bh: 12, mv: false }], 110),
+  pad_companion: runCase([entry, { id: 35, x: 110, y: 100, bw: 30, bh: 12, mv: false }], 110),
+  pad_neither: runCase([entry, { id: 35, x: 110, y: -40, bw: 30, bh: 12, mv: false }], 110),
 };
 console.log(JSON.stringify({ cases }, null, 2));

@@ -392,7 +392,10 @@ impl PhysicsKernel for CubeKernel {
         let ceiling_center_y = 360.0 - radius;
         let mut support_contact = false;
         let mut boundary_support = false;
-        if state.velocity_y <= 0.0 && state.y <= ground_center_y {
+        if state.velocity_y <= 0.0
+            && state.y <= ground_center_y
+            && (!state.dual_active || !state.upside_down)
+        {
             state.y = ground_center_y;
             if !state.dual_active {
                 state.velocity_y = 0.0;
@@ -417,6 +420,10 @@ impl PhysicsKernel for CubeKernel {
             } else {
                 state.on_ground = false;
             }
+        }
+
+        if state.dual_active && state.upside_down && state.scale == 1.0 && state.y < 102.0 {
+            state.dead = true;
         }
 
         let ring_activated = self.collide_rings(state, input, fresh_press);
