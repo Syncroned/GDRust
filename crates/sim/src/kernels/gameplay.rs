@@ -2436,6 +2436,17 @@ mod tests {
                 collision: SolidBox::from_level_center(110.0, y, 31.0, 90.0),
             });
         }
+        let block_y = match case {
+            "block_primary" => Some(15.0),
+            "block_companion" => Some(100.0),
+            "block_neither" => Some(-40.0),
+            _ => None,
+        };
+        if let Some(y) = block_y {
+            let solid = SolidBox::from_level_center(110.0, y, 30.0, 30.0);
+            kernel.cube.solids.push(solid);
+            kernel.secondary_cube.solids.push(solid);
+        }
         let mut state = PlayerState {
             y: 105.0,
             ..PlayerState::default()
@@ -2512,6 +2523,13 @@ mod tests {
     #[test]
     fn matches_dual_mini_portal_oracles() {
         for case in ["mini_both", "mini_companion", "mini_primary"] {
+            assert_dual_case(case, None, None, |_| false);
+        }
+    }
+
+    #[test]
+    fn matches_dual_block_oracles() {
+        for case in ["block_primary", "block_companion", "block_neither"] {
             assert_dual_case(case, None, None, |_| false);
         }
     }

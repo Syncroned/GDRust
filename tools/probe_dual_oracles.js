@@ -54,5 +54,8 @@ const cases = {
   mini_both: runCase([entry, { id: 101, x: 110, y: 15, bw: 30, bh: 80, mv: false }], 110),
   mini_companion: runCase([entry, { id: 101, x: 110, y: 80, bw: 30, bh: 80, mv: false }], 110),
   mini_primary: runCase([entry, { id: 101, x: 110, y: -40, bw: 30, bh: 80, mv: false }], 110),
+  block_primary: runCase([entry, { id: 1, x: 110, y: 15, bw: 30, bh: 30, mv: false }], 110),
+  block_companion: runCase([entry, { id: 1, x: 110, y: 100, bw: 30, bh: 30, mv: false }], 110),
+  block_neither: runCase([entry, { id: 1, x: 110, y: -40, bw: 30, bh: 30, mv: false }], 110),
 };
 console.log(JSON.stringify({ cases }, null, 2));
