@@ -28,6 +28,7 @@ pub struct CubeKernel {
     pad_boost_velocity: f64,
     previous_jump_held: bool,
     ring_input_consumed: bool,
+    dash_input_consumed: bool,
     on_slope: bool,
     last_slope_target: f64,
     slope_jump_buffered: bool,
@@ -60,6 +61,7 @@ impl CubeKernel {
             pad_boost_velocity: 0.0,
             previous_jump_held: false,
             ring_input_consumed: false,
+            dash_input_consumed: false,
             on_slope: false,
             last_slope_target: 0.0,
             slope_jump_buffered: false,
@@ -155,6 +157,9 @@ impl CubeKernel {
             }
             state.on_ground = false;
             self.ring_input_consumed = true;
+            if matches!(ring.kind, RingKind::Dash | RingKind::GravityDash) {
+                self.dash_input_consumed = true;
+            }
             break;
         }
     }
@@ -230,6 +235,7 @@ impl PhysicsKernel for CubeKernel {
         }
         if !input.jump_held {
             self.ring_input_consumed = false;
+            self.dash_input_consumed = false;
         }
 
         let fresh_press = input.jump_held
@@ -239,7 +245,7 @@ impl PhysicsKernel for CubeKernel {
         } else {
             self.jump_velocity_per_frame
         };
-        if input.jump_held && state.on_ground && !self.ring_input_consumed {
+        if input.jump_held && state.on_ground && !self.dash_input_consumed {
             state.velocity_y = if state.upside_down {
                 -jump_velocity
             } else {
@@ -685,6 +691,21 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_yellow_ring_early_hold.json"),
             kernel,
             |tick| (1..40).contains(&tick),
+            0.000_01,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_continuous_ring_hold_through_landing() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.rings.push(JumpRing {
+            kind: RingKind::Yellow,
+            collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
+        });
+        assert_matches_oracle_tolerance(
+            include_str!("../../../../fixtures/traces/cube_yellow_ring_continuous_hold.json"),
+            kernel,
+            |tick| tick >= 1,
             0.000_01,
         );
     }

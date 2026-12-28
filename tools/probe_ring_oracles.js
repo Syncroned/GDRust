@@ -31,6 +31,18 @@ fs.writeFileSync(path.join(out, 'cube_yellow_ring_early_hold.json'), JSON.string
   }
   return { source: 'gd-level-viewer/gdsim.js machine-translated executable slice', name: 'cube_yellow_ring_early_hold', samples };
 })(), null, 2));
+fs.writeFileSync(path.join(out, 'cube_yellow_ring_continuous_hold.json'), JSON.stringify((() => {
+  const sim = window.GDSIM.create();
+  sim.load([{ id: 36, x: 45, y: 15, rot: 0, sx: 1, sy: 1, fx: false, fy: false, bw: 36, bh: 36, mv: false }]);
+  sim.start({ x: 0, y: 75, speed: 0.9, maxHeight: 2790, winW: 569.6, winH: 320 });
+  const samples = [{ tick: 0, ...sim.state(), camera: sim.camera() }];
+  for (let tick = 1; tick <= 190; tick++) {
+    if (tick === 1) sim.push();
+    sim.step(0.25);
+    samples.push({ tick, ...sim.state(), camera: sim.camera() });
+  }
+  return { source: 'gd-level-viewer/gdsim.js machine-translated executable slice', name: 'cube_yellow_ring_continuous_hold', samples };
+})(), null, 2));
 for (const [name, id] of [
   ['cube_yellow_ring', 36],
   ['cube_pink_ring', 141],

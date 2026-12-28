@@ -28,7 +28,7 @@ Partially implemented and oracle-probed:
 - Mode and speed portal activation.
 - Gravity and size portal activation, including mini scale behavior.
 - Green gravity modulator per-tick gravity toggling and vertical-velocity halving; the isolated oracle trace currently matches within 3e-4 because exact floating-point/rounding ordering remains unresolved.
-- Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held, plus basic green/pink dash-orb hold/release behavior.
+- Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held and correct orb-type-dependent continued-held jump consumption after landing, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
 - Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
 - Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
@@ -58,7 +58,7 @@ Not implemented:
 | Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
 | Basic rectangular solid collision | Oracle traces `cube_block_side_death.json`, `cube_block_landing_hold.json`, `cube_block_ceiling_death.json` | medium | exact within 1e-6 for unrotated 30x30 block probes |
 | Vertical integration precision | Oracle divergence isolated f32-sequenced multiplication: `f32(f32(vy * dt_frames) * 0.9)` | medium-high | implemented |
-| Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs, plus `cube_yellow_ring_early_hold.json` | medium | matches within 1e-5 in isolated probes; overlap activation does not require the press to begin inside the orb |
+| Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs, plus `cube_yellow_ring_early_hold.json` and `cube_yellow_ring_continuous_hold.json` | medium | matches within 1e-5 in isolated probes; overlap activation does not require the press to begin inside the orb |
 | Circular hazard collision | Oracle traces `cube_saw_center_death.json` and `cube_saw_offset_death.json`; GDPlayer decompilation of `objectIntersectsCircle` | medium-high | matches within 1e-6 for isolated saw probes; importer derives explicit/shared radii |
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
 | Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
