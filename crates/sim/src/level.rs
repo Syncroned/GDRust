@@ -2,7 +2,7 @@ use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
-use crate::world::{JumpPad, PadKind, SolidBox};
+use crate::world::{JumpPad, JumpRing, PadKind, RingKind, SolidBox};
 use crate::{GameMode, PlayerSpeed};
 
 /// Static collision geometry extracted from a parsed level.
@@ -17,6 +17,7 @@ pub struct StaticLevelCollision {
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
     pub pads: Vec<JumpPad>,
+    pub rings: Vec<JumpRing>,
     pub stats: StaticCollisionStats,
 }
 
@@ -40,6 +41,7 @@ pub struct StaticCollisionStats {
     pub imported_mode_portals: usize,
     pub imported_speed_portals: usize,
     pub imported_pads: usize,
+    pub imported_rings: usize,
     pub skipped_rotated_solids: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -88,11 +90,18 @@ impl StaticLevelCollision {
                 10 => Some(PadKind::Gravity),
                 _ => None,
             };
+            let ring_kind = match hitbox.object_type {
+                11 => Some(RingKind::Yellow),
+                12 => Some(RingKind::Pink),
+                13 => Some(RingKind::Gravity),
+                _ => None,
+            };
             let supported_type = hitbox.object_type == 0
                 || hitbox.object_type == 2
                 || portal_mode.is_some()
                 || portal_speed.is_some()
-                || pad_kind.is_some();
+                || pad_kind.is_some()
+                || ring_kind.is_some();
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -150,6 +159,12 @@ impl StaticLevelCollision {
                     collision: collision_box,
                 });
                 out.stats.imported_pads += 1;
+            } else if let Some(kind) = ring_kind {
+                out.rings.push(JumpRing {
+                    kind,
+                    collision: collision_box,
+                });
+                out.stats.imported_rings += 1;
             }
         }
         out

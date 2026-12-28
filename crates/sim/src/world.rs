@@ -56,3 +56,16 @@ pub struct JumpPad {
     pub kind: PadKind,
     pub collision: SolidBox,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RingKind {
+    Yellow,
+    Pink,
+    Gravity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct JumpRing {
+    pub kind: RingKind,
+    pub collision: SolidBox,
+}

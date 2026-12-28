@@ -1,4 +1,7 @@
-use crate::world::{JumpPad, PadKind, SolidBox, boxes_overlap, player_inner_box, player_outer_box};
+use crate::world::{
+    JumpPad, JumpRing, PadKind, RingKind, SolidBox, boxes_overlap, player_inner_box,
+    player_outer_box,
+};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
 /// Empirically validated 2.2 cube kernel for the empty-flat-ground case.
@@ -17,6 +20,7 @@ pub struct CubeKernel {
     pub solids: Vec<SolidBox>,
     pub hazards: Vec<SolidBox>,
     pub pads: Vec<JumpPad>,
+    pub rings: Vec<JumpRing>,
     pad_latches: Vec<bool>,
     pad_gravity_freeze_ticks: u32,
     pad_boost_velocity: f64,
@@ -43,6 +47,7 @@ impl CubeKernel {
             solids: Vec::new(),
             hazards: Vec::new(),
             pads: Vec::new(),
+            rings: Vec::new(),
             pad_latches: Vec::new(),
             pad_gravity_freeze_ticks: 0,
             pad_boost_velocity: 0.0,
@@ -90,6 +95,32 @@ impl CubeKernel {
                 state.on_ground = false;
             }
             self.pad_latches[index] = overlapping;
+        }
+    }
+
+    fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, fresh_press: bool) {
+        if state.dead || self.rings.is_empty() || !input.jump_held || !fresh_press {
+            return;
+        }
+        let outer = player_outer_box(state.x, state.y);
+        for ring in &self.rings {
+            if !boxes_overlap(outer, ring.collision) {
+                continue;
+            }
+            match ring.kind {
+                RingKind::Yellow => {
+                    state.velocity_y = if state.upside_down { -11.18 } else { 11.18 };
+                }
+                RingKind::Pink => {
+                    state.velocity_y = if state.upside_down { -8.05 } else { 8.05 };
+                }
+                RingKind::Gravity => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y = if state.upside_down { 4.472 } else { -4.472 };
+                }
+            }
+            state.on_ground = false;
+            break;
         }
     }
 
@@ -184,6 +215,7 @@ impl PhysicsKernel for CubeKernel {
             state.y = ((state.y as f32) + dy) as f64;
         }
 
+        self.collide_rings(state, input, fresh_press);
         self.collide_pads(state);
         self.collide_static_solids(state);
         if reset_pad_velocity {
@@ -225,12 +257,25 @@ mod tests {
 
     fn assert_matches_oracle(
         oracle_text: &str,
+        kernel: CubeKernel,
+        input_at: impl Fn(u64) -> bool,
+    ) {
+        assert_matches_oracle_tolerance(oracle_text, kernel, input_at, 0.000_001);
+    }
+
+    fn assert_matches_oracle_tolerance(
+        oracle_text: &str,
         mut kernel: CubeKernel,
         input_at: impl Fn(u64) -> bool,
+        tolerance: f64,
     ) {
         let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
         let mut state = PlayerState {
-            y: 105.0,
+            y: oracle
+                .samples
+                .first()
+                .map(|sample| sample.y)
+                .unwrap_or(105.0),
             ..PlayerState::default()
         };
 
@@ -247,7 +292,7 @@ mod tests {
                 ("vy", state.velocity_y, sample.vy),
             ] {
                 assert!(
-                    (actual - expected).abs() < 0.000_001,
+                    (actual - expected).abs() < tolerance,
                     "tick {} {}: actual {:?}, oracle {:?}",
                     sample.tick,
                     field,
@@ -328,6 +373,31 @@ mod tests {
             kernel,
             |_| false,
         );
+    }
+
+    #[test]
+    fn matches_translated_executable_jump_rings() {
+        for (oracle, kind) in [
+            (
+                include_str!("../../../../fixtures/traces/cube_yellow_ring.json"),
+                RingKind::Yellow,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_pink_ring.json"),
+                RingKind::Pink,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_gravity_ring.json"),
+                RingKind::Gravity,
+            ),
+        ] {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.rings.push(JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
+            });
+            assert_matches_oracle_tolerance(oracle, kernel, |tick| tick == 34, 0.000_01);
+        }
     }
 
     #[test]
