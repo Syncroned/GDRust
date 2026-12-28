@@ -731,6 +731,7 @@ dependencies = [
  "gd_level",
  "gd_render",
  "gd_sim",
+ "image",
  "serde_json",
 ]
 
