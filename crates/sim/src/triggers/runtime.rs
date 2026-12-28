@@ -53,6 +53,41 @@ impl From<AreaTrigger> for AreaEffect {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraTransform {
+    pub zoom: f64,
+    pub offset: [f64; 2],
+    pub rotation_degrees: f64,
+}
+
+impl Default for CameraTransform {
+    fn default() -> Self {
+        Self {
+            zoom: 1.0,
+            offset: [0.0, 0.0],
+            rotation_degrees: 0.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum CameraTweenKind {
+    Zoom,
+    Offset,
+    Rotate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct CameraTween {
+    elapsed: f64,
+    duration: f64,
+    easing: i32,
+    easing_rate: f64,
+    from: [f64; 2],
+    to: [f64; 2],
+    kind: CameraTweenKind,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct PulseEffect {
     pub target: i32,
@@ -104,6 +139,9 @@ pub struct TriggerRuntime {
     disabled_groups: HashSet<i32>,
     spawn_queue: Vec<(f64, i32)>,
     tweens: Vec<Tween>,
+    camera_tweens: Vec<CameraTween>,
+    camera_rotation_target: f64,
+    pub camera_transform: CameraTransform,
     pub pulses: Vec<PulseEffect>,
     pub areas: Vec<AreaEffect>,
     next_crossing: usize,
@@ -130,6 +168,9 @@ impl TriggerRuntime {
             disabled_groups: HashSet::new(),
             spawn_queue: Vec::new(),
             tweens: Vec::new(),
+            camera_tweens: Vec::new(),
+            camera_rotation_target: 0.0,
+            camera_transform: CameraTransform::default(),
             pulses: Vec::new(),
             areas: Vec::new(),
             next_crossing: 0,
@@ -220,6 +261,7 @@ impl TriggerRuntime {
         self.fire_crossed_triggers();
         self.fire_touch_triggers();
         self.advance_tweens(dt_seconds, player_delta, camera_delta);
+        self.advance_camera_tweens(dt_seconds);
         for pulse in &mut self.pulses {
             pulse.elapsed += dt_seconds;
         }
@@ -670,6 +712,39 @@ impl TriggerRuntime {
                 self.areas
                     .retain(|area| area.spec.effect_id != trigger.area_stop_effect_id);
             }
+            TriggerKind::CameraZoom => {
+                self.start_camera_tween(
+                    CameraTweenKind::Zoom,
+                    [trigger.camera_zoom, 0.0],
+                    trigger.duration,
+                    trigger.easing,
+                    trigger.easing_rate,
+                );
+            }
+            TriggerKind::CameraOffset => {
+                self.start_camera_tween(
+                    CameraTweenKind::Offset,
+                    trigger.camera_offset,
+                    trigger.duration,
+                    trigger.easing,
+                    trigger.easing_rate,
+                );
+            }
+            TriggerKind::CameraRotate => {
+                let target = if trigger.camera_rotate_additive {
+                    self.camera_rotation_target + trigger.camera_rotate_degrees
+                } else {
+                    trigger.camera_rotate_degrees
+                };
+                self.camera_rotation_target = target;
+                self.start_camera_tween(
+                    CameraTweenKind::Rotate,
+                    [target, 0.0],
+                    trigger.duration,
+                    trigger.easing,
+                    trigger.easing_rate,
+                );
+            }
             TriggerKind::Toggle => {
                 if trigger.activate_group {
                     self.disabled_groups.remove(&trigger.target_group);
@@ -685,6 +760,63 @@ impl TriggerRuntime {
                     self.time + trigger.spawn_delay.max(0.0),
                     trigger.target_group,
                 ));
+            }
+        }
+    }
+
+    fn start_camera_tween(
+        &mut self,
+        kind: CameraTweenKind,
+        target: [f64; 2],
+        duration: f64,
+        easing: i32,
+        easing_rate: f64,
+    ) {
+        self.camera_tweens.retain(|tween| tween.kind != kind);
+        let from = match kind {
+            CameraTweenKind::Zoom => [self.camera_transform.zoom, 0.0],
+            CameraTweenKind::Offset => self.camera_transform.offset,
+            CameraTweenKind::Rotate => [self.camera_transform.rotation_degrees, 0.0],
+        };
+        if duration <= 0.0 {
+            match kind {
+                CameraTweenKind::Zoom => self.camera_transform.zoom = target[0].max(0.05),
+                CameraTweenKind::Offset => self.camera_transform.offset = target,
+                CameraTweenKind::Rotate => self.camera_transform.rotation_degrees = target[0],
+            }
+            return;
+        }
+        self.camera_tweens.push(CameraTween {
+            elapsed: 0.0,
+            duration,
+            easing,
+            easing_rate,
+            from,
+            to: target,
+            kind,
+        });
+    }
+
+    fn advance_camera_tweens(&mut self, dt_seconds: f64) {
+        let mut index = 0;
+        while index < self.camera_tweens.len() {
+            let tween = self.camera_tweens[index];
+            self.camera_tweens[index].elapsed += dt_seconds;
+            let linear = (self.camera_tweens[index].elapsed / tween.duration).clamp(0.0, 1.0);
+            let progress = ease(linear, tween.easing, tween.easing_rate);
+            let value = [
+                tween.from[0] + (tween.to[0] - tween.from[0]) * progress,
+                tween.from[1] + (tween.to[1] - tween.from[1]) * progress,
+            ];
+            match tween.kind {
+                CameraTweenKind::Zoom => self.camera_transform.zoom = value[0].max(0.05),
+                CameraTweenKind::Offset => self.camera_transform.offset = value,
+                CameraTweenKind::Rotate => self.camera_transform.rotation_degrees = value[0],
+            }
+            if linear >= 1.0 {
+                self.camera_tweens.remove(index);
+            } else {
+                index += 1;
             }
         }
     }
@@ -856,6 +988,30 @@ mod tests {
 
     fn runtime(level: &str) -> TriggerRuntime {
         TriggerRuntime::new(TriggerScene::from_level(&parse_level_data(level)))
+    }
+
+    #[test]
+    fn camera_zoom_offset_and_rotation_tween_to_targets() {
+        let mut runtime = runtime(
+            "kA6,0;1,1913,2,10,3,15,371,2,10,1;1,1916,2,10,3,15,28,100,29,50,10,1;1,2015,2,10,3,15,68,90,10,1;",
+        );
+        runtime.advance(11.0, 0.5);
+        assert_eq!(runtime.camera_transform.zoom, 1.5);
+        assert_eq!(runtime.camera_transform.offset, [50.0, 25.0]);
+        assert_eq!(runtime.camera_transform.rotation_degrees, 45.0);
+        runtime.advance(12.0, 0.5);
+        assert_eq!(runtime.camera_transform.zoom, 2.0);
+        assert_eq!(runtime.camera_transform.offset, [100.0, 50.0]);
+        assert_eq!(runtime.camera_transform.rotation_degrees, 90.0);
+    }
+
+    #[test]
+    fn additive_camera_rotation_stacks_targets() {
+        let mut runtime = runtime(
+            "kA6,0;1,2015,2,10,3,15,68,30;1,2015,2,20,3,15,68,15,70,1;",
+        );
+        runtime.advance(21.0, 0.0);
+        assert_eq!(runtime.camera_transform.rotation_degrees, 45.0);
     }
 
     #[test]
