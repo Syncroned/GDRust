@@ -177,6 +177,10 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Breakable brick collision
+
+- Object type 21 (`id143`, Breakable Brick) behaves as ordinary static solid contact in the validated jump/landing trajectory. The oracle trace matches the type-0 block trajectory exactly through landing and continued contact. Destruction/destruction effects are separate behavior and remain unimplemented.
+
 ### Spider pad orientation and inverse gravity
 
 - A new inverse-gravity oracle probe shows that an unrotated spider pad does not blindly toggle gravity. It imposes the pad's target orientation: a normally grounded spider becomes inverse, while an already inverse spider remains inverse. Repeated overlap reactivates the pad each tick, pinning the teleport velocity at 1.0 until the player leaves the pad hitbox; the next tick then exposes normal ceiling ground contact. A separate airborne inverse spider-orb probe confirms the same orientation-imposing behavior for input-activated orbs.

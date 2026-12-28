@@ -16,7 +16,7 @@ Implemented and test-covered:
 - Level object-string parsing that preserves object order, property order, unknown properties and numeric lexical text, with compact inline strings and pre-sized vectors for faster large-level startup.
 - Initial level inspection CLI: object counts, IDs, trigger count, metadata/header keys and coordinate bounds.
 - Deterministic fixed-step simulation scheduling independent of render frame rate.
-- First oracle-validated cube kernel for flat ground, unrotated rectangular solids (including permissive block edges, inverted underside landing and orientation-specific edge input timing) and rectangular spike hazards.
+- First oracle-validated cube kernel for flat ground, unrotated rectangular solids and breakable-brick static contact (including permissive block edges, inverted underside landing and orientation-specific edge input timing) and rectangular spike hazards.
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
 - Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior.
@@ -40,7 +40,7 @@ Implemented and test-covered:
 
 Not implemented / not canonical yet:
 
-- Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects and much richer original collision semantics are missing.
+- Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects, brick-destruction effects and much richer original collision semantics are missing.
 - Toggle orbs, rotated spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing; teleport behavior exists but lacks oracle validation.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/toggle/spawn behavior exists, but color/pulse/area/lock/gameplay triggers and oracle validation are missing.
 - Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces, but advanced camera triggers/effects are missing.

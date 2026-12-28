@@ -749,6 +749,50 @@ mod tests {
     }
 
 
+
+    #[test]
+    fn matches_breakable_brick_landing_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_breakable_brick_landing.json"
+        ))
+        .unwrap();
+        let collision = crate::level::StaticLevelCollision::from_level(&gd_level::parse_level_data(
+            "kS38,1;1,143,2,178,3,30;",
+        ));
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.solids = collision.solids.clone();
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (30..55).contains(&sample.tick),
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.dead, sample.dead, "tick {}", sample.tick);
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
     #[test]
     fn matches_inverse_spider_orb_airborne_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(

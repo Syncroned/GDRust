@@ -164,6 +164,7 @@ impl StaticLevelCollision {
                 _ => None,
             };
             let supported_type = hitbox.object_type == 0
+                || hitbox.object_type == 21
                 || hitbox.object_type == 2
                 || portal_mode.is_some()
                 || portal_speed.is_some()
@@ -215,7 +216,7 @@ impl StaticLevelCollision {
             }
             let collision_box =
                 SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height);
-            if hitbox.object_type == 0 {
+            if hitbox.object_type == 0 || hitbox.object_type == 21 {
                 out.solids.push(collision_box);
                 out.stats.imported_solids += 1;
             } else if hitbox.object_type == 25 {
@@ -444,6 +445,14 @@ mod tests {
             collision.spider_pads[0].collision.right - collision.spider_pads[0].collision.left,
             30.0
         );
+    }
+
+    #[test]
+    fn imports_breakable_bricks_as_solids() {
+        let level = parse_level_data("kS38,1;1,143,2,178,3,30;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.solids.len(), 1);
+        assert_eq!(collision.stats.unsupported_objects, 0);
     }
 
     #[test]
