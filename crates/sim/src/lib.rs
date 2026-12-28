@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 pub mod camera;
+pub mod checkpoint;
 pub mod kernels;
 pub mod level;
 pub mod objectdb;
@@ -10,6 +11,7 @@ pub mod version;
 pub mod world;
 
 pub use camera::FollowCamera;
+pub use checkpoint::{PracticeCheckpointStore, SimulationSnapshot};
 pub use kernels::{
     BallKernel, CubeKernel, GameplayKernel, RobotKernel, ShipKernel, SpiderKernel, SwingKernel,
     UfoKernel, WaveKernel,
