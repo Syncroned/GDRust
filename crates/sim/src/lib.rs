@@ -19,6 +19,7 @@ pub use kernels::{
     UfoKernel, WaveKernel,
 };
 pub use level::{StaticCollisionStats, StaticLevelCollision};
+pub use runtime::LevelRuntime;
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
 pub use triggers::{TriggerRuntime, TriggerScene};
 pub use visual_rotation::advance_visual_rotation;
@@ -400,4 +401,3 @@ mod tests {
 
 }
 
-pub use runtime::LevelRuntime;
