@@ -434,6 +434,7 @@ fn main() -> Result<()> {
             player_state.upside_down = header_value(&package, "kA11") == Some("1");
             let mut camera = gd_sim::CameraState::default();
             let follow_camera = FollowCamera::default();
+            let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
             for tick in 1..=ticks {
                 kernel.step(
                     &mut player_state,
@@ -444,12 +445,20 @@ fn main() -> Result<()> {
                     1.0 / 240.0,
                 );
                 follow_camera.update(&player_state, &mut camera);
+                trigger_runtime.advance_with_player_input(
+                    player_state.x,
+                    player_state.y,
+                    1.0 / 240.0,
+                    hold && tick == 2,
+                    hold && tick >= 2,
+                );
                 if player_state.dead {
                     break;
                 }
             }
-            let camera_center_x = camera.x + 569.6 * 0.5;
-            let camera_center_y = camera.y + 160.0;
+            let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
+            let camera_center_x = camera.x + 569.6 / (2.0 * camera_zoom);
+            let camera_center_y = camera.y + 320.0 / (2.0 * camera_zoom);
             let mut render_objects = Vec::new();
             for object in &package.level.objects {
                 let Some(id) = object.id() else { continue };
@@ -758,11 +767,11 @@ fn main() -> Result<()> {
                 CameraStateLike {
                     x: camera_center_x,
                     y: camera_center_y,
-                    zoom: 1.0,
-                    offset_x: 0.0,
-                    offset_y: 0.0,
-                    rotation_degrees: 0.0,
-                    mirrored: false,
+                    zoom: camera_zoom,
+                    offset_x: trigger_runtime.camera_transform.offset[0] as f32,
+                    offset_y: trigger_runtime.camera_transform.offset[1] as f32,
+                    rotation_degrees: trigger_runtime.camera_transform.rotation_degrees as f32,
+                    mirrored: kernel.mirrored,
                 },
                 {
                     let color = color_channels
@@ -792,6 +801,11 @@ fn main() -> Result<()> {
                         "dead": player_state.dead
                     },
                     "camera_bottom_left": camera,
+                    "camera_trigger_transform": {
+                        "zoom": trigger_runtime.camera_transform.zoom,
+                        "offset": trigger_runtime.camera_transform.offset,
+                        "rotation_degrees": trigger_runtime.camera_transform.rotation_degrees
+                    },
                     "sprite_instances": instances.len(),
                     "library_frames": library.len(),
                     "missing_textures": missing_textures,

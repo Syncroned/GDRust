@@ -89,3 +89,6 @@ Recent runtime integration: the trigger runtime now advances inside `gdrt simula
 
 
 Renderer integration now supports fixed-step pre-simulation before capture, including follow-camera conversion and mode-specific visual player rotation. Robot/spider animated icons and vehicle rider composition remain incomplete.
+
+
+Pre-simulated rendering now applies reconstructed camera trigger zoom/offset/rotation transforms and mirror-portal screen mirroring to captures; camera triggers still await direct oracle validation.
