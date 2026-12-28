@@ -12,6 +12,9 @@ Implemented:
 
 - Narrowly oracle-validated normal-speed cube motion on flat ground.
 - First-pass unrotated rectangular solid collision for top landing, fatal side contact and fatal ceiling contact.
+- Rectangular hazard collision validated against a standard spike oracle trace.
+- Embedded factual object collision metadata for 2170 object IDs.
+- First horizontal follow-camera approximation validated on the flat-ground oracle trace.
 - Deterministic simulation/rendering separation at the architecture level.
 - Configurable fixed-step scheduler, currently defaulting to 240 Hz as a research hypothesis.
 - Input/state trace data structures.
@@ -68,7 +71,7 @@ Comparison output must identify:
 
 ## Current discrepancies
 
-Narrow parity claims exist for empty-flat-ground normal-speed cube motion and three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), each matching the translated executable oracle within 1e-6. This is not yet a claim of parity in real levels, general collision, objects or other modes.
+Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), and one standard rectangular spike death probe, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
 
 ## Numerical policy
 

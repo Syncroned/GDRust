@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
+use gd_sim::{CubeKernel, InputState, PhysicsKernel, PlayerState, StaticLevelCollision};
 
 #[derive(Parser)]
 #[command(name = "gdrt", about = "Geometry Dash runtime development tooling")]
@@ -20,6 +21,16 @@ enum Command {
         path: PathBuf,
         #[arg(long, default_value_t = 20)]
         limit: usize,
+    },
+    /// Run the current cube simulation over a level's supported static collision geometry.
+    Simulate {
+        path: PathBuf,
+        #[arg(long, default_value_t = 240)]
+        ticks: u64,
+        #[arg(long)]
+        hold: bool,
+        #[arg(long)]
+        trace: Option<PathBuf>,
     },
     /// Exercise the headless wgpu capture path and write a PNG.
     RenderProbe {
@@ -56,6 +67,53 @@ fn main() -> Result<()> {
             if package.level.objects.len() > limit {
                 println!("... {} more", package.level.objects.len() - limit);
             }
+        }
+        Command::Simulate {
+            path,
+            ticks,
+            hold,
+            trace,
+        } => {
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.solids = collision.solids;
+            kernel.hazards = collision.hazards;
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            let mut samples = Vec::new();
+            for tick in 1..=ticks {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: hold && tick >= 2,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                samples.push(state.clone());
+                if state.dead {
+                    break;
+                }
+            }
+            if let Some(trace) = trace {
+                std::fs::write(&trace, serde_json::to_string_pretty(&samples)?)
+                    .with_context(|| format!("failed to write {}", trace.display()))?;
+            }
+            let last = samples.last();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "collision": collision.stats,
+                    "ticks_simulated": samples.len(),
+                    "dead": state.dead,
+                    "final": last,
+                    "warning": "only unrotated solid and rectangular hazard hitboxes are currently imported; portals, triggers, slopes, circular hazards and moving objects are not yet active"
+                }))?
+            );
         }
         Command::RenderProbe {
             output,

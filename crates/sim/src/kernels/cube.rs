@@ -15,6 +15,7 @@ pub struct CubeKernel {
     pub gravity_per_frame: f64,
     pub ground_y: f64,
     pub solids: Vec<SolidBox>,
+    pub hazards: Vec<SolidBox>,
     previous_jump_held: bool,
 }
 
@@ -32,6 +33,7 @@ impl CubeKernel {
             gravity_per_frame: 0.864,
             ground_y: 105.0,
             solids: Vec::new(),
+            hazards: Vec::new(),
             previous_jump_held: false,
         }
     }
@@ -44,11 +46,18 @@ impl CubeKernel {
     /// rectangle plus the inner rectangle's bottom edge. Non-top inner-rectangle overlap is fatal
     /// for a normal cube in these probes, including side and ceiling contact.
     fn collide_static_solids(&mut self, state: &mut PlayerState) {
-        if self.solids.is_empty() || state.dead {
+        if state.dead || (self.solids.is_empty() && self.hazards.is_empty()) {
             return;
         }
 
         let outer = player_outer_box(state.x, state.y);
+        for hazard in &self.hazards {
+            if boxes_overlap(outer, *hazard) {
+                state.dead = true;
+                return;
+            }
+        }
+
         let inner = player_inner_box(state.x, state.y);
         let mut landed = false;
         for solid in &self.solids {
@@ -220,6 +229,19 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_block_ceiling_death.json"),
             kernel,
             |tick| tick >= 2,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_spike_death() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .hazards
+            .push(SolidBox::from_level_center(100.0, 15.0, 6.0, 12.0));
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_spike_death.json"),
+            kernel,
+            |_| false,
         );
     }
 }

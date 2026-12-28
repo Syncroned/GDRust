@@ -704,6 +704,7 @@ dependencies = [
 name = "gd_sim"
 version = "0.1.0"
 dependencies = [
+ "gd_level",
  "serde",
  "serde_json",
 ]
@@ -726,6 +727,7 @@ dependencies = [
  "clap",
  "gd_level",
  "gd_render",
+ "gd_sim",
  "serde_json",
 ]
 

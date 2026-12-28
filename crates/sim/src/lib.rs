@@ -1,11 +1,16 @@
 use serde::{Deserialize, Serialize};
 
+pub mod camera;
 pub mod kernels;
+pub mod level;
+pub mod objectdb;
 pub mod trace;
 pub mod version;
 pub mod world;
 
+pub use camera::FollowCamera;
 pub use kernels::CubeKernel;
+pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
 pub use version::{GameVersion, VersionedBehavior};
 
@@ -165,6 +170,7 @@ impl<K: PhysicsKernel> Simulation<K> {
     pub fn step(&mut self, input: InputState) {
         self.kernel
             .step(&mut self.state, input, 1.0 / self.ticks_per_second);
+        FollowCamera::default().update(&self.state, &mut self.camera);
     }
 
     pub fn sample(&self) -> StateSample {
@@ -197,5 +203,15 @@ mod tests {
         assert_eq!(a.len(), 4);
         let b = schedule.advance(1.0 / 240.0, 20);
         assert_eq!(b.len(), 1);
+    }
+
+    #[test]
+    fn default_camera_matches_flat_ground_oracle_offsets() {
+        let mut simulation = Simulation::new(CubeKernel::normal_speed(), 240.0);
+        simulation.state.y = 105.0;
+        simulation.step(InputState::default());
+        assert!((simulation.camera.x - -208.501_74).abs() < 0.000_1);
+        assert_eq!(simulation.camera.y, 0.0);
+        assert_eq!(simulation.camera.zoom, 1.0);
     }
 }

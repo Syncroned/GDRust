@@ -21,3 +21,4 @@ const out = path.join(__dirname, '../fixtures/traces');
 fs.writeFileSync(path.join(out, 'cube_block_side_death.json'), JSON.stringify(run('cube_block_side_death', [{ id: 1, x: 100, y: 15, rot: 0, sx: 1, sy: 1, bw: 30, bh: 30 }], { ticks: 80 }), null, 2));
 fs.writeFileSync(path.join(out, 'cube_block_landing_hold.json'), JSON.stringify(run('cube_block_landing_hold', [{ id: 1, x: 100, y: 45, rot: 0, sx: 1, sy: 1, bw: 30, bh: 30 }], { ticks: 100, hold: true }), null, 2));
 fs.writeFileSync(path.join(out, 'cube_block_ceiling_death.json'), JSON.stringify(run('cube_block_ceiling_death', [{ id: 1, x: 30, y: 75, rot: 0, sx: 1, sy: 1, bw: 30, bh: 30 }], { ticks: 40, hold: true }), null, 2));
+fs.writeFileSync(path.join(out, 'cube_spike_death.json'), JSON.stringify(run('cube_spike_death', [{ id: 8, x: 100, y: 15, rot: 0, sx: 1, sy: 1, bw: 30, bh: 30 }], { ticks: 80 }), null, 2));
