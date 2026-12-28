@@ -33,7 +33,7 @@ Implemented:
 
 ## VM regression baselines
 
-Date: 2026-12-28. Release build, no input, death-reset loop over 10,000 fixed steps unless noted. These are hot-loop physics measurements, not frame pacing or rendering performance. External GMDs are local-only fixtures and are not redistributed.
+Date: 2026-12-28. Release build, no input, death-reset loop over 10,000 fixed steps unless noted. The first table below was captured before the VM was resized to 8 vCPUs. These are hot-loop physics measurements, not frame pacing or rendering performance. External GMDs are local-only fixtures and are not redistributed.
 
 | scene | objects | parse average | simulation cost | throughput | death resets |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -90,3 +90,7 @@ Metrics:
 
 
 - 2026-12-28: Reduced large-level parse/startup cost without changing the preserved key/value representation. Numeric object keys and short values now use inline compact strings, object/property vectors reserve capacity from delimiter counts, and gzip/zlib decompression uses the optimized pure-Rust `zlib-rs` backend through `flate2`. `signal-drift.gmd` parse time improved from 269.71 ms to 64.17 ms (about 4.2x), and `rainbow-gun.gmd` from 150.75 ms to 44.76 ms (about 3.4x). Remaining parse cost is dominated by constructing hundreds of thousands of preserved key/value entries.
+
+
+- 2026-12-28: Parallelized large object-string parsing with Rayon while preserving object/property order, and reduced container decode copies by pre-sizing gzip output from the ISIZE footer plus moving valid UTF-8 instead of lossy-copying it. On the resized 8-vCPU VM, hot large-level package loads measure about 28-32 ms for `signal-drift.gmd` (79,199 objects) and 15-20 ms for `rainbow-gun.gmd` (52,529 objects), down from the prior 64.17/44.76 ms regression entries measured before this work on the smaller VM. Small levels remain on the deterministic sequential parser below 4,096 objects; large-parse ordering is covered by a 5,000-object test.
+

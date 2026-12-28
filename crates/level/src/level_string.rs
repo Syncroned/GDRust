@@ -1,4 +1,5 @@
 use compact_str::CompactString;
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -113,9 +114,8 @@ pub fn parse_level_data(raw: &str) -> LevelData {
         dangling_key,
     };
 
-    let estimated_objects = raw.bytes().filter(|byte| *byte == b';').count();
-    let mut objects = Vec::with_capacity(estimated_objects);
-    for (ordinal, segment) in segments.filter(|segment| !segment.is_empty()).enumerate() {
+    let object_segments: Vec<&str> = segments.filter(|segment| !segment.is_empty()).collect();
+    let parse_object = |(ordinal, segment): (usize, &str)| {
         let (properties, dangling_key) = parse_key_value_list(segment);
         let mut properties = properties;
         if let Some(dangling) = dangling_key {
@@ -124,11 +124,26 @@ pub fn parse_level_data(raw: &str) -> LevelData {
                 value: CompactString::new(""),
             });
         }
-        objects.push(LevelObject {
+        LevelObject {
             ordinal,
             properties,
-        });
-    }
+        }
+    };
+    let objects = if object_segments.len() >= 4096 {
+        object_segments
+            .par_iter()
+            .copied()
+            .enumerate()
+            .map(parse_object)
+            .collect()
+    } else {
+        object_segments
+            .iter()
+            .copied()
+            .enumerate()
+            .map(parse_object)
+            .collect()
+    };
 
     LevelData { header, objects }
 }
@@ -162,4 +177,18 @@ mod tests {
         let data = parse_level_data(raw);
         assert_eq!(serialize_level_data(&data), raw);
     }
+    #[test]
+    fn parallel_large_parse_preserves_object_order_and_properties() {
+        let mut raw = String::from("kA6,0");
+        for index in 0..5000 {
+            raw.push_str(&format!(";1,{},2,{},3,30", index + 1, index));
+        }
+        let data = parse_level_data(&raw);
+        assert_eq!(data.objects.len(), 5000);
+        assert_eq!(data.objects[0].id(), Some(1));
+        assert_eq!(data.objects[2500].id(), Some(2501));
+        assert_eq!(data.objects[2500].x(), Some(2500.0));
+        assert_eq!(data.objects[4999].ordinal, 4999);
+    }
+
 }

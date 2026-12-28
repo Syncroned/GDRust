@@ -708,6 +708,7 @@ dependencies = [
  "base64",
  "compact_str",
  "flate2",
+ "rayon",
  "roxmltree",
  "serde",
  "thiserror",

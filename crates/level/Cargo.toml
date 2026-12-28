@@ -9,6 +9,7 @@ license.workspace = true
 base64.workspace = true
 compact_str.workspace = true
 flate2.workspace = true
+rayon.workspace = true
 roxmltree.workspace = true
 serde.workspace = true
 thiserror.workspace = true

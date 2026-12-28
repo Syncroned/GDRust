@@ -176,16 +176,23 @@ fn looks_like_compressed(bytes: &[u8]) -> bool {
     bytes.starts_with(&[0x1f, 0x8b]) || (bytes.len() > 2 && bytes[0] == 0x78)
 }
 
-fn read_decoder(mut decoder: impl Read) -> Option<Vec<u8>> {
-    let mut out = Vec::new();
+fn read_decoder(mut decoder: impl Read, capacity: usize) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(capacity);
     decoder.read_to_end(&mut out).ok()?;
     Some(out)
 }
 
+fn gzip_output_capacity(bytes: &[u8]) -> usize {
+    if bytes.len() < 18 {
+        return 0;
+    }
+    u32::from_le_bytes(bytes[bytes.len() - 4..].try_into().unwrap()) as usize
+}
+
 pub fn decompress_auto(bytes: &[u8]) -> Option<Vec<u8>> {
-    read_decoder(GzDecoder::new(bytes))
-        .or_else(|| read_decoder(ZlibDecoder::new(bytes)))
-        .or_else(|| read_decoder(DeflateDecoder::new(bytes)))
+    read_decoder(GzDecoder::new(bytes), gzip_output_capacity(bytes))
+        .or_else(|| read_decoder(ZlibDecoder::new(bytes), bytes.len().saturating_mul(4)))
+        .or_else(|| read_decoder(DeflateDecoder::new(bytes), bytes.len().saturating_mul(4)))
 }
 
 pub fn decode_base64_text(text: &str) -> Option<Vec<u8>> {
@@ -204,7 +211,10 @@ pub fn decode_embedded_level_string(encoded: &str) -> Result<String> {
     }
     let compressed = decode_base64_text(trimmed).ok_or(LevelError::DecompressionFailed)?;
     let decoded = decompress_auto(&compressed).ok_or(LevelError::DecompressionFailed)?;
-    Ok(String::from_utf8_lossy(&decoded).into_owned())
+    Ok(match String::from_utf8(decoded) {
+        Ok(text) => text,
+        Err(error) => String::from_utf8_lossy(error.as_bytes()).into_owned(),
+    })
 }
 
 #[cfg(test)]
