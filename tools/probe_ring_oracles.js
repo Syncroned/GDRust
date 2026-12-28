@@ -22,6 +22,9 @@ for (const [name, id] of [
   ['cube_yellow_ring', 36],
   ['cube_pink_ring', 141],
   ['cube_gravity_ring', 84],
+  ['cube_green_ring', 1022],
+  ['cube_black_ring', 1330],
+  ['cube_red_ring', 1333],
 ]) {
   fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify(run(name, id), null, 2));
 }

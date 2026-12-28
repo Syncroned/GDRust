@@ -21,20 +21,27 @@ Implemented:
 - Input/state trace data structures.
 - Differential comparison reports covering position, velocity, rotation, gravity, game mode, ground/death state and camera state.
 
+Partially implemented and oracle-probed:
+
+- Rotated rectangular collision quantization for exact quarter turns and arbitrary angles.
+- Mode and speed portal activation.
+- Gravity and size portal activation, including mini scale behavior.
+- Yellow, pink, gravity, green, black and red jump orb impulses.
+- Yellow, pink and gravity jump pads.
+- Initial ship solid-platform collision.
+- Scale-dependent solid landing offsets.
+
 Not implemented:
 
-- Complete cube physics. Current coverage is only empty-flat-ground normal-speed cube motion.
-- Complete collision resolution: rotated/scaled solids, slopes, platforms, ice, moving objects and all special hitboxes.
-- Slopes.
-- Orbs/pads.
-- Portals.
-- Game-mode transitions.
+- Complete collision resolution: slopes, circular hazards, platforms, ice, moving objects and all special hitboxes.
+- Most orb types, including dash, spider, teleport and toggle orbs.
+- General object collision for non-cube modes.
 - Dual mode.
 - Platformer movement.
 - Checkpoints/respawning.
 - Trigger timing interactions.
 
-`NullPhysicsKernel` remains a non-canonical scaffold for scheduling tests only. `CubeKernel` is the first evidence-backed physics implementation, currently limited to flat-ground cube behavior at normal speed.
+`NullPhysicsKernel` remains a non-canonical scaffold for scheduling tests only. Physics kernels are evidence-backed but still partial.
 
 ## Evidence log
 
@@ -47,6 +54,7 @@ Not implemented:
 | Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
 | Basic rectangular solid collision | Oracle traces `cube_block_side_death.json`, `cube_block_landing_hold.json`, `cube_block_ceiling_death.json` | medium | exact within 1e-6 for unrotated 30x30 block probes |
 | Vertical integration precision | Oracle divergence isolated f32-sequenced multiplication: `f32(f32(vy * dt_frames) * 0.9)` | medium-high | implemented |
+| Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs | medium | matches within 1e-5 in isolated probes |
 
 ## Differential testing plan
 

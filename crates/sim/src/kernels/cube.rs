@@ -118,6 +118,16 @@ impl CubeKernel {
                     state.upside_down = !state.upside_down;
                     state.velocity_y = if state.upside_down { 4.472 } else { -4.472 };
                 }
+                RingKind::Green => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y = if state.upside_down { -11.18 } else { 11.18 };
+                }
+                RingKind::Black => {
+                    state.velocity_y = -15.0;
+                }
+                RingKind::Red => {
+                    state.velocity_y = if state.upside_down { -15.428 } else { 15.428 };
+                }
             }
             state.on_ground = false;
             break;
@@ -232,10 +242,10 @@ impl PhysicsKernel for CubeKernel {
         } else {
             self.ground_y
         };
-        if !state.upside_down && state.velocity_y <= 0.0 && state.y <= ground_center_y {
+        if state.velocity_y <= 0.0 && state.y <= ground_center_y {
             state.y = ground_center_y;
             state.velocity_y = 0.0;
-            state.on_ground = true;
+            state.on_ground = !state.upside_down;
         }
 
         self.previous_jump_held = input.jump_held;
@@ -425,6 +435,18 @@ mod tests {
             (
                 include_str!("../../../../fixtures/traces/cube_gravity_ring.json"),
                 RingKind::Gravity,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_green_ring.json"),
+                RingKind::Green,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_black_ring.json"),
+                RingKind::Black,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_red_ring.json"),
+                RingKind::Red,
             ),
         ] {
             let mut kernel = CubeKernel::normal_speed();

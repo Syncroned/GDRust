@@ -70,6 +70,9 @@ pub enum RingKind {
     Yellow,
     Pink,
     Gravity,
+    Green,
+    Black,
+    Red,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
