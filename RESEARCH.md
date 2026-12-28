@@ -177,6 +177,11 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Color and pulse trigger reconstruction
+
+- Color trigger `id899` uses target channel prop23 (with absent/zero/one resolving to channel 1), RGB props7–9, opacity gate prop36 plus opacity prop35, blend flag prop17, copy id prop50 and copy-opacity flag prop60. Trigger activation rewrites blending immediately and either replaces or eases the channel override over duration prop10.
+- Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB props7–9, fade-in/hold/fade-out props45–47 and exclusive flag86. The runtime foundation now represents the envelope and exclusive replacement semantics, but HSV transforms, main/detail filtering and application to objects/channels are not yet implemented.
+
 ### Breakable brick collision
 
 - Object type 21 (`id143`, Breakable Brick) behaves as ordinary static solid contact in the validated jump/landing trajectory. The oracle trace matches the type-0 block trajectory exactly through landing and continued contact. Destruction/destruction effects are separate behavior and remain unimplemented.

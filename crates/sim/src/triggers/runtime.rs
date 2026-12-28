@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::easing::ease;
-use super::scene::{TriggerKind, TriggerObject, TriggerScene};
+use super::scene::{ColorChannelState, TriggerKind, TriggerObject, TriggerScene};
 
 #[derive(Debug, Clone, PartialEq)]
 enum TweenKind {
@@ -9,6 +9,11 @@ enum TweenKind {
     Rotate { degrees: f64 },
     Scale { scale: [f64; 2] },
     Alpha { group: i32, from: f64, to: f64 },
+    Color {
+        channel: i32,
+        from: [f64; 4],
+        to: [f64; 4],
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -27,12 +32,45 @@ struct Tween {
     kind: TweenKind,
 }
 
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PulseEffect {
+    pub target: i32,
+    pub is_group: bool,
+    pub rgb: [f64; 3],
+    pub elapsed: f64,
+    pub fade_in: f64,
+    pub hold: f64,
+    pub fade_out: f64,
+}
+
+impl PulseEffect {
+    pub fn progress(&self) -> f64 {
+        if self.elapsed < self.fade_in {
+            if self.fade_in > 0.0 {
+                self.elapsed / self.fade_in
+            } else {
+                1.0
+            }
+        } else if self.elapsed < self.fade_in + self.hold {
+            1.0
+        } else {
+            (1.0 - (self.elapsed - self.fade_in - self.hold) / self.fade_out.max(0.0001))
+                .max(0.0)
+        }
+    }
+
+    pub fn alive(&self) -> bool {
+        self.elapsed < self.fade_in + self.hold + self.fade_out
+    }
+}
+
 /// Trigger execution state for a static level scene.
 ///
 /// This is the initial execution foundation, not yet the complete 2.2 trigger system:
-/// crossing, touch, spawn delay, group disabling, move/rotate/scale/alpha tweens and GD's
-/// easing table are represented, while color/pulse/area/lock and gameplay-coupled triggers
-/// remain separate work.
+/// crossing, touch, spawn delay, group disabling, move/rotate/scale/alpha/color tweens,
+/// pulse envelopes and GD's easing table are represented, while HSV/player-color details,
+/// area/lock and gameplay-coupled triggers remain separate work.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TriggerRuntime {
     pub scene: TriggerScene,
@@ -42,6 +80,7 @@ pub struct TriggerRuntime {
     disabled_groups: HashSet<i32>,
     spawn_queue: Vec<(f64, i32)>,
     tweens: Vec<Tween>,
+    pub pulses: Vec<PulseEffect>,
     next_crossing: usize,
     pub time: f64,
     pub player_x: f64,
@@ -60,6 +99,7 @@ impl TriggerRuntime {
             disabled_groups: HashSet::new(),
             spawn_queue: Vec::new(),
             tweens: Vec::new(),
+            pulses: Vec::new(),
             next_crossing: 0,
             time: 0.0,
             player_x: 0.0,
@@ -69,6 +109,34 @@ impl TriggerRuntime {
 
     pub fn active_tween_count(&self) -> usize {
         self.tweens.len()
+    }
+
+    pub fn color_channel(&self, channel: i32) -> ColorChannelState {
+        self.resolve_color_channel(channel, 0)
+    }
+
+    fn resolve_color_channel(&self, channel: i32, depth: usize) -> ColorChannelState {
+        let state = self
+            .scene
+            .color_channels
+            .get(&channel)
+            .copied()
+            .unwrap_or_default();
+        if state.copy_id == 0 || depth >= 16 {
+            return state;
+        }
+        let source = self.resolve_color_channel(state.copy_id, depth + 1);
+        ColorChannelState {
+            rgb: source.rgb,
+            opacity: if state.copy_opacity {
+                source.opacity
+            } else {
+                state.opacity
+            },
+            blend: state.blend,
+            copy_id: state.copy_id,
+            copy_opacity: state.copy_opacity,
+        }
     }
 
     pub fn advance(&mut self, player_x: f64, dt_seconds: f64) {
@@ -83,6 +151,10 @@ impl TriggerRuntime {
         self.fire_crossed_triggers();
         self.fire_touch_triggers();
         self.advance_tweens(dt_seconds);
+        for pulse in &mut self.pulses {
+            pulse.elapsed += dt_seconds;
+        }
+        self.pulses.retain(PulseEffect::alive);
     }
 
     fn fire_due_spawns(&mut self) {
@@ -253,6 +325,81 @@ impl TriggerRuntime {
                     });
                 }
             }
+            TriggerKind::Color => {
+                let mut target = self
+                    .scene
+                    .color_channels
+                    .get(&trigger.color_channel)
+                    .copied()
+                    .unwrap_or_default();
+                target.blend = trigger.color_blend;
+                self.scene
+                    .color_channels
+                    .insert(trigger.color_channel, target);
+                let from_state = self.color_channel(trigger.color_channel);
+                let to = [
+                    trigger.color_rgb[0],
+                    trigger.color_rgb[1],
+                    trigger.color_rgb[2],
+                    trigger.color_opacity,
+                ];
+                if trigger.duration <= 0.0 {
+                    self.scene.color_channels.insert(
+                        trigger.color_channel,
+                        ColorChannelState {
+                            rgb: [to[0], to[1], to[2]],
+                            opacity: to[3],
+                            blend: trigger.color_blend,
+                            copy_id: trigger.color_copy_id,
+                            copy_opacity: trigger.color_copy_opacity,
+                        },
+                    );
+                } else {
+                    self.scene.color_channels.insert(
+                        trigger.color_channel,
+                        ColorChannelState {
+                            rgb: from_state.rgb,
+                            opacity: from_state.opacity,
+                            blend: trigger.color_blend,
+                            copy_id: trigger.color_copy_id,
+                            copy_opacity: trigger.color_copy_opacity,
+                        },
+                    );
+                    self.tweens.push(Tween {
+                        elapsed: 0.0,
+                        duration: trigger.duration,
+                        easing: trigger.easing,
+                        easing_rate: trigger.easing_rate,
+                        targets: Vec::new(),
+                        kind: TweenKind::Color {
+                            channel: trigger.color_channel,
+                            from: [
+                                from_state.rgb[0],
+                                from_state.rgb[1],
+                                from_state.rgb[2],
+                                from_state.opacity,
+                            ],
+                            to,
+                        },
+                    });
+                }
+            }
+            TriggerKind::Pulse => {
+                if trigger.pulse_exclusive {
+                    self.pulses.retain(|pulse| {
+                        pulse.target != trigger.target_group || pulse.is_group != trigger.pulse_is_group
+                    });
+                }
+                self.pulses.push(PulseEffect {
+                    target: trigger.target_group,
+                    is_group: trigger.pulse_is_group,
+                    rgb: trigger.color_rgb,
+                    elapsed: 0.0,
+                    fade_in: trigger.pulse_fade_in.max(0.0),
+                    hold: trigger.pulse_hold.max(0.0),
+                    fade_out: trigger.pulse_fade_out.max(0.0),
+                });
+            }
             TriggerKind::Toggle => {
                 if trigger.activate_group {
                     self.disabled_groups.remove(&trigger.target_group);
@@ -321,6 +468,26 @@ impl TriggerRuntime {
                     self.group_opacity
                         .insert(*group, from + (to - from) * progress);
                 }
+                TweenKind::Color { channel, from, to } => {
+                    let current = self
+                        .scene
+                        .color_channels
+                        .get(channel)
+                        .copied()
+                        .unwrap_or_default();
+                    self.scene.color_channels.insert(
+                        *channel,
+                        ColorChannelState {
+                            rgb: [
+                                from[0] + (to[0] - from[0]) * progress,
+                                from[1] + (to[1] - from[1]) * progress,
+                                from[2] + (to[2] - from[2]) * progress,
+                            ],
+                            opacity: from[3] + (to[3] - from[3]) * progress,
+                            ..current
+                        },
+                    );
+                }
                 _ => self.apply_object_tween_step(&mut targets, &kind, progress),
             }
             let finished = progress >= 1.0;
@@ -376,7 +543,7 @@ impl TriggerRuntime {
                         object.scale_multiplier[axis] *= numerator[axis] / denominator;
                     }
                 }
-                TweenKind::Alpha { .. } => {}
+                TweenKind::Alpha { .. } | TweenKind::Color { .. } => {}
             }
         }
     }
@@ -459,4 +626,55 @@ mod tests {
         runtime.advance(12.0, 0.5);
         assert_eq!(runtime.group_opacity.get(&7), Some(&0.25));
     }
+    #[test]
+    fn parses_static_color_channels_and_copy_opacity() {
+        let runtime = runtime(
+            "kS38,1_255_2_0_3_0_6_1_7,0.5;1,1,2,0,3,15;",
+        );
+        let channel = runtime.color_channel(1);
+        assert_eq!(channel.rgb, [1.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn instant_color_trigger_rewrites_target_channel() {
+        let mut runtime = runtime(
+            "kA6,0;1,899,2,10,3,15,23,1,7,255,8,0,9,0,36,1,35,0.5,17,1;",
+        );
+        runtime.advance(11.0, 0.0);
+        let channel = runtime.color_channel(1);
+        assert_eq!(channel.rgb, [1.0, 0.0, 0.0]);
+        assert_eq!(channel.opacity, 0.5);
+        assert!(channel.blend);
+    }
+
+    #[test]
+    fn color_trigger_tweens_rgb_and_opacity() {
+        let mut runtime = runtime(
+            "kA6,0;1,899,2,10,3,15,23,1,7,0,8,0,9,255,36,1,35,0,10,1;",
+        );
+        runtime.advance(11.0, 0.5);
+        let channel = runtime.color_channel(1);
+        assert!((channel.rgb[0] - 0.5).abs() < 0.000001);
+        assert_eq!(channel.rgb[2], 1.0);
+        assert!((channel.opacity - 0.5).abs() < 0.000001);
+        runtime.advance(12.0, 0.5);
+        let channel = runtime.color_channel(1);
+        assert_eq!(channel.rgb, [0.0, 0.0, 1.0]);
+        assert_eq!(channel.opacity, 0.0);
+    }
+
+    #[test]
+    fn pulse_effects_follow_fade_hold_and_fade_out_envelope() {
+        let mut runtime = runtime(
+            "kA6,0;1,1006,2,10,3,15,51,7,7,255,8,0,9,0,45,0.5,46,0.25,47,0.25;",
+        );
+        runtime.advance(11.0, 0.25);
+        assert_eq!(runtime.pulses.len(), 1);
+        assert_eq!(runtime.pulses[0].progress(), 0.5);
+        runtime.advance(12.0, 0.5);
+        assert_eq!(runtime.pulses[0].progress(), 1.0);
+        runtime.advance(13.0, 0.25);
+        assert_eq!(runtime.pulses.len(), 0);
+    }
+
 }
