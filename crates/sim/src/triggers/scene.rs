@@ -184,8 +184,39 @@ pub struct SceneObject {
 }
 
 impl SceneObject {
+    /// Dynamic center position after move, scale and rotate triggers.
+    ///
+    /// Scale and rotate triggers orbit object centers around their configured center object.
+    /// Positive Geometry Dash rotation is clockwise in the y-up playfield.
     pub fn transformed_position(&self) -> [f64; 2] {
-        [self.x + self.move_offset[0], self.y + self.move_offset[1]]
+        let mut x = self.x + self.move_offset[0] + self.area_move[0];
+        let mut y = self.y + self.move_offset[1] + self.area_move[1];
+        let scale = [
+            self.scale_multiplier[0] * self.area_scale[0],
+            self.scale_multiplier[1] * self.area_scale[1],
+        ];
+        if scale != [1.0, 1.0] {
+            x = self.scale_center[0] + (x - self.scale_center[0]) * scale[0];
+            y = self.scale_center[1] + (y - self.scale_center[1]) * scale[1];
+        }
+        let rotation = self.rotation_offset + self.area_rotation;
+        if rotation != 0.0 {
+            let angle = -rotation.to_radians();
+            let (sin, cos) = angle.sin_cos();
+            let dx = x - self.rotation_center[0];
+            let dy = y - self.rotation_center[1];
+            x = self.rotation_center[0] + dx * cos - dy * sin;
+            y = self.rotation_center[1] + dx * sin + dy * cos;
+        }
+        [x, y]
+    }
+
+    pub fn visual_rotation_offset(&self) -> f64 {
+        if self.rotation_locked {
+            0.0
+        } else {
+            self.rotation_offset + self.area_rotation
+        }
     }
 }
 

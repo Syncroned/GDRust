@@ -585,8 +585,7 @@ impl TriggerRuntime {
 
     fn runtime_rect(&self, object_index: usize) -> [f64; 4] {
         let object = &self.scene.objects[object_index];
-        let x = object.x + object.move_offset[0];
-        let y = object.y + object.move_offset[1];
+        let [x, y] = object.transformed_position();
         let half_width = 15.0 * object.base_scale[0].abs();
         let half_height = 15.0 * object.base_scale[1].abs();
         [
@@ -1193,6 +1192,27 @@ mod tests {
         assert_eq!(runtime.camera_transform.zoom, 2.0);
         assert_eq!(runtime.camera_transform.offset, [100.0, 50.0]);
         assert_eq!(runtime.camera_transform.rotation_degrees, 90.0);
+    }
+
+    #[test]
+    fn rotate_trigger_orbits_target_clockwise_around_center_object() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,20,3,0,57,7;1,1,2,10,3,0,57,8;1,1346,2,-10,3,0,51,7,68,90,71,8;",
+        );
+        runtime.advance(0.0, 0.0);
+        let [x, y] = runtime.scene.objects[0].transformed_position();
+        assert!((x - 10.0).abs() < 1e-9, "x={x}");
+        assert!((y + 10.0).abs() < 1e-9, "y={y}");
+    }
+
+    #[test]
+    fn rotate_lock_preserves_orbit_but_not_visual_rotation() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,20,3,0,57,7;1,1,2,10,3,0,57,8;1,1346,2,-10,3,0,51,7,68,90,71,8,70,1;",
+        );
+        runtime.advance(0.0, 0.0);
+        assert_eq!(runtime.scene.objects[0].visual_rotation_offset(), 0.0);
+        assert_eq!(runtime.scene.objects[0].rotation_offset, 90.0);
     }
 
     #[test]

@@ -318,3 +318,8 @@ The renderer now applies the 2.2 two-axis object matrix: local x offsets follow 
 ## Bitmap text objects
 
 Viewer reconstruction defines text object914: key31 is base64url UTF-8, the level font is header kA18 (0 uses bigFont, otherwise gjFontNN), lines are centered using each glyph xadvance/xoffset/yoffset, and font atlas pixels are divided by the asset quality factor (2 for HD, 4 for UHD) to produce level-unit dimensions. GDRust rasterizes the composed text into an image and renders it with the object warp/rotation/scale/color transform.
+
+
+## Rotate and scale trigger transforms
+
+Viewer reconstruction combines group move offsets first, scales object centers about the configured center object, then rotates them clockwise about the center. Lock object rotation suppresses the object visual spin but not the orbital position movement. Area rotations use the same visual rotation accumulator; exact independent area-center orbiting remains incomplete.

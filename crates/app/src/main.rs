@@ -589,14 +589,14 @@ fn main() -> Result<()> {
                     * uniform_scale
                     * dynamic_scale[1];
                 let dynamic_position = scene_object.map_or([0.0, 0.0], |scene_object| {
+                    let [x, y] = scene_object.transformed_position();
                     [
-                        scene_object.move_offset[0] as f32 + scene_object.area_move[0] as f32,
-                        scene_object.move_offset[1] as f32 + scene_object.area_move[1] as f32,
+                        (x - scene_object.x) as f32,
+                        (y - scene_object.y) as f32,
                     ]
                 });
-                let dynamic_rotation = scene_object.map_or(0.0, |scene_object| {
-                    scene_object.rotation_offset as f32 + scene_object.area_rotation as f32
-                });
+                let dynamic_rotation = scene_object
+                    .map_or(0.0, |scene_object| scene_object.visual_rotation_offset() as f32);
                 let dynamic_opacity = scene_object.map_or(1.0, |scene_object| {
                     scene_object.groups.iter().fold(1.0, |opacity, group| {
                         opacity
@@ -678,15 +678,15 @@ fn main() -> Result<()> {
                     .unwrap_or(1.0)
                     * dynamic_opacity;
                 let dynamic_position = scene_object.map_or([0.0, 0.0], |scene_object| {
+                    let [x, y] = scene_object.transformed_position();
                     [
-                        scene_object.move_offset[0] as f32 + scene_object.area_move[0] as f32,
-                        scene_object.move_offset[1] as f32 + scene_object.area_move[1] as f32,
+                        (x - scene_object.x) as f32,
+                        (y - scene_object.y) as f32,
                     ]
                 });
                 let object_rotation = object.rotation_degrees()
-                    + scene_object.map_or(0.0, |scene_object| {
-                        scene_object.rotation_offset as f32 + scene_object.area_rotation as f32
-                    });
+                    + scene_object
+                        .map_or(0.0, |scene_object| scene_object.visual_rotation_offset() as f32);
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
                 for part in &visual.sprites {

@@ -63,3 +63,4 @@ The renderer can produce recognizable static object compositions for local compa
 
 - Text object914 rendering decodes key31 base64url text and rasterizes centered bitmap-font lines using the level font setting kA18.
 - Rendered objects and text now consume simulated move/scale/alpha/toggle trigger state; rotation-center orbiting and gameplay collision coupling remain incomplete.
+- Rotate/scale trigger center orbiting is now represented in object positions; lock-object-rotation suppresses only visual spin, matching reconstructed semantics.
