@@ -270,15 +270,24 @@ fn main() -> Result<()> {
             state.mini = header_value(&package, "kA3") == Some("1");
             state.scale = if state.mini { 0.6 } else { 1.0 };
             state.upside_down = header_value(&package, "kA11") == Some("1");
+            let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
             let mut samples = Vec::new();
             for tick in 1..=ticks {
+                let jump_held = hold && tick >= 2;
                 kernel.step(
                     &mut state,
                     InputState {
-                        jump_held: hold && tick >= 2,
+                        jump_held,
                         player2_jump_held: false,
                     },
                     1.0 / 240.0,
+                );
+                trigger_runtime.advance_with_player_input(
+                    state.x,
+                    state.y,
+                    1.0 / 240.0,
+                    hold && tick == 2,
+                    jump_held,
                 );
                 samples.push(state.clone());
                 if state.dead {
@@ -297,7 +306,19 @@ fn main() -> Result<()> {
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
                     "final": last,
-                    "warning": "only supported solid/hazard hitboxes, portals, pads/rings and spider interaction objects are currently imported; triggers, moving objects and rotated/ceiling slope variants are not yet active"
+                    "triggers": {
+                        "active_tweens": trigger_runtime.active_tween_count(),
+                        "pulses": trigger_runtime.pulses.len(),
+                        "area_effects": trigger_runtime.areas.len(),
+                        "camera_transform": {
+                            "zoom": trigger_runtime.camera_transform.zoom,
+                            "offset": trigger_runtime.camera_transform.offset,
+                            "rotation_degrees": trigger_runtime.camera_transform.rotation_degrees
+                        },
+                        "active_objects": trigger_runtime.scene.objects.iter().filter(|object| object.active).count(),
+                        "inactive_objects": trigger_runtime.scene.objects.iter().filter(|object| !object.active).count()
+                    },
+                    "warning": "trigger state now advances with gameplay, but dynamic trigger transforms are not yet coupled back into collision or live rendering; rotated/ceiling slope variants are not yet active"
                 }))?
             );
         }
