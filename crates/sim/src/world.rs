@@ -40,6 +40,20 @@ pub fn player_outer_box_scaled(x: f64, y: f64, scale: f64) -> SolidBox {
     SolidBox::from_internal_center(x, y, 30.0 * scale, 30.0 * scale)
 }
 
+pub fn player_mode_outer_box_scaled(
+    x: f64,
+    y: f64,
+    scale: f64,
+    mode: crate::GameMode,
+) -> SolidBox {
+    let size = match mode {
+        crate::GameMode::Wave => 10.0,
+        crate::GameMode::Spider => 27.0,
+        _ => 30.0,
+    } * scale;
+    SolidBox::from_internal_center(x, y, size, size)
+}
+
 pub fn player_inner_box(x: f64, y: f64) -> SolidBox {
     player_inner_box_scaled(x, y, 1.0)
 }

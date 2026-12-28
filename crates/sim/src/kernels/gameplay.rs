@@ -1,6 +1,6 @@
 use crate::level::{ModePortal, SpeedPortal};
 use crate::world::{
-    CollisionList, GravityPortal, SizePortal, boxes_overlap, player_outer_box_scaled,
+    CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
 use crate::{
     BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
@@ -28,6 +28,7 @@ pub struct GameplayKernel {
     pub size_portals: Vec<SizePortal>,
     pub dash_stops: CollisionList,
     active_mode: GameMode,
+    noncube_pad_latches: Vec<bool>,
 }
 
 impl Default for GameplayKernel {
@@ -53,6 +54,7 @@ impl GameplayKernel {
             size_portals: Vec::new(),
             dash_stops: CollisionList::default(),
             active_mode: GameMode::Cube,
+            noncube_pad_latches: Vec::new(),
         }
     }
 
@@ -77,6 +79,119 @@ impl GameplayKernel {
         self.swing.speed_units_per_second = units;
     }
 
+    /// Mode-dependent `getBumpMod`/`propellPlayer` impulse scale reconstructed from 2.2
+    /// decompilation and validated against the cross-mode pad oracle.
+    fn pad_impulse(mode: GameMode, kind: PadKind, scale: f64, upside_down: bool) -> f64 {
+        let coefficient = match kind {
+            PadKind::Yellow => 1.0,
+            PadKind::Pink => match mode {
+                GameMode::Ship => 0.35,
+                GameMode::Ufo => 0.4,
+                GameMode::Ball | GameMode::Spider => 0.7,
+                _ => 0.65,
+            },
+            PadKind::Gravity => 0.4,
+            PadKind::Red => match mode {
+                GameMode::Ship => 0.63,
+                GameMode::Ufo => 0.6,
+                _ => 1.25,
+            },
+        };
+        let scale_modifier = if scale == 1.0 { 1.0 } else { 0.8 };
+        let mode_modifier = if matches!(mode, GameMode::Ball | GameMode::Spider | GameMode::Swing) {
+            0.6
+        } else {
+            1.0
+        };
+        let magnitude = coefficient * 16.0 * scale_modifier * mode_modifier;
+        if upside_down { -magnitude } else { magnitude }
+    }
+
+    fn noncube_pad_overlap(&self, state: &PlayerState) -> bool {
+        if matches!(self.active_mode, GameMode::Cube) || self.cube.pads.is_empty() {
+            return false;
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        self.cube.pads.iter().any(|pad| {
+            pad.kind == PadKind::Yellow
+                && matches!(
+                    self.active_mode,
+                    GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+                )
+                && boxes_overlap(outer, pad.collision)
+        })
+    }
+
+    /// Non-gravity pads restore their impulse for the whole geometric overlap rather than
+    /// for a fixed timer. Yellow pads additionally use the flying-mode boost-motion quirk
+    /// documented in RESEARCH.md.
+    fn collide_noncube_pads(&mut self, state: &mut PlayerState) {
+        if matches!(self.active_mode, GameMode::Cube) || state.dead || self.cube.pads.is_empty() {
+            state.pad_boosted = false;
+            state.pad_gravity_suppressed = false;
+            return;
+        }
+        if self.noncube_pad_latches.len() != self.cube.pads.len() {
+            self.noncube_pad_latches.resize(self.cube.pads.len(), false);
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let mut boost_overlapping = false;
+        for index in 0..self.cube.pads.len() {
+            let pad = self.cube.pads[index];
+            let overlapping = boxes_overlap(outer, pad.collision);
+            if overlapping {
+                state.on_ground = false;
+            }
+            boost_overlapping |= overlapping
+                && pad.kind == PadKind::Yellow
+                && matches!(
+                    self.active_mode,
+                    GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+                );
+            if overlapping && !self.noncube_pad_latches[index] {
+                if pad.kind == PadKind::Gravity {
+                    state.upside_down = !state.upside_down;
+                }
+                state.velocity_y = Self::pad_impulse(
+                    self.active_mode,
+                    pad.kind,
+                    state.scale,
+                    state.upside_down,
+                );
+                if pad.kind == PadKind::Gravity {
+                    state.velocity_y = -state.velocity_y;
+                }
+                state.on_ground = false;
+            } else if overlapping && pad.kind != PadKind::Gravity {
+                state.velocity_y = Self::pad_impulse(
+                    self.active_mode,
+                    pad.kind,
+                    state.scale,
+                    state.upside_down,
+                );
+            }
+            self.noncube_pad_latches[index] = overlapping;
+        }
+        if state.pad_boosted
+            && !boost_overlapping
+            && matches!(
+                self.active_mode,
+                GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+            )
+        {
+            state.velocity_y = state.velocity_y.clamp(-8.0, 8.0);
+        }
+        state.pad_boosted = boost_overlapping;
+        state.pad_gravity_suppressed = boost_overlapping;
+        if self.active_mode == GameMode::Wave
+            && !boost_overlapping
+            && state.velocity_y < 0.0
+            && state.y <= self.wave.floor_center_y
+        {
+            state.on_ground = true;
+        }
+    }
+
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
         state.mode = mode;
         state.on_ground = matches!(mode, GameMode::Cube | GameMode::Ball | GameMode::Robot);
@@ -85,6 +200,7 @@ impl GameplayKernel {
 
 impl PhysicsKernel for GameplayKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+        state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
         match self.active_mode {
             GameMode::Cube => self.cube.step(state, input, dt_seconds),
             GameMode::Ship => self.ship.step(state, input, dt_seconds),
@@ -99,7 +215,8 @@ impl PhysicsKernel for GameplayKernel {
         if state.dead {
             return;
         }
-        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        self.collide_noncube_pads(state);
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let speed = self
             .speed_portals
             .iter()
@@ -174,6 +291,18 @@ mod tests {
         #[serde(rename = "upsideDown")]
         upside_down: bool,
         scale: f64,
+    }
+
+    #[derive(Deserialize)]
+    struct PadOracleTrace {
+        cases: Vec<PadOracleCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct PadOracleCase {
+        mode: String,
+        pad: String,
+        samples: Vec<OracleSample>,
     }
 
     fn oracle_mode(mode: &str) -> GameMode {
@@ -685,4 +814,65 @@ mod tests {
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
+    #[test]
+    fn matches_cross_mode_pad_oracles() {
+        let oracle: PadOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/crossmode_pads.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let mode = oracle_mode(&case.mode);
+            let (kind, width, height) = match case.pad.as_str() {
+                "yellow" => (PadKind::Yellow, 25.0, 4.0),
+                "pink" => (PadKind::Pink, 25.0, 5.0),
+                "gravity" => (PadKind::Gravity, 25.0, 6.0),
+                "red" => (PadKind::Red, 29.0, 7.0),
+                other => panic!("unknown pad {other}"),
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.mode_portals.push(ModePortal {
+                collision: SolidBox::from_level_center(20.0, 15.0, 34.0, 86.0),
+                mode,
+            });
+            kernel.cube.pads.push(crate::world::JumpPad {
+                kind,
+                collision: SolidBox::from_level_center(80.0, 15.0, width, height),
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, mode);
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_05),
+                    ("vy", state.velocity_y, sample.vy, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        case.pad,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} {} tick {} onGround",
+                    case.mode, case.pad, sample.tick
+                );
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} {} tick {} upsideDown",
+                    case.mode, case.pad, sample.tick
+                );
+            }
+        }
+    }
+
 }

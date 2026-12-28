@@ -133,6 +133,8 @@ pub struct PlayerState {
     pub mini: bool,
     pub scale: f64,
     pub dashing: bool,
+    pub pad_boosted: bool,
+    pub pad_gravity_suppressed: bool,
     pub on_ground: bool,
     pub dead: bool,
 }
@@ -152,6 +154,8 @@ impl Default for PlayerState {
             mini: false,
             scale: 1.0,
             dashing: false,
+            pad_boosted: false,
+            pad_gravity_suppressed: false,
             on_ground: false,
             dead: false,
         }

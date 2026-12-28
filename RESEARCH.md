@@ -86,6 +86,14 @@ Confidence: medium-high for the oracle's behavior; direct 2.2 binary verificatio
 - Wave vertical velocity instead uses exact nominal table values 4.186, 5.193, 6.457, 7.8 and 9.6 units per 60 Hz frame. Actual wave positional displacement is diagonal with horizontal motion, so GDRust separates the reported vertical velocity table value from the position-integration magnitude.
 - Ball flip impulse scales by speed table as 3.1860001266, 3.3540001333, 3.4260001361, 3.3690001339 and 3.3690001339 units/frame. Robot sustained jump impulse is exactly half the cube jump table (5.31, 5.59, 5.71, 5.615, 5.615), while its fall gravity table is 0.76, 0.776, 0.776, 0.78 and 0.78 units/frame. Ship, UFO, spider and swing vertical movement showed no speed-table dependence in initial input probes.
 
+### Cross-mode jump pads
+
+- Decompilation of `GJBaseGameLayer::getBumpMod` and `PlayerObject::propellPlayer` explains the apparently irregular cross-mode impulse table. Base pad power is multiplied by 16; pink uses mode coefficients 0.35 for ship, 0.4 for UFO, 0.7 for ball/spider and 0.65 otherwise; red uses 0.63 for ship, 0.6 for UFO and 1.25 otherwise; gravity pads use 0.8 before the gravity flip halves the result. Ball, spider and swing then scale pad velocity by 0.6, and non-normal player scale applies an additional 0.8 factor.
+- Pad boost persistence is geometric rather than a fixed mode-independent timer: while the player remains inside the pad hitbox, non-gravity pads repeatedly restore their impulse. Different mode hitbox sizes, vertical movement rates and pad heights therefore produce different boost durations. Wave does not convert pad vertical velocity into positional motion, so it remains on the floor while its reported boost velocity persists until horizontal hitbox exit.
+- Yellow pads have an additional flying-mode quirk in ship, UFO, wave and swing: while the yellow boost overlap persists, mode gravity/terminal clamping is suppressed and positional vertical motion uses a velocity magnitude capped at 8 even when reported velocity is higher. When the overlap ends, the reported velocity is clamped back to magnitude 8 after that tick's movement.
+- Robot and swing terminal velocity is directional rather than a symmetric magnitude clamp. Positive launch velocity can exceed the falling terminal value; gravity only clamps velocity in the direction of gravitational fall.
+- The combined rule set matches all 28 no-input oracle cases (seven non-cube modes times yellow/pink/gravity/red pads), with x and reported vertical velocity within 1e-6 and accumulated y position within 5e-5.
+
 ### Follow-camera deadzone
 
 - The horizontal camera-left position after each 240 Hz step is `playerX + 75 - viewportWidth / 2`; at the reference 569.6-unit-wide viewport this is the exact oracle offset.

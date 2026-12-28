@@ -75,7 +75,11 @@ impl PhysicsKernel for RobotKernel {
             self.press_consumed = false;
             self.boost_ticks = 67;
         }
-        state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+        if state.upside_down {
+            state.velocity_y = state.velocity_y.min(15.0);
+        } else {
+            state.velocity_y = state.velocity_y.max(-15.0);
+        }
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;

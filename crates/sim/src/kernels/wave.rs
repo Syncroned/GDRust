@@ -75,7 +75,7 @@ impl PhysicsKernel for WaveKernel {
         state.on_ground = false;
         if state.velocity_y < 0.0 && state.y <= self.floor_center_y {
             state.y = self.floor_center_y;
-            state.on_ground = true;
+            state.on_ground = !state.pad_boosted;
         } else if state.velocity_y > 0.0 && state.y >= self.ceiling_center_y {
             state.y = self.ceiling_center_y;
             state.velocity_y = 0.0;

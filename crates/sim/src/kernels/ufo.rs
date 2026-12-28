@@ -44,28 +44,37 @@ impl PhysicsKernel for UfoKernel {
             if fresh_press {
                 state.velocity_y = -7.0;
             }
-            state.velocity_y += if state.velocity_y >= 1.9 {
-                0.086
-            } else {
-                0.129
-            };
-            state.velocity_y = state.velocity_y.clamp(-15.0, 6.4);
+            if !state.pad_gravity_suppressed {
+                state.velocity_y += if state.velocity_y >= 1.9 {
+                    0.086
+                } else {
+                    0.129
+                };
+                state.velocity_y = state.velocity_y.clamp(-15.0, 6.4);
+            }
         } else {
             if fresh_press {
                 state.velocity_y = 7.0;
             }
-            state.velocity_y -= if state.velocity_y >= 1.9 {
-                0.129
-            } else {
-                0.086
-            };
-            state.velocity_y = state.velocity_y.clamp(-6.4, 15.0);
+            if !state.pad_gravity_suppressed {
+                state.velocity_y -= if state.velocity_y >= 1.9 {
+                    0.129
+                } else {
+                    0.086
+                };
+                state.velocity_y = state.velocity_y.clamp(-6.4, 15.0);
+            }
         }
         self.previous_jump_held = input.jump_held;
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
-        let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
+        let motion_velocity = if state.pad_boosted {
+            state.velocity_y.clamp(-8.0, 8.0)
+        } else {
+            state.velocity_y
+        };
+        let dy = (motion_velocity * dt_frames) as f32 * 0.9_f32;
         state.y = ((state.y as f32) + dy) as f64;
 
         collide_rectangular_objects(state, &self.solids, &self.hazards);

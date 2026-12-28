@@ -44,13 +44,24 @@ impl PhysicsKernel for SwingKernel {
             state.upside_down = !state.upside_down;
             state.velocity_y *= 0.8;
         }
-        state.velocity_y += if state.upside_down { 0.086 } else { -0.086 };
-        state.velocity_y = state.velocity_y.clamp(-8.0, 8.0);
+        if !state.pad_gravity_suppressed {
+            state.velocity_y += if state.upside_down { 0.086 } else { -0.086 };
+        }
+        if state.upside_down {
+            state.velocity_y = state.velocity_y.min(8.0);
+        } else {
+            state.velocity_y = state.velocity_y.max(-8.0);
+        }
         self.previous_jump_held = input.jump_held;
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
-        let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
+        let motion_velocity = if state.pad_boosted {
+            state.velocity_y.clamp(-8.0, 8.0)
+        } else {
+            state.velocity_y
+        };
+        let dy = (motion_velocity * dt_frames) as f32 * 0.9_f32;
         state.y = ((state.y as f32) + dy) as f64;
 
         collide_rectangular_objects(state, &self.solids, &self.hazards);
