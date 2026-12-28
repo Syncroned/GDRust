@@ -577,10 +577,20 @@ impl TriggerRuntime {
                     trigger.color_rgb[2],
                     trigger.color_opacity,
                 ];
-                if trigger.player_color == 1 {
-                    to[..3].copy_from_slice(&[175.0 / 255.0, 1.0, 0.0]);
-                } else if trigger.player_color == 2 {
-                    to[..3].copy_from_slice(&[0.0, 1.0, 1.0]);
+                if trigger.player_color != 0 {
+                    let channel = 1004 + trigger.player_color;
+                    let fallback = if trigger.player_color == 1 {
+                        [175.0 / 255.0, 1.0, 0.0]
+                    } else {
+                        [0.0, 1.0, 1.0]
+                    };
+                    to[..3].copy_from_slice(
+                        &self
+                            .scene
+                            .color_channels
+                            .get(&channel)
+                            .map_or(fallback, |state| state.rgb),
+                    );
                 }
                 if trigger.duration <= 0.0 {
                     self.scene.color_channels.insert(
@@ -994,13 +1004,13 @@ mod tests {
     #[test]
     fn color_trigger_can_target_default_player_colors() {
         let mut runtime = runtime(
-            "kA6,0;1,899,2,10,3,15,23,1,15,1;",
+            "kS38,1_12_2_34_3_56_6_1005;1,899,2,10,3,15,23,1,15,1;",
         );
         runtime.advance(11.0, 0.0);
         let channel = runtime.color_channel(1);
-        assert!((channel.rgb[0] - 175.0 / 255.0).abs() < 0.000001);
-        assert_eq!(channel.rgb[1], 1.0);
-        assert_eq!(channel.rgb[2], 0.0);
+        assert!((channel.rgb[0] - 12.0 / 255.0).abs() < 0.000001);
+        assert!((channel.rgb[1] - 34.0 / 255.0).abs() < 0.000001);
+        assert!((channel.rgb[2] - 56.0 / 255.0).abs() < 0.000001);
     }
 
     #[test]
