@@ -59,7 +59,7 @@ impl PhysicsKernel for BallKernel {
             state.on_ground = false;
             self.press_consumed = true;
         } else {
-            state.velocity_y += if state.upside_down { 0.129 } else { -0.129 };
+            state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
         }
         state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
         if !input.jump_held {

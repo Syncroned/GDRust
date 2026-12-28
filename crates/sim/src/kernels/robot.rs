@@ -43,6 +43,7 @@ impl RobotKernel {
 impl PhysicsKernel for RobotKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         let dt_frames = dt_seconds * 60.0;
+        let gravity_scale = state.gravity_multiplier;
         state.tick += 1;
         state.mode = GameMode::Robot;
         state.velocity_x = self.speed_units_per_second;
@@ -69,9 +70,9 @@ impl PhysicsKernel for RobotKernel {
                 self.boost_ticks += 1;
             } else {
                 if state.upside_down {
-                    state.velocity_y += self.gravity_per_frame * dt_frames;
+                    state.velocity_y += self.gravity_per_frame * gravity_scale * dt_frames;
                 } else {
-                    state.velocity_y -= self.gravity_per_frame * dt_frames;
+                    state.velocity_y -= self.gravity_per_frame * gravity_scale * dt_frames;
                 }
             }
         }

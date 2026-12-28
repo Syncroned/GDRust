@@ -142,3 +142,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Oracle-validated circular hazard scaling: explicit radii scale by the larger absolute object-axis scale, including non-uniform scale combinations.
 
 - Wide-slope capped-entry behavior is now oracle-matched through tick109: aspect-dependent airborne cadence, millisecond-rounded slope-fall velocity, cap hysteresis and uncapped descent match the wide fixture; exact endpoint exit remains unresolved.
+
+- Gravity Trigger2066 key148 now drives a per-player gravity multiplier for cube/ship/ball/UFO/robot/spider/swing acceleration; default multiplier1 preserves oracle traces. Player-selector routing and exact terminal/impulse interactions remain reconstruction-only.

@@ -65,6 +65,9 @@ impl LevelRuntime {
             jump_pressed,
             input.jump_held,
         );
+        for multiplier in self.trigger_runtime.gravity_events.drain(..) {
+            self.player.gravity_multiplier = multiplier.max(0.0);
+        }
         self.kernel
             .sync_dynamic_collision(&self.trigger_runtime.scene);
         self.previous_jump_held = input.jump_held;
@@ -244,6 +247,23 @@ mod tests {
         }
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert!(!runtime.player.dead);
+    }
+
+    #[test]
+    fn gravity_trigger_updates_player_gravity_multiplier() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,2066,2,-10,3,0,148,0.5;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.player.gravity_multiplier, 0.5);
     }
 
 }

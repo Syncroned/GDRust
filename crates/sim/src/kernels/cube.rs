@@ -307,6 +307,7 @@ impl CubeKernel {
 impl PhysicsKernel for CubeKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         let dt_frames = dt_seconds * 60.0;
+        let gravity_scale = state.gravity_multiplier;
         state.tick += 1;
         state.mode = GameMode::Cube;
         state.velocity_x = self.speed_units_per_second;
@@ -365,17 +366,17 @@ impl PhysicsKernel for CubeKernel {
             self.ground_grace_ticks = 0;
             if fresh_press && !state.mini {
                 state.velocity_y += if state.upside_down {
-                    self.gravity_per_frame * dt_frames
+                    self.gravity_per_frame * gravity_scale * dt_frames
                 } else {
-                    -self.gravity_per_frame * dt_frames
+                    -self.gravity_per_frame * gravity_scale * dt_frames
                 };
             }
         } else if (!self.ground_contact || self.on_slope) && !state.dashing {
             integrated_gravity = true;
             state.velocity_y += if state.upside_down {
-                self.gravity_per_frame * dt_frames
+                self.gravity_per_frame * gravity_scale * dt_frames
             } else {
-                -self.gravity_per_frame * dt_frames
+                -self.gravity_per_frame * gravity_scale * dt_frames
             };
         }
         if size_changed
@@ -389,9 +390,9 @@ impl PhysicsKernel for CubeKernel {
             self.ground_grace_ticks = 0;
             if !state.dashing && !integrated_gravity {
                 state.velocity_y += if state.upside_down {
-                    self.gravity_per_frame * dt_frames
+                    self.gravity_per_frame * gravity_scale * dt_frames
                 } else {
-                    -self.gravity_per_frame * dt_frames
+                    -self.gravity_per_frame * gravity_scale * dt_frames
                 };
             }
         }

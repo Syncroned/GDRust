@@ -48,7 +48,7 @@ impl PhysicsKernel for SwingKernel {
             state.velocity_y = if grounded_fresh_press { 0.0 } else { state.velocity_y * if state.scale == 1.0 { 0.8 } else { 0.80008 } };
         }
         if !state.pad_gravity_suppressed && !grounded_fresh_press {
-            let gravity = 0.086 * if state.scale == 1.0 { 1.0 } else { 1.5 };
+            let gravity = 0.086 * state.gravity_multiplier * if state.scale == 1.0 { 1.0 } else { 1.5 };
             state.velocity_y += if state.upside_down { gravity } else { -gravity };
         }
         if state.upside_down {

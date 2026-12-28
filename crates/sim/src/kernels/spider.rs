@@ -62,7 +62,7 @@ impl PhysicsKernel for SpiderKernel {
             }
             self.press_consumed = true;
         } else {
-            state.velocity_y += if state.upside_down { 0.129 } else { -0.129 };
+            state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
         }
         if !input.jump_held {
             self.press_consumed = false;

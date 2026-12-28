@@ -42,11 +42,13 @@ impl PhysicsKernel for UfoKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
-        let (gravity_low, gravity_high) = if state.scale == 1.0 {
+        let (base_gravity_low, base_gravity_high) = if state.scale == 1.0 {
             (0.086, 0.129)
         } else {
             (0.101, 0.152)
         };
+        let gravity_low = base_gravity_low * state.gravity_multiplier;
+        let gravity_high = base_gravity_high * state.gravity_multiplier;
         if state.upside_down {
             if fresh_press {
                 state.velocity_y = if state.scale == 1.0 { -7.0 } else { -6.648 };

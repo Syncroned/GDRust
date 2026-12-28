@@ -138,6 +138,8 @@ pub struct PlayerState {
     pub velocity_y: f64,
     pub rotation: f32,
     pub gravity_sign: i8,
+    /// Gravity-trigger multiplier. Ordinary gameplay keeps this at exactly 1.
+    pub gravity_multiplier: f64,
     pub mode: GameMode,
     pub upside_down: bool,
     pub mini: bool,
@@ -166,6 +168,7 @@ impl Default for PlayerState {
             velocity_y: 0.0,
             rotation: 0.0,
             gravity_sign: 1,
+            gravity_multiplier: 1.0,
             mode: GameMode::Cube,
             upside_down: false,
             mini: false,
