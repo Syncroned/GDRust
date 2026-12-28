@@ -40,12 +40,14 @@ impl PhysicsKernel for SwingKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
+        let grounded_fresh_press = fresh_press && state.on_ground;
         if fresh_press {
             state.upside_down = !state.upside_down;
-            state.velocity_y *= 0.8;
+            state.velocity_y = if grounded_fresh_press { 0.0 } else { state.velocity_y * if state.scale == 1.0 { 0.8 } else { 0.80008 } };
         }
-        if !state.pad_gravity_suppressed {
-            state.velocity_y += if state.upside_down { 0.086 } else { -0.086 };
+        if !state.pad_gravity_suppressed && !grounded_fresh_press {
+            let gravity = 0.086 * if state.scale == 1.0 { 1.0 } else { 1.5 };
+            state.velocity_y += if state.upside_down { gravity } else { -gravity };
         }
         if state.upside_down {
             state.velocity_y = state.velocity_y.min(8.0);
@@ -72,11 +74,13 @@ impl PhysicsKernel for SwingKernel {
         );
 
         state.on_ground = false;
-        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
+        let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
+        let ceiling_center_y = self.ceiling_center_y + 15.0 * (1.0 - state.scale);
+        if state.velocity_y <= 0.0 && state.y <= floor_center_y {
+            state.y = floor_center_y;
             state.on_ground = true;
-        } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
-            state.y = self.ceiling_center_y;
+        } else if state.velocity_y >= 0.0 && state.y >= ceiling_center_y {
+            state.y = ceiling_center_y;
             state.on_ground = true;
         }
     }

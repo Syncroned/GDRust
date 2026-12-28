@@ -44,10 +44,15 @@ impl PhysicsKernel for BallKernel {
         let buffered_press = input.jump_held && !self.press_consumed;
         if buffered_press && state.on_ground {
             state.upside_down = !state.upside_down;
-            state.velocity_y = if state.upside_down {
+            let flip_velocity = if state.scale == 1.0 {
                 self.flip_velocity
             } else {
-                -self.flip_velocity
+                2.813
+            };
+            state.velocity_y = if state.upside_down {
+                flip_velocity
+            } else {
+                -flip_velocity
             };
             state.on_ground = false;
             self.press_consumed = true;

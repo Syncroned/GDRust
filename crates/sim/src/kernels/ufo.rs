@@ -40,27 +40,32 @@ impl PhysicsKernel for UfoKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
+        let (gravity_low, gravity_high) = if state.scale == 1.0 {
+            (0.086, 0.129)
+        } else {
+            (0.101, 0.152)
+        };
         if state.upside_down {
             if fresh_press {
-                state.velocity_y = -7.0;
+                state.velocity_y = if state.scale == 1.0 { -7.0 } else { -6.648 };
             }
-            if !state.pad_gravity_suppressed {
+            if !state.pad_gravity_suppressed && !(fresh_press && state.scale != 1.0) {
                 state.velocity_y += if state.velocity_y >= 1.9 {
-                    0.086
+                    gravity_low
                 } else {
-                    0.129
+                    gravity_high
                 };
                 state.velocity_y = state.velocity_y.clamp(-15.0, 6.4);
             }
         } else {
             if fresh_press {
-                state.velocity_y = 7.0;
+                state.velocity_y = if state.scale == 1.0 { 7.0 } else { 6.648 };
             }
-            if !state.pad_gravity_suppressed {
+            if !state.pad_gravity_suppressed && !(fresh_press && state.scale != 1.0) {
                 state.velocity_y -= if state.velocity_y >= 1.9 {
-                    0.129
+                    gravity_high
                 } else {
-                    0.086
+                    gravity_low
                 };
                 state.velocity_y = state.velocity_y.clamp(-6.4, 15.0);
             }
@@ -85,15 +90,17 @@ impl PhysicsKernel for UfoKernel {
         );
 
         state.on_ground = false;
-        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
+        let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
+        let ceiling_center_y = self.ceiling_center_y + 15.0 * (1.0 - state.scale);
+        if state.velocity_y <= 0.0 && state.y <= floor_center_y {
+            state.y = floor_center_y;
             if state.upside_down {
                 state.velocity_y = 0.0;
             } else {
                 state.on_ground = true;
             }
-        } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
-            state.y = self.ceiling_center_y;
+        } else if state.velocity_y >= 0.0 && state.y >= ceiling_center_y {
+            state.y = ceiling_center_y;
         }
     }
 }

@@ -12,6 +12,7 @@ pub struct ShipKernel {
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
     solid_contact_latched: bool,
+    previous_jump_held: bool,
 }
 
 impl Default for ShipKernel {
@@ -29,6 +30,7 @@ impl ShipKernel {
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
             solid_contact_latched: false,
+            previous_jump_held: false,
         }
     }
 }
@@ -40,24 +42,33 @@ impl PhysicsKernel for ShipKernel {
         state.mode = GameMode::Ship;
         state.velocity_x = self.speed_units_per_second;
 
-        if state.upside_down {
-            if input.jump_held {
-                state.velocity_y -= if state.velocity_y >= 1.9 { 0.108 } else { 0.086 };
+        let fresh_press = input.jump_held && !self.previous_jump_held;
+        let grounded_press_reset = fresh_press && state.on_ground;
+        if grounded_press_reset {
+            state.velocity_y = 0.0;
+        }
+        let (thrust_low, thrust_high, gravity_high, gravity_low) = if state.scale == 1.0 {
+            (0.108, 0.086, 0.103, 0.069)
+        } else {
+            (0.127, 0.101, 0.122, 0.081)
+        };
+        let thrust_threshold = if state.scale == 1.0 { 1.9 } else { 2.0 };
+        if !grounded_press_reset {
+            if state.upside_down {
+                if input.jump_held {
+                state.velocity_y -= if state.velocity_y >= thrust_threshold { thrust_low } else { thrust_high };
                 state.velocity_y = state.velocity_y.max(-8.0);
             } else if !state.pad_gravity_suppressed {
-                state.velocity_y += if state.velocity_y < 1.95 { 0.103 } else { 0.069 };
+                state.velocity_y += if state.velocity_y < 1.95 { gravity_high } else { gravity_low };
                 state.velocity_y = state.velocity_y.min(6.4);
             }
         } else if input.jump_held {
-            state.velocity_y += if state.velocity_y < 1.9 { 0.108 } else { 0.086 };
+            state.velocity_y += if state.velocity_y < thrust_threshold { thrust_low } else { thrust_high };
             state.velocity_y = state.velocity_y.min(8.0);
         } else if !state.pad_gravity_suppressed {
-            state.velocity_y -= if state.velocity_y >= 1.9 {
-                0.103
-            } else {
-                0.069
-            };
+            state.velocity_y -= if state.velocity_y >= 1.9 { gravity_high } else { gravity_low };
             state.velocity_y = state.velocity_y.max(-6.4);
+            }
         }
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
@@ -71,16 +82,19 @@ impl PhysicsKernel for ShipKernel {
         state.y = ((state.y as f32) + dy) as f64;
 
         state.on_ground = false;
-        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
+        let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
+        let ceiling_center_y = self.ceiling_center_y + 15.0 * (1.0 - state.scale);
+        if state.velocity_y <= 0.0 && state.y <= floor_center_y {
+            state.y = floor_center_y;
             state.on_ground = true;
-        } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
-            state.y = self.ceiling_center_y;
+        } else if state.velocity_y >= 0.0 && state.y >= ceiling_center_y {
+            state.y = ceiling_center_y;
         }
         self.collide_static_solids(state);
         if self.solid_contact_latched {
             state.on_ground = true;
         }
+        self.previous_jump_held = input.jump_held;
     }
 }
 

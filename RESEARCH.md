@@ -177,6 +177,13 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Mini non-cube movement coefficients
+
+- `*_mini_movement.json` validates empty-level mini movement for all six non-cube, non-wave modes. Mini ship uses acceleration coefficients 0.127/0.101 thrust and 0.122/0.081 gravity with a thrust threshold of 2.0; a grounded fresh press first zeroes velocity. Mini UFO uses impulse 6.648 and gravity coefficients 0.101/0.152, with gravity suppressed on mini activation ticks.
+- Mini ball uses flip impulse 2.813. Mini robot uses a 0.8-scaled jump impulse of 4.472 while retaining normal gravity; its held-boost expiry is one tick earlier than the normal-scale implementation because activation itself consumes the first boost tick.
+- Mini spider teleports to scale-adjusted floor/ceiling centers (98.1/351.9 in the probe) and uses a 1.129 initial teleport velocity. Mini swing uses 1.5× gravity, scale-adjusted bounds, grounded fresh-press velocity reset and an empirically calibrated airborne direction-change factor. Swing and ship comparisons still carry sub-thousandth floating-point residuals.
+- Size conversion into a non-cube mode clears the grounded latch for the following tick. This is required for mini robot/swing initial falling behavior, while cube conversion retains its previously validated deferred-detach behavior.
+
 ### Mini wave scale behavior
 
 - In `wave_mini_bounds.json`, mini wave positional vertical movement is doubled even though the reported vertical velocity remains the normal-speed table value `5.193`. Normal wave positional motion is one horizontal-speed frame unit; mini wave moves two units per 240 Hz tick.

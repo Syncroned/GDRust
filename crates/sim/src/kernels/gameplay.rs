@@ -348,10 +348,19 @@ impl PhysicsKernel for GameplayKernel {
         if let Some(speed) = speed {
             self.set_speed(speed);
         }
+        let upcoming_mode = self
+            .mode_portals
+            .iter()
+            .find(|portal| boxes_overlap(outer, portal.collision))
+            .map(|portal| portal.mode)
+            .unwrap_or(self.active_mode);
         for portal in &self.size_portals {
             if boxes_overlap(outer, portal.collision) && state.mini != portal.mini && !state.dead {
                 state.mini = portal.mini;
                 state.scale = if portal.mini { 0.6 } else { 1.0 };
+                if !matches!(upcoming_mode, GameMode::Cube | GameMode::Wave) {
+                    state.on_ground = false;
+                }
                 break;
             }
         }
@@ -1632,4 +1641,78 @@ mod tests {
             assert_eq!(state.mode, GameMode::Wave, "tick {} mode", sample.tick);
         }
     }
+    #[test]
+    fn matches_mini_noncube_movement_oracles() {
+        for (name, mode, portal_width, portal_height) in [
+            ("ship", GameMode::Ship, 25.0, 75.0),
+            ("ufo", GameMode::Ufo, 25.0, 75.0),
+            ("ball", GameMode::Ball, 25.0, 75.0),
+            ("robot", GameMode::Robot, 25.0, 75.0),
+            ("spider", GameMode::Spider, 25.0, 75.0),
+            ("swing", GameMode::Swing, 25.0, 75.0),
+        ] {
+            let oracle_text = match name {
+                "ship" => include_str!("../../../../fixtures/traces/ship_mini_movement.json"),
+                "ufo" => include_str!("../../../../fixtures/traces/ufo_mini_movement.json"),
+                "ball" => include_str!("../../../../fixtures/traces/ball_mini_movement.json"),
+                "robot" => include_str!("../../../../fixtures/traces/robot_mini_movement.json"),
+                "spider" => include_str!("../../../../fixtures/traces/spider_mini_movement.json"),
+                "swing" => include_str!("../../../../fixtures/traces/swing_mini_movement.json"),
+                _ => unreachable!(),
+            };
+            let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.mode_portals.push(ModePortal {
+                collision: SolidBox::from_level_center(15.0, 15.0, portal_width, portal_height),
+                mode,
+            });
+            kernel.size_portals.push(SizePortal {
+                mini: true,
+                collision: SolidBox::from_level_center(30.0, 15.0, 31.0, 90.0),
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                let jump_held = match mode {
+                    GameMode::Ship | GameMode::Robot => (30..100).contains(&sample.tick),
+                    GameMode::Ufo | GameMode::Swing => {
+                        (30..33).contains(&sample.tick) || (50..53).contains(&sample.tick)
+                    }
+                    GameMode::Ball | GameMode::Spider => (30..33).contains(&sample.tick),
+                    GameMode::Cube | GameMode::Wave => unreachable!(),
+                };
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_5),
+                    ("vy", state.velocity_y, sample.vy, 0.000_5),
+                    ("scale", state.scale, sample.scale, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{name} tick {} {}: actual {:?}, oracle {:?}",
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{name} tick {} upsideDown",
+                    sample.tick
+                );
+            }
+        }
+    }
+
 }

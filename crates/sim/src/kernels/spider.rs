@@ -44,15 +44,19 @@ impl PhysicsKernel for SpiderKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let buffered_press = input.jump_held && !self.press_consumed;
+        let teleport_floor_y = self.floor_center_y - 13.5 * (1.0 - state.scale);
+        let teleport_ceiling_y = self.ceiling_center_y + 13.5 * (1.0 - state.scale);
+        let teleport_up_velocity = if state.scale == 1.0 { 1.0 } else { 1.129 };
+        let teleport_down_velocity = if state.scale == 1.0 { -1.0 } else { -1.129 };
         let mut spider_pad_activated = false;
         if buffered_press && state.on_ground {
             state.upside_down = !state.upside_down;
             if state.upside_down {
-                state.y = self.ceiling_center_y;
-                state.velocity_y = 1.0;
+                state.y = teleport_ceiling_y;
+                state.velocity_y = teleport_up_velocity;
             } else {
-                state.y = self.floor_center_y;
-                state.velocity_y = -1.0;
+                state.y = teleport_floor_y;
+                state.velocity_y = teleport_down_velocity;
             }
             self.press_consumed = true;
         } else {
@@ -93,11 +97,11 @@ impl PhysicsKernel for SpiderKernel {
             {
                 state.upside_down = !state.upside_down;
                 if state.upside_down {
-                    state.y = self.ceiling_center_y;
-                    state.velocity_y = 1.0;
+                    state.y = teleport_ceiling_y;
+                    state.velocity_y = teleport_up_velocity;
                 } else {
-                    state.y = self.floor_center_y;
-                    state.velocity_y = -1.0;
+                    state.y = teleport_floor_y;
+                    state.velocity_y = teleport_down_velocity;
                 }
                 state.on_ground = false;
                 spider_pad_activated = true;
@@ -110,11 +114,11 @@ impl PhysicsKernel for SpiderKernel {
             {
                 state.upside_down = !state.upside_down;
                 if state.upside_down {
-                    state.y = self.ceiling_center_y;
-                    state.velocity_y = 1.0;
+                    state.y = teleport_ceiling_y;
+                    state.velocity_y = teleport_up_velocity;
                 } else {
-                    state.y = self.floor_center_y;
-                    state.velocity_y = -1.0;
+                    state.y = teleport_floor_y;
+                    state.velocity_y = teleport_down_velocity;
                 }
                 state.on_ground = false;
                 spider_pad_activated = true;

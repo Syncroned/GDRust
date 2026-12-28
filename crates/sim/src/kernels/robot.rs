@@ -46,21 +46,23 @@ impl PhysicsKernel for RobotKernel {
         state.velocity_x = self.speed_units_per_second;
 
         if input.jump_held && !self.press_consumed && state.on_ground {
+            let jump_velocity = self.jump_velocity * if state.scale == 1.0 { 1.0 } else { 0.8 };
             state.velocity_y = if state.upside_down {
-                -self.jump_velocity
+                -jump_velocity
             } else {
-                self.jump_velocity
+                jump_velocity
             };
             state.on_ground = false;
             self.press_consumed = true;
             self.boost_ticks = 0;
             self.jump_active = true;
         } else if !state.on_ground {
-            if self.jump_active && input.jump_held && self.boost_ticks < 67 {
+            if self.jump_active && input.jump_held && self.boost_ticks < if state.scale == 1.0 { 67 } else { 66 } {
+                let jump_velocity = self.jump_velocity * if state.scale == 1.0 { 1.0 } else { 0.8 };
                 state.velocity_y = if state.upside_down {
-                    -self.jump_velocity
+                    -jump_velocity
                 } else {
-                    self.jump_velocity
+                    jump_velocity
                 };
                 self.boost_ticks += 1;
             } else {
