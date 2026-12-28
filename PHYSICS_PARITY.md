@@ -30,7 +30,7 @@ Partially implemented and oracle-probed:
 - Green gravity modulator per-tick gravity toggling and vertical-velocity halving; the isolated oracle trace currently matches within 3e-4 because exact floating-point/rounding ordering remains unresolved.
 - Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held, correct orb-type-dependent continued-held jump consumption after landing, mini-size impulse scaling, oracle-validated robot/ball/spider cross-mode coefficients, scale-dependent mode floor contact plus mode-specific input consumption, plus basic green/pink dash-orb hold/release behavior. Flying-mode ring coefficients and fresh-press activation are implemented from the ringJump factor table but remain oracle-unvalidated.
 - Yellow, pink and gravity jump pads.
-- Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
+- Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes, plus repeated inverse-gravity pad activation preserving the pad-imposed orientation rather than blindly toggling gravity.
 - Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.
@@ -38,7 +38,7 @@ Partially implemented and oracle-probed:
 Not implemented:
 
 - Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-contact hysteresis is implemented for cube but not yet generalized or validated across non-cube modes.
-- Toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases. Teleport portals/orbs have a decompilation-backed first implementation but remain oracle-unvalidated.
+- Toggle orb behavior; rotated spider pad/orb orientation remains harness-limited; dash interaction with slopes, objects and mode-specific cases. Teleport portals/orbs have a decompilation-backed first implementation but remain oracle-unvalidated.
 - General object collision for non-cube modes.
 - Dual mode.
 - Platformer movement.
@@ -73,6 +73,7 @@ Not implemented:
 | Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs, plus `cube_yellow_ring_early_hold.json` and `cube_yellow_ring_continuous_hold.json` | medium | matches within 1e-5 in isolated probes; overlap activation does not require the press to begin inside the orb |
 | Circular hazard collision | Oracle traces `cube_saw_center_death.json` and `cube_saw_offset_death.json`; GDPlayer decompilation of `objectIntersectsCircle` | medium-high | matches within 1e-6 for isolated saw probes; importer derives explicit/shared radii |
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
+| Inverse-gravity spider pad | Oracle trace `spider_inverse_pad_teleport.json` | medium-high | unrotated pad imposes inverse orientation instead of toggling, repeatedly resets velocity while overlapped and matches position/velocity/ground state within 1e-6; gravity portal velocity halving is validated in the same trace |
 | Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
 | Airborne spider orb | Oracle trace `spider_orb_airborne.json` | medium-high | matches within 1e-6 for cube-jump/spider-portal airborne-to-ceiling isolated probe |
 | Rectangular block edge interaction | Oracle traces `cube_block_edges.json`, `cube_top_edge_input.json`, `cube_upside_solid_landing.json` and `cube_edge_coyote.json` | high | permissive leading-edge landing, trailing-edge side death, normal-gravity edge input timing, inverted underside hysteresis and final valid/invalid inverted input ticks match |

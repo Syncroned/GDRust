@@ -33,7 +33,7 @@ Implemented and test-covered:
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
 - Oracle-probed green gravity modulator behavior, including per-tick gravity toggling and velocity halving.
-- Oracle-validated normal-gravity spider pad auto-teleport and airborne spider-orb input teleport, including the spider-specific 27x27 outer interaction rectangle.
+- Oracle-validated normal-gravity and inverse-gravity spider pad teleport behavior plus airborne spider-orb input teleport, including orientation-imposed gravity targets and the spider-specific 27x27 outer interaction rectangle.
 - Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence.
 - Decompilation-backed flying-mode ring coefficients and teleport portal/orb target resolution, both explicitly marked oracle-unvalidated.
 - Initial modular trigger scene/runtime foundation for crossing, touch, spawn-delay, group-toggle, move, rotate, scale and alpha triggers, including the reconstructed GD easing table; it is unit-tested but not yet oracle-validated or coupled to rendering/collision.
@@ -41,7 +41,7 @@ Implemented and test-covered:
 Not implemented / not canonical yet:
 
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects and much richer original collision semantics are missing.
-- Toggle orbs, reverse-gravity spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing; teleport behavior exists but lacks oracle validation.
+- Toggle orbs, rotated spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing; teleport behavior exists but lacks oracle validation.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/toggle/spawn behavior exists, but color/pulse/area/lock/gameplay triggers and oracle validation are missing.
 - Camera behavior is only a first horizontal follow approximation.
 - Object rendering is partial and lacks glow blending, exact color inheritance, child hierarchies, particles, camera effects and exact visual parity.

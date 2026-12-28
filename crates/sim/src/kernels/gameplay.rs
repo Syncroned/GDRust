@@ -579,7 +579,7 @@ impl PhysicsKernel for GameplayKernel {
             }
             if state.upside_down != portal.inverse {
                 state.upside_down = portal.inverse;
-                state.velocity_y = 0.0;
+                state.velocity_y *= 0.5;
                 state.on_ground = false;
                 break;
             }
@@ -702,7 +702,10 @@ mod tests {
         kernel
             .spider
             .spider_orbs
-            .push(SolidBox::from_level_center(70.0, 60.0, 36.0, 36.0));
+            .push(crate::world::OrientedCollisionObject {
+                collision: SolidBox::from_level_center(70.0, 60.0, 36.0, 36.0),
+                facing_down: false,
+            });
         let mut state = PlayerState {
             y: 105.0,
             ..PlayerState::default()
@@ -2013,4 +2016,49 @@ mod tests {
         );
         assert_eq!(state.y, 205.0);
     }
+    #[test]
+    fn matches_inverse_spider_pad_teleport_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/spider_inverse_pad_teleport.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_start_mode(&mut PlayerState::default(), GameMode::Spider);
+        kernel.gravity_portals.push(crate::world::GravityPortal {
+            inverse: true,
+            toggle: false,
+            collision: SolidBox::from_level_center(30.0, 15.0, 25.0, 75.0),
+        });
+        kernel
+            .spider
+            .spider_pads
+            .push(crate::world::OrientedCollisionObject {
+                collision: SolidBox::from_level_center(150.0, 240.0, 30.0, 30.0),
+                facing_down: false,
+            });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.upside_down, sample.upside_down, "tick {}", sample.tick);
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
 }

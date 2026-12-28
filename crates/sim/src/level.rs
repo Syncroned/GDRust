@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::objectdb::object_hitbox;
 use crate::world::{
     CircularHazard, CollisionList, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
-    RingKind, SizePortal, SlopeObject, SolidBox,
+    RingKind, SizePortal, SlopeObject, SolidBox, OrientedCollisionObject,
 };
 use crate::{GameMode, PlayerSpeed};
 
@@ -24,8 +24,8 @@ pub struct StaticLevelCollision {
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
     pub slopes: CollisionList<SlopeObject>,
-    pub spider_pads: CollisionList,
-    pub spider_orbs: CollisionList,
+    pub spider_pads: CollisionList<OrientedCollisionObject>,
+    pub spider_orbs: CollisionList<OrientedCollisionObject>,
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
     pub stats: StaticCollisionStats,
@@ -189,6 +189,9 @@ impl StaticLevelCollision {
                 .unwrap_or(0.0);
             let quarter_turns = (rotation / 90.0).round() as i64;
             let quarter_rotation = (rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
+            let rotation_normalized = rotation.rem_euclid(360.0);
+            let facing_down = (90.0..270.0).contains(&rotation_normalized)
+                != (object.get("5") == Some("1"));
             if !quarter_rotation {
                 out.stats.arbitrary_angle_objects += 1;
             }
@@ -287,14 +290,18 @@ impl StaticLevelCollision {
                 });
                 out.stats.imported_size_portals += 1;
             } else if hitbox.object_type == 43 {
-                out.spider_orbs.push(collision_box);
+                out.spider_orbs.push(OrientedCollisionObject {
+                    collision: collision_box,
+                    facing_down,
+                });
                 out.stats.imported_spider_orbs += 1;
             } else if hitbox.object_type == 44 {
                 let center_x = (collision_box.left + collision_box.right) * 0.5;
                 let center_y = (collision_box.bottom + collision_box.top) * 0.5;
-                out.spider_pads.push(SolidBox::from_internal_center(
-                    center_x, center_y, width, height,
-                ));
+                out.spider_pads.push(OrientedCollisionObject {
+                    collision: SolidBox::from_internal_center(center_x, center_y, width, height),
+                    facing_down,
+                });
                 out.stats.imported_spider_pads += 1;
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
                 let bool_property = |key: &str| object.get(key) == Some("1");
@@ -423,7 +430,7 @@ mod tests {
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_spider_orbs, 1);
         assert_eq!(
-            collision.spider_orbs[0].right - collision.spider_orbs[0].left,
+            collision.spider_orbs[0].collision.right - collision.spider_orbs[0].collision.left,
             36.0
         );
     }
@@ -434,9 +441,16 @@ mod tests {
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_spider_pads, 1);
         assert_eq!(
-            collision.spider_pads[0].right - collision.spider_pads[0].left,
+            collision.spider_pads[0].collision.right - collision.spider_pads[0].collision.left,
             30.0
         );
+    }
+
+    #[test]
+    fn imports_spider_trigger_orientation() {
+        let level = parse_level_data("kS38,1;1,3005,2,100,3,15,6,180;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert!(collision.spider_pads[0].facing_down);
     }
 
     #[test]

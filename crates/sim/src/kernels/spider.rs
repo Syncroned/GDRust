@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects_for_mode;
-use crate::world::{CollisionList, HazardObject, SolidBox, boxes_overlap};
+use crate::world::{CollisionList, HazardObject, OrientedCollisionObject, SolidBox, boxes_overlap};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size spider movement in empty floor/ceiling bounds.
@@ -11,8 +11,8 @@ pub struct SpiderKernel {
     press_consumed: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
-    pub spider_pads: CollisionList,
-    pub spider_orbs: CollisionList,
+    pub spider_pads: CollisionList<OrientedCollisionObject>,
+    pub spider_orbs: CollisionList<OrientedCollisionObject>,
 }
 
 impl Default for SpiderKernel {
@@ -88,31 +88,21 @@ impl PhysicsKernel for SpiderKernel {
                 27.0 * state.scale,
                 27.0 * state.scale,
             );
-            if buffered_press
-                && self
-                    .spider_orbs
+            let touched_orb = if buffered_press {
+                self.spider_orbs
                     .overlapping(outer)
                     .into_iter()
-                    .any(|orb| boxes_overlap(orb, outer))
-            {
-                state.upside_down = !state.upside_down;
-                if state.upside_down {
-                    state.y = teleport_ceiling_y;
-                    state.velocity_y = teleport_up_velocity;
-                } else {
-                    state.y = teleport_floor_y;
-                    state.velocity_y = teleport_down_velocity;
-                }
-                state.on_ground = false;
-                spider_pad_activated = true;
-                self.press_consumed = true;
-            } else if self
+                    .find(|orb| boxes_overlap(orb.collision, outer))
+            } else {
+                None
+            };
+            let touched_pad = self
                 .spider_pads
                 .overlapping(outer)
                 .into_iter()
-                .any(|pad| boxes_overlap(pad, outer))
-            {
-                state.upside_down = !state.upside_down;
+                .find(|pad| boxes_overlap(pad.collision, outer));
+            if let Some(trigger) = touched_orb.or(touched_pad) {
+                state.upside_down = !trigger.facing_down;
                 if state.upside_down {
                     state.y = teleport_ceiling_y;
                     state.velocity_y = teleport_up_velocity;
@@ -122,6 +112,9 @@ impl PhysicsKernel for SpiderKernel {
                 }
                 state.on_ground = false;
                 spider_pad_activated = true;
+                if touched_orb.is_some() {
+                    self.press_consumed = true;
+                }
             }
         }
 
@@ -218,9 +211,10 @@ mod tests {
         let mut kernel = SpiderKernel::normal_speed();
         kernel
             .spider_pads
-            .push(crate::world::SolidBox::from_level_center(
-                100.0, 15.0, 30.0, 30.0,
-            ));
+            .push(crate::world::OrientedCollisionObject {
+                collision: crate::world::SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+                facing_down: false,
+            });
         let mut state = PlayerState {
             y: 105.0,
             ..PlayerState::default()

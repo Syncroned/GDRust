@@ -292,6 +292,18 @@ pub enum PadKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OrientedCollisionObject {
+    pub collision: SolidBox,
+    pub facing_down: bool,
+}
+
+impl CollisionBounds for OrientedCollisionObject {
+    fn bounds(&self) -> SolidBox {
+        self.collision
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct JumpPad {
     pub kind: PadKind,
     pub collision: SolidBox,
