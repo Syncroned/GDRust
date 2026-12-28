@@ -119,18 +119,22 @@ impl PhysicsKernel for SpiderKernel {
         state.on_ground = false;
         if spider_pad_activated {
             state.on_ground = false;
-        } else if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
-            if state.upside_down {
-                state.velocity_y = 0.0;
+        } else {
+            let floor_center_y = self.floor_center_y - 13.5 * (1.0 - state.scale);
+            let ceiling_center_y = self.ceiling_center_y + 13.5 * (1.0 - state.scale);
+            if state.velocity_y <= 0.0 && state.y <= floor_center_y {
+                state.y = floor_center_y;
+                if state.upside_down {
+                    state.velocity_y = 0.0;
+                }
+                state.on_ground = !state.upside_down;
+            } else if state.velocity_y >= 0.0 && state.y >= ceiling_center_y {
+                state.y = ceiling_center_y;
+                if !state.upside_down {
+                    state.velocity_y = 0.0;
+                }
+                state.on_ground = state.upside_down;
             }
-            state.on_ground = !state.upside_down;
-        } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
-            state.y = self.ceiling_center_y;
-            if !state.upside_down {
-                state.velocity_y = 0.0;
-            }
-            state.on_ground = state.upside_down;
         }
     }
 }

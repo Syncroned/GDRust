@@ -141,6 +141,12 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Oracle input probes must use `sim.push()`/`sim.release()` around fixed `sim.step(0.25)` calls. The step argument is timestep, not input state; treating it as input produces invalid spider probes.
 - Reverse-gravity/ceiling-mounted spider pad behavior has not yet been validated; simple upside-down placement probes did not activate and may require correct orientation semantics.
 
+### Mini non-cube jump rings and floor contact
+
+- Mini scaling multiplies ordinary non-cube ring impulses by 0.8 as in cube gameplay. Oracle integration impulses include ball/spider yellow/green 6.260, ball pink 4.821, spider pink 4.508, ball/spider gravity 2.505, ball/spider red 8.389, robot yellow 8.05 and robot red 11.448. Black impulses remain unscaled: 15 for ball/robot and 16.5 for spider.
+- Mini floor contact is geometrically scale-dependent. Ball/robot mini floor center is 99 rather than 105, and spider mini floor center is 98.1 rather than 103.5. The spider black-ring trace confirms the corresponding mini ceiling center 351.9 after the buffered spider teleport.
+- The first 55 ticks of all 18 mini ball/robot/spider ring cases are oracle-validated. Later green-ring traces expose a wrong-orientation mini ground-contact hysteresis in which `onGround` remains true while the player rises for more than a dozen ticks; that stateful contact behavior is not yet implemented and is deliberately not claimed.
+
 ### Ball and spider jump rings
 
 - Airborne presses are the correct oracle probe shape for ball and spider rings: a grounded press is consumed by the normal mode action, while an airborne press cannot trigger that action and therefore activates an overlapping ordinary ring.

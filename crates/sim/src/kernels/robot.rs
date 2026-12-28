@@ -90,8 +90,9 @@ impl PhysicsKernel for RobotKernel {
 
         collide_rectangular_objects(state, &self.solids, &self.hazards);
 
-        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
+        let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
+        if state.velocity_y <= 0.0 && state.y <= floor_center_y {
+            state.y = floor_center_y;
             state.velocity_y = 0.0;
             state.on_ground = !state.upside_down;
             self.jump_active = false;

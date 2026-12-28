@@ -222,9 +222,9 @@ impl GameplayKernel {
             match ring.kind {
                 RingKind::Yellow => {
                     let magnitude = if ball || spider {
-                        if mini { 6.2608 } else { 7.826 }
+                        if mini { 6.26 } else { 7.826 }
                     } else if mini {
-                        8.0496
+                        8.05
                     } else {
                         10.062
                     };
@@ -245,9 +245,9 @@ impl GameplayKernel {
                 RingKind::Gravity => {
                     state.upside_down = !state.upside_down;
                     let magnitude = if ball || spider {
-                        if mini { 2.5043 } else { 3.131 }
+                        if mini { 2.505 } else { 3.131 }
                     } else if mini {
-                        3.577
+                        3.578
                     } else {
                         4.472
                     };
@@ -256,7 +256,7 @@ impl GameplayKernel {
                 RingKind::Green => {
                     state.upside_down = !state.upside_down;
                     let magnitude = if ball || spider {
-                        if mini { 6.2608 } else { 7.826 }
+                        if mini { 6.26 } else { 7.826 }
                     } else if mini {
                         8.944
                     } else {
@@ -270,7 +270,7 @@ impl GameplayKernel {
                 }
                 RingKind::Red => {
                     let magnitude = if ball || spider {
-                        if mini { 8.3894 } else { 10.486 }
+                        if mini { 8.389 } else { 10.486 }
                     } else if mini {
                         11.448
                     } else {
@@ -1356,6 +1356,95 @@ mod tests {
                     state.upside_down, sample.upside_down,
                     "{} tick {} upsideDown",
                     case.ring, sample.tick
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn matches_noncube_mini_ring_oracles() {
+        #[derive(Deserialize)]
+        struct MiniRingOracleTrace {
+            cases: Vec<MiniNoncubeRingCase>,
+        }
+        #[derive(Deserialize)]
+        struct MiniNoncubeRingCase {
+            mode: String,
+            ring: String,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: MiniRingOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/noncube_mini_rings.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let kind = match case.ring.as_str() {
+                "yellow" => crate::world::RingKind::Yellow,
+                "pink" => crate::world::RingKind::Pink,
+                "gravity" => crate::world::RingKind::Gravity,
+                "green" => crate::world::RingKind::Green,
+                "black" => crate::world::RingKind::Black,
+                "red" => crate::world::RingKind::Red,
+                other => panic!("unknown ring {other}"),
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.mode_portals.push(ModePortal {
+                collision: SolidBox::from_level_center(15.0, 15.0, 34.0, 86.0),
+                mode: oracle_mode(&case.mode),
+            });
+            kernel.size_portals.push(SizePortal {
+                mini: true,
+                collision: SolidBox::from_level_center(30.0, 15.0, 31.0, 90.0),
+            });
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(80.0, 35.0, 36.0, 36.0),
+            });
+            let mut state = PlayerState {
+                y: 165.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1).take(55) {
+                let jump_held = if case.mode == "robot" {
+                    (30..40).contains(&sample.tick) || sample.tick >= 50
+                } else {
+                    sample.tick >= 50
+                };
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                let velocity_tolerance = if case.mode == "robot" { 0.000_6 } else { 0.000_9 };
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_3),
+                    ("vy", state.velocity_y, sample.vy, velocity_tolerance),
+                    ("scale", state.scale, sample.scale, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        case.ring,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} {} tick {} onGround",
+                    case.mode, case.ring, sample.tick
+                );
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} {} tick {} upsideDown",
+                    case.mode, case.ring, sample.tick
                 );
             }
         }

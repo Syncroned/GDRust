@@ -19,7 +19,7 @@ Implemented and test-covered:
 - First oracle-validated cube kernel for flat ground, unrotated rectangular solids and rectangular spike hazards.
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
-- Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients and mode-specific input-consumption behavior.
+- Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior.
 - First horizontal follow-camera approximation for the reference viewport.
 - Oracle-validated normal movement for all 2.2 game modes in empty floor/ceiling bounds.
 - Modular dispatcher kernel with imported mode/speed portals and an oracle-exact cube-to-ship transition probe.

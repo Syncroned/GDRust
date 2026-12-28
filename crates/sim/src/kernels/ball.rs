@@ -67,14 +67,16 @@ impl PhysicsKernel for BallKernel {
         collide_rectangular_objects(state, &self.solids, &self.hazards);
 
         state.on_ground = false;
-        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
-            state.y = self.floor_center_y;
+        let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
+        let ceiling_center_y = self.ceiling_center_y + 15.0 * (1.0 - state.scale);
+        if state.velocity_y <= 0.0 && state.y <= floor_center_y {
+            state.y = floor_center_y;
             if state.upside_down {
                 state.velocity_y = 0.0;
             }
             state.on_ground = !state.upside_down;
-        } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
-            state.y = self.ceiling_center_y;
+        } else if state.velocity_y >= 0.0 && state.y >= ceiling_center_y {
+            state.y = ceiling_center_y;
             if !state.upside_down {
                 state.velocity_y = 0.0;
             }
