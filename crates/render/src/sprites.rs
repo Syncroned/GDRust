@@ -16,6 +16,7 @@ pub struct SpriteInstance {
     pub rotation_degrees: f32,
     pub flip_x: bool,
     pub flip_y: bool,
+    pub tint: [f32; 4],
 }
 
 #[repr(C)]
@@ -23,6 +24,7 @@ pub struct SpriteInstance {
 struct Vertex {
     position: [f32; 2],
     uv: [f32; 2],
+    tint: [f32; 4],
 }
 
 struct TextureEntry {
@@ -45,23 +47,26 @@ impl SpriteRenderer {
 struct VertexInput {
     @location(0) position: vec2<f32>,
     @location(1) uv: vec2<f32>,
+    @location(2) tint: vec4<f32>,
 }
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
     @location(0) uv: vec2<f32>,
+    @location(1) tint: vec4<f32>,
 }
 @vertex
 fn vertex_main(input: VertexInput) -> VertexOutput {
     var output: VertexOutput;
     output.position = vec4<f32>(input.position, 0.0, 1.0);
     output.uv = input.uv;
+    output.tint = input.tint;
     return output;
 }
 @group(0) @binding(0) var sprite_texture: texture_2d<f32>;
 @group(0) @binding(1) var sprite_sampler: sampler;
 @fragment
 fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
-    return textureSample(sprite_texture, sprite_sampler, input.uv);
+    return textureSample(sprite_texture, sprite_sampler, input.uv) * input.tint;
 }
 "#
                 .into(),
@@ -103,7 +108,7 @@ fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
                 buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: size_of::<Vertex>() as wgpu::BufferAddress,
                     step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4],
                 })],
             },
             primitive: wgpu::PrimitiveState {
@@ -321,6 +326,7 @@ fn push_sprite_vertices(
         vertices.push(Vertex {
             position: [ndc_x, ndc_y],
             uv: [u, v],
+            tint: instance.tint,
         });
     }
 }

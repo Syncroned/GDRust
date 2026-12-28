@@ -14,6 +14,10 @@ pub struct ObjectVisuals {
     pub default_z_layer: i32,
     #[serde(default)]
     pub default_z_order: i32,
+    #[serde(default)]
+    pub default_primary_channel: i32,
+    #[serde(default = "negative_one")]
+    pub default_secondary_channel: i32,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -38,6 +42,10 @@ pub struct ObjectSprite {
 
 fn one() -> f32 {
     1.0
+}
+
+fn negative_one() -> i32 {
+    -1
 }
 
 pub fn load_object_visuals(path: impl AsRef<Path>) -> Result<HashMap<u32, ObjectVisuals>> {

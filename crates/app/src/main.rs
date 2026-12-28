@@ -19,6 +19,8 @@ struct Cli {
 enum Command {
     /// Inspect a .gmd/.gdlvl/.gmd2/.lvl file without discarding unknown data.
     Inspect { path: PathBuf },
+    /// Print raw level-header key/value fields.
+    Header { path: PathBuf },
     /// Print a compact object inventory.
     Objects {
         path: PathBuf,
@@ -59,6 +61,69 @@ enum Command {
     },
 }
 
+fn level_color_channels(package: &LevelPackage) -> std::collections::HashMap<i32, [f32; 4]> {
+    let mut channels = std::collections::HashMap::new();
+    let Some(encoded) = package
+        .level
+        .header
+        .fields
+        .iter()
+        .find(|field| field.key == "kS38")
+        .map(|field| field.value.as_str())
+    else {
+        return channels;
+    };
+    for entry in encoded.split('|').filter(|entry| !entry.is_empty()) {
+        let mut red = 255.0f32;
+        let mut green = 255.0f32;
+        let mut blue = 255.0f32;
+        let mut alpha = 1.0f32;
+        let mut channel = None;
+        let parts: Vec<&str> = entry.split('_').collect();
+        for [key, value] in parts.as_chunks::<2>().0 {
+            match *key {
+                "1" => red = value.parse().unwrap_or(red),
+                "2" => green = value.parse().unwrap_or(green),
+                "3" => blue = value.parse().unwrap_or(blue),
+                "6" => channel = value.parse().ok(),
+                "7" => alpha = value.parse().unwrap_or(alpha),
+                _ => {}
+            }
+        }
+        if let Some(channel) = channel {
+            channels.insert(channel, [red / 255.0, green / 255.0, blue / 255.0, alpha]);
+        }
+    }
+    channels
+}
+
+fn object_channel(object: &gd_level::LevelObject, key: &str, fallback: i32) -> i32 {
+    object
+        .get(key)
+        .and_then(|value| value.parse::<i32>().ok())
+        .unwrap_or(fallback)
+}
+
+fn part_tint(
+    role: &str,
+    primary: i32,
+    secondary: i32,
+    channels: &std::collections::HashMap<i32, [f32; 4]>,
+) -> [f32; 4] {
+    if role == "black" {
+        return [0.0, 0.0, 0.0, 1.0];
+    }
+    let channel = if role == "detail" && secondary >= 0 {
+        secondary
+    } else {
+        primary
+    };
+    channels
+        .get(&channel)
+        .copied()
+        .unwrap_or([1.0, 1.0, 1.0, 1.0])
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
@@ -67,6 +132,13 @@ fn main() -> Result<()> {
                 .with_context(|| format!("failed to load {}", path.display()))?;
             let inspection = inspect_package(&package);
             println!("{}", serde_json::to_string_pretty(&inspection)?);
+        }
+        Command::Header { path } => {
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            for field in &package.level.header.fields {
+                println!("{}={}", field.key, field.value);
+            }
         }
         Command::Objects { path, limit } => {
             let package = LevelPackage::open(&path)
@@ -156,12 +228,30 @@ fn main() -> Result<()> {
             let mut texture_cache = std::collections::HashMap::new();
             let mut instances = Vec::new();
             let mut missing_textures = std::collections::BTreeSet::new();
+            let color_channels = level_color_channels(&package);
+            let mut render_objects = Vec::new();
             for object in &package.level.objects {
-                let (Some(id), Some(x), Some(level_y)) = (object.id(), object.x(), object.y())
-                else {
+                let Some(id) = object.id() else { continue };
+                let Some(visual) = visuals.get(&(id as u32)) else {
                     continue;
                 };
-                let Some(visual) = visuals.get(&(id as u32)) else {
+                let parse_i32 = |key: &str, fallback: i32| {
+                    object
+                        .get(key)
+                        .and_then(|value| value.parse::<i32>().ok())
+                        .unwrap_or(fallback)
+                };
+                render_objects.push((
+                    object,
+                    visual,
+                    parse_i32("24", visual.default_z_layer),
+                    parse_i32("25", visual.default_z_order),
+                ));
+            }
+            render_objects
+                .sort_by_key(|(object, _, layer, order)| (*layer, *order, object.ordinal));
+            for (object, visual, _, _) in render_objects {
+                let (Some(x), Some(level_y)) = (object.x(), object.y()) else {
                     continue;
                 };
                 let object_scale_x = object
@@ -178,6 +268,9 @@ fn main() -> Result<()> {
                     .unwrap_or(0.0);
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
+                let primary_channel = object_channel(object, "21", visual.default_primary_channel);
+                let secondary_channel =
+                    object_channel(object, "22", visual.default_secondary_channel);
                 for part in &visual.sprites {
                     let texture = *texture_cache
                         .entry(part.texture_name.clone())
@@ -192,15 +285,25 @@ fn main() -> Result<()> {
                     };
                     let local_center_x = (part.x + part.w * 0.5) * object_scale_x;
                     let local_center_y = (part.y + part.h * 0.5) * object_scale_y;
+                    let local_angle = -object_rotation.to_radians();
+                    let (sin, cos) = local_angle.sin_cos();
+                    let rotated_center_x = local_center_x * cos - local_center_y * sin;
+                    let rotated_center_y = local_center_x * sin + local_center_y * cos;
                     instances.push(SpriteInstance {
                         texture,
-                        center_x: x + local_center_x,
-                        center_y: level_y + 90.0 + local_center_y,
+                        center_x: x + rotated_center_x,
+                        center_y: level_y + 90.0 + rotated_center_y,
                         width: part.w * object_scale_x.abs() * part.sx.abs(),
                         height: part.h * object_scale_y.abs() * part.sy.abs(),
                         rotation_degrees: object_rotation + part.rot,
                         flip_x: object_flip_x ^ part.flip_x,
                         flip_y: object_flip_y ^ part.flip_y,
+                        tint: part_tint(
+                            &part.role,
+                            primary_channel,
+                            secondary_channel,
+                            &color_channels,
+                        ),
                     });
                 }
             }
@@ -215,6 +318,7 @@ fn main() -> Result<()> {
                     rotation_degrees: 0.0,
                     flip_x: false,
                     flip_y: false,
+                    tint: [1.0, 1.0, 1.0, 1.0],
                 });
             }
             renderer.draw_sprites(
@@ -224,7 +328,18 @@ fn main() -> Result<()> {
                     y: 35.0,
                     zoom: 1.0,
                 },
-                [0.02, 0.03, 0.08, 1.0],
+                {
+                    let color = color_channels
+                        .get(&1000)
+                        .copied()
+                        .unwrap_or([0.02, 0.03, 0.08, 1.0]);
+                    [
+                        f64::from(color[0]),
+                        f64::from(color[1]),
+                        f64::from(color[2]),
+                        1.0,
+                    ]
+                },
             )?;
             renderer.readback()?.save(&output)?;
             println!(
@@ -235,7 +350,7 @@ fn main() -> Result<()> {
                     "sprite_instances": instances.len(),
                     "library_frames": library.len(),
                     "missing_textures": missing_textures,
-                    "warning": "initial sprite compositor: colors, glow blending, z ordering, children, rotated-origin composition and camera effects are incomplete"
+                    "warning": "initial sprite compositor: glow blending, exact color-channel inheritance, child-object hierarchies and camera effects are incomplete"
                 }))?
             );
         }
