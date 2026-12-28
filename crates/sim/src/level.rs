@@ -41,6 +41,9 @@ pub struct ModePortal {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpeedPortal {
+    /// Portal center x. The original runtime changes speed when the player crosses this x
+    /// position rather than when the visual portal hitbox overlaps the player.
+    pub x: f64,
     pub collision: SolidBox,
     pub speed: PlayerSpeed,
 }
@@ -275,6 +278,7 @@ impl StaticLevelCollision {
                 out.stats.imported_mode_portals += 1;
             } else if let Some(speed) = portal_speed {
                 out.speed_portals.push(SpeedPortal {
+                    x: f64::from(x),
                     collision: collision_box,
                     speed,
                 });

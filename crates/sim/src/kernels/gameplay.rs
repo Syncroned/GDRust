@@ -708,11 +708,20 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_noncube_pads(state);
         self.collide_teleport_portals(state, input);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let mut speed_portal_x = f64::NEG_INFINITY;
         let speed = self
             .speed_portals
             .iter()
-            .find(|portal| boxes_overlap(outer, portal.collision))
-            .map(|portal| portal.speed);
+            .filter(|portal| portal.x <= state.x)
+            .filter_map(|portal| {
+                if portal.x >= speed_portal_x {
+                    speed_portal_x = portal.x;
+                    Some(portal.speed)
+                } else {
+                    None
+                }
+            })
+            .last();
         if let Some(speed) = speed {
             self.set_speed(speed);
         }
@@ -2579,6 +2588,31 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn speed_portals_activate_by_center_x_crossing() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.speed_portals.push(SpeedPortal {
+            x: 60.0,
+            collision: SolidBox::from_level_center(60.0, -500.0, 1.0, 1.0),
+            speed: crate::PlayerSpeed::Fast,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        let mut previous_x = state.x;
+        let mut fast_tick = None;
+        for tick in 1..=60 {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            let dx = state.x - previous_x;
+            if fast_tick.is_none() && dx > 1.6 {
+                fast_tick = Some(tick);
+            }
+            previous_x = state.x;
+        }
+        assert_eq!(fast_tick, Some(48));
+    }
 
     #[test]
     fn mirror_portals_follow_oracle_activation_positions() {

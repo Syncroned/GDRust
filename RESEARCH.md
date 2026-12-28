@@ -278,3 +278,8 @@ Additional inverse-gravity portal probes were generated for primary-only, compan
 ## Mirror-portal activation probes
 
 Contrary to the first negative probes, the translated harness exposes mirror state through `sim.mirrored()`. An orange mirror portal id45 activates when the player's outer rectangle first overlaps it: with a portal centered at x60 and the normal 44×92 hitbox, activation occurs on tick18 at player x23.3685. Horizontal world motion remains positive; mirroring is a screen/layer transform rather than reversed world integration. A following blue portal id46 centered at x110 deactivates mirroring on tick57 at player x74.0003. Because the player still overlaps the orange portal at that point, overlapping portal resolution depends on level object ordering: the later blue portal wins. GDRust now reproduces these state transitions and exposes horizontal screen mirroring in sprite projection.
+
+
+## Speed-portal activation semantics
+
+The playable `gd-level-viewer` harness explains why physical speed-portal collision probes never activated inside `gdsim.js`: speed portals are not machine-executor collision interactions in that harness. The viewer builds a piecewise speed profile from portal center x positions and calls `sim.setSpeed` when the player's x has crossed the latest portal center. The change is checked before a step using the position left by the previous step, so a crossing during one fixed tick affects movement on the following tick. Duplicate or reordered portals resolve by greatest crossed center x, with later same-x portals replacing earlier ones. GDRust now uses this center-x/profile behavior rather than visual hitbox overlap; the portal hitbox remains preserved only as imported object data.
