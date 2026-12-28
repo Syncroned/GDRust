@@ -56,6 +56,48 @@ pub fn load_object_visuals(path: impl AsRef<Path>) -> Result<HashMap<u32, Object
     serde_json::from_str(&text).map_err(|error| RenderError::Asset(error.to_string()))
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct ObjectAnimation {
+    #[serde(default)]
+    pub delay: f32,
+    #[serde(default)]
+    pub frames: Vec<String>,
+    #[serde(default)]
+    pub detail_frames: Vec<String>,
+    #[serde(rename = "loop", default)]
+    pub looped: bool,
+}
+
+impl ObjectAnimation {
+    pub fn frame_for(&self, texture_name: &str, time_seconds: f32) -> Option<&str> {
+        let frames = if self.frames.iter().any(|frame| frame == texture_name) {
+            &self.frames
+        } else if self.detail_frames.iter().any(|frame| frame == texture_name) {
+            &self.detail_frames
+        } else {
+            return None;
+        };
+        if frames.len() <= 1 {
+            return frames.first().map(String::as_str);
+        }
+        let step = (time_seconds / self.delay.max(0.0001)).max(0.0) as usize;
+        let frame_index = if self.looped {
+            step % frames.len()
+        } else {
+            step.min(frames.len() - 1)
+        };
+        Some(frames[frame_index].as_str())
+    }
+}
+
+pub fn load_object_animations(
+    path: impl AsRef<Path>,
+) -> Result<HashMap<i32, ObjectAnimation>> {
+    let text =
+        std::fs::read_to_string(path).map_err(|error| RenderError::Asset(error.to_string()))?;
+    serde_json::from_str(&text).map_err(|error| RenderError::Asset(error.to_string()))
+}
+
 #[derive(Debug)]
 pub struct SpriteLibrary {
     frames: HashMap<String, RgbaImage>,
@@ -173,3 +215,26 @@ pub fn sheet_path_exists(directory: impl AsRef<Path>) -> bool {
 
 #[allow(dead_code)]
 fn _assert_image_type(_: &DynamicImage) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn animation_selects_looped_and_clamped_frames() {
+        let animation = ObjectAnimation {
+            delay: 0.1,
+            frames: vec!["a".into(), "b".into(), "c".into()],
+            detail_frames: Vec::new(),
+            looped: true,
+        };
+        assert_eq!(animation.frame_for("a", 0.0), Some("a"));
+        assert_eq!(animation.frame_for("a", 0.1), Some("b"));
+        assert_eq!(animation.frame_for("a", 0.3), Some("a"));
+        let clamped = ObjectAnimation {
+            looped: false,
+            ..animation
+        };
+        assert_eq!(clamped.frame_for("a", 10.0), Some("c"));
+    }
+}

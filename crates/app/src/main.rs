@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
-use gd_render::assets::{SpriteLibrary, load_object_visuals};
+use gd_render::assets::{SpriteLibrary, load_object_animations, load_object_visuals};
 use gd_render::font::BitmapFont;
 use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::sprites::SpriteInstance;
@@ -419,6 +419,8 @@ fn main() -> Result<()> {
                 .with_context(|| format!("failed to load {}", path.display()))?;
             let visuals = load_object_visuals(&objects)
                 .with_context(|| format!("failed to load {}", objects.display()))?;
+            let animations_path = objects.with_file_name("animations.json");
+            let animations = load_object_animations(&animations_path).unwrap_or_default();
             let library = SpriteLibrary::load_hd(&assets)
                 .with_context(|| format!("failed to load sprite sheets in {}", assets.display()))?;
             let font_id = header_value(&package, "kA18")
@@ -695,14 +697,21 @@ fn main() -> Result<()> {
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
                 for part in &visual.sprites {
-                    let Some(frame) = library.frame(&part.texture_name) else {
-                        missing_textures.insert(part.texture_name.clone());
+                    let animated_texture_name = object
+                        .id()
+                        .and_then(|id| animations.get(&id))
+                        .and_then(|animation| {
+                            animation.frame_for(&part.texture_name, ticks as f32 / 240.0)
+                        })
+                        .unwrap_or(&part.texture_name);
+                    let Some(frame) = library.frame(animated_texture_name) else {
+                        missing_textures.insert(animated_texture_name.to_string());
                         continue;
                     };
                     let frame_width = frame.width() as f32 * 0.5;
                     let frame_height = frame.height() as f32 * 0.5;
                     let texture = *texture_cache
-                        .entry(part.texture_name.clone())
+                        .entry(animated_texture_name.to_string())
                         .or_insert_with(|| renderer.upload_sprite(frame));
                     let composed_flip_x = object_flip_x ^ part.flip_x;
                     let composed_flip_y = object_flip_y ^ part.flip_y;

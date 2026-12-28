@@ -66,3 +66,5 @@ The renderer can produce recognizable static object compositions for local compa
 - Rotate/scale trigger center orbiting is now represented in object positions; lock-object-rotation suppresses only visual spin, matching reconstructed semantics.
 
 - Object sprites now use trimmed atlas frame dimensions and cocos-style signed trim offsets, including offset sign inversion under flips. This corrects composite decoration placement without yet implementing full child hierarchies or generated glow assets.
+
+- Static object frame animations are now selected from `animations.json` using simulation time, including looping and non-looping clamp behavior; synchronized child/detail animation composition remains incomplete.
