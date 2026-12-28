@@ -31,12 +31,13 @@ Partially implemented and oracle-probed:
 - Yellow, pink, gravity, green, black and red jump orb impulses, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
 - Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
+- Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity and subsequent floor landing.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.
 
 Not implemented:
 
-- Complete collision resolution: slopes, platforms, ice, moving objects and all special hitboxes.
+- Complete collision resolution: rotated/ceiling slopes, slope jumping and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes.
 - Teleport and toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases.
 - General object collision for non-cube modes.
 - Dual mode.
@@ -62,6 +63,7 @@ Not implemented:
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
 | Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
 | Airborne spider orb | Oracle trace `spider_orb_airborne.json` | medium-high | matches within 1e-6 for cube-jump/spider-portal airborne-to-ceiling isolated probe |
+| Unrotated descending floor slope | Oracle trace `cube_slope45_downhill.json`, after repairing missing `atanf`/`atan2` imports in the local translated executable harness | medium-high | matches x/y/vy/ground state within 1e-5 for all 160 no-input probe ticks; rotated, ceiling, jumping and non-cube variants remain unimplemented |
 
 
 
@@ -89,7 +91,7 @@ Comparison output must identify:
 
 ## Current discrepancies
 
-Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), one standard rectangular spike death probe, two circular saw death probes, isolated normal-gravity spider pad/orb teleport probes, and normal-size empty-level free/held movement for wave, ship, UFO, ball, robot, spider, and swing-copter, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
+Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), one standard rectangular spike death probe, two circular saw death probes, one unrotated descending-slope no-input traversal probe, isolated normal-gravity spider pad/orb teleport probes, and normal-size empty-level free/held movement for wave, ship, UFO, ball, robot, spider, and swing-copter, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
 
 ## Numerical policy
 

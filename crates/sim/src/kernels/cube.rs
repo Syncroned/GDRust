@@ -1,6 +1,6 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
 use crate::world::{
-    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, boxes_overlap,
+    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
     player_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
@@ -20,6 +20,7 @@ pub struct CubeKernel {
     pub ground_y: f64,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
+    pub slopes: CollisionList<SlopeObject>,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
     pad_latches: Vec<bool>,
@@ -27,6 +28,8 @@ pub struct CubeKernel {
     pad_boost_velocity: f64,
     previous_jump_held: bool,
     ring_input_consumed: bool,
+    on_slope: bool,
+    last_slope_target: f64,
 }
 
 impl Default for CubeKernel {
@@ -48,6 +51,7 @@ impl CubeKernel {
             ground_y: 105.0,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
+            slopes: CollisionList::default(),
             pads: Vec::new(),
             rings: Vec::new(),
             pad_latches: Vec::new(),
@@ -55,6 +59,8 @@ impl CubeKernel {
             pad_boost_velocity: 0.0,
             previous_jump_held: false,
             ring_input_consumed: false,
+            on_slope: false,
+            last_slope_target: 0.0,
         }
     }
 
@@ -151,6 +157,56 @@ impl CubeKernel {
         }
     }
 
+    fn collide_slopes(&mut self, state: &mut PlayerState) {
+        if state.dead || state.upside_down || self.slopes.is_empty() {
+            self.on_slope = false;
+            return;
+        }
+        let was_on_slope = self.on_slope;
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        let radius = 15.0 * state.scale;
+        let mut contacted = false;
+        for slope in self.slopes.overlapping(outer) {
+            if !boxes_overlap(slope.bounds, outer) {
+                continue;
+            }
+            let ratio = ((slope.bounds.top - slope.bounds.bottom)
+                / (slope.bounds.right - slope.bounds.left)) as f32;
+            let slope_angle = ratio.atan();
+            if was_on_slope && state.x > slope.bounds.right + radius * f64::from(slope_angle.cos())
+            {
+                state.velocity_y = -self.speed_units_per_second / 60.0 * f64::from(ratio);
+                state.on_ground = false;
+                continue;
+            }
+            let surface = slope.surface_y(state.x);
+            let radius_on_slope = radius as f32 / slope_angle.cos();
+            let mut target = surface as f32 + radius_on_slope;
+            target = target.min(slope.bounds.top as f32 + radius as f32);
+            target = target.max(slope.bounds.bottom as f32);
+            let target = f64::from(target);
+            let stationary_target =
+                was_on_slope && (target - self.last_slope_target).abs() < 0.000_001;
+            let can_snap = if was_on_slope {
+                !stationary_target && !(state.velocity_y > 0.0 && target < state.y)
+            } else {
+                state.y < target
+            };
+            if can_snap {
+                state.y = target;
+                state.velocity_y = 0.0;
+                state.on_ground = true;
+                contacted = true;
+                self.last_slope_target = target;
+            } else if stationary_target {
+                let slope_fall_velocity = self.speed_units_per_second / 60.0 * f64::from(ratio);
+                state.velocity_y = -slope_fall_velocity;
+                state.on_ground = false;
+            }
+        }
+        self.on_slope = contacted;
+    }
+
     fn collide_static_solids(&mut self, state: &mut PlayerState) {
         collide_rectangular_objects(state, &self.solids, &self.hazards);
     }
@@ -190,7 +246,7 @@ impl PhysicsKernel for CubeKernel {
                     -self.gravity_per_frame * dt_frames
                 };
             }
-        } else if !state.on_ground && !state.dashing {
+        } else if (!state.on_ground || self.on_slope) && !state.dashing {
             state.velocity_y += if state.upside_down {
                 self.gravity_per_frame * dt_frames
             } else {
@@ -214,16 +270,9 @@ impl PhysicsKernel for CubeKernel {
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
 
-        if !state.on_ground && !state.dashing {
+        if (!state.on_ground || self.on_slope) && !state.dashing {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
-        }
-
-        self.collide_rings(state, input, fresh_press);
-        self.collide_pads(state);
-        self.collide_static_solids(state);
-        if reset_pad_velocity {
-            state.velocity_y = self.pad_boost_velocity;
         }
 
         let ground_center_y = if state.mini {
@@ -235,6 +284,14 @@ impl PhysicsKernel for CubeKernel {
             state.y = ground_center_y;
             state.velocity_y = 0.0;
             state.on_ground = !state.upside_down;
+        }
+
+        self.collide_rings(state, input, fresh_press);
+        self.collide_pads(state);
+        self.collide_slopes(state);
+        self.collide_static_solids(state);
+        if reset_pad_velocity {
+            state.velocity_y = self.pad_boost_velocity;
         }
 
         self.previous_jump_held = input.jump_held;
@@ -263,6 +320,51 @@ mod tests {
         dead: bool,
         #[serde(rename = "upsideDown")]
         upside_down: bool,
+    }
+
+    #[test]
+    fn matches_slope45_downhill_core_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_slope45_downhill.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+        });
+        let mut state = PlayerState::default();
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: false,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_001,
+                "tick {} x expected {} got {}",
+                sample.tick,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                sample.tick,
+                sample.y,
+                state.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_01,
+                "tick {} vy expected {} got {}",
+                sample.tick,
+                sample.vy,
+                state.velocity_y
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
     }
 
     fn assert_matches_oracle(

@@ -215,6 +215,7 @@ fn main() -> Result<()> {
             kernel.set_speed(start_speed(&package));
             kernel.cube.solids = collision.solids.clone();
             kernel.cube.hazards = collision.hazards.clone();
+            kernel.cube.slopes = collision.slopes.clone();
             kernel.mode_portals = collision.mode_portals;
             kernel.speed_portals = collision.speed_portals;
             kernel.cube.pads = collision.pads;
@@ -299,6 +300,7 @@ fn main() -> Result<()> {
             kernel.set_speed(start_speed(&package));
             kernel.cube.solids = collision.solids.clone();
             kernel.cube.hazards = collision.hazards.clone();
+            kernel.cube.slopes = collision.slopes.clone();
             kernel.mode_portals = collision.mode_portals;
             kernel.speed_portals = collision.speed_portals;
             kernel.cube.pads = collision.pads;

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::objectdb::object_hitbox;
 use crate::world::{
     CircularHazard, CollisionList, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
-    RingKind, SizePortal, SolidBox,
+    RingKind, SizePortal, SlopeObject, SolidBox,
 };
 use crate::{GameMode, PlayerSpeed};
 
@@ -23,6 +23,7 @@ pub struct StaticLevelCollision {
     pub rings: Vec<JumpRing>,
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
+    pub slopes: CollisionList<SlopeObject>,
     pub spider_pads: CollisionList,
     pub spider_orbs: CollisionList,
     pub dash_stops: CollisionList,
@@ -52,6 +53,7 @@ pub struct StaticCollisionStats {
     pub imported_rings: usize,
     pub imported_gravity_portals: usize,
     pub imported_size_portals: usize,
+    pub imported_slopes: usize,
     pub imported_spider_pads: usize,
     pub imported_spider_orbs: usize,
     pub imported_dash_stops: usize,
@@ -138,6 +140,7 @@ impl StaticLevelCollision {
                 || gravity_inverse.is_some()
                 || hitbox.object_type == 42
                 || size_mini.is_some()
+                || hitbox.object_type == 25
                 || hitbox.object_type == 43
                 || hitbox.object_type == 44
                 || id == 1829;
@@ -177,6 +180,15 @@ impl StaticLevelCollision {
             if hitbox.object_type == 0 {
                 out.solids.push(collision_box);
                 out.stats.imported_solids += 1;
+            } else if hitbox.object_type == 25 {
+                if quarter_rotation && quarter_turns.rem_euclid(4) == 0 {
+                    out.slopes.push(SlopeObject {
+                        bounds: collision_box,
+                    });
+                    out.stats.imported_slopes += 1;
+                } else {
+                    out.stats.unsupported_objects += 1;
+                }
             } else if hitbox.object_type == 2 {
                 let maximum_scale = scale_x.abs().max(scale_y.abs());
                 let radius = if hitbox.radius != 0.0 {
@@ -307,6 +319,15 @@ mod tests {
             collision.spider_pads[0].right - collision.spider_pads[0].left,
             30.0
         );
+    }
+
+    #[test]
+    fn imports_unrotated_slopes_only() {
+        let level = parse_level_data("kS38,1;1,289,2,100,3,15;1,289,2,200,3,15,6,90;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_slopes, 1);
+        assert_eq!(collision.slopes[0].bounds.left, 85.0);
+        assert_eq!(collision.slopes[0].bounds.right, 115.0);
     }
 
     #[test]

@@ -38,7 +38,7 @@ Geometry Dash 2.2 is canonical. Older versions are secondary compatibility targe
 
 ## Objects and triggers
 
-No gameplay objects or triggers are functionally implemented yet. The inspection CLI can inventory object IDs and common trigger IDs in parsed level data, but inventory is not runtime compatibility.
+Partial gameplay-object support exists for solid rectangles, rectangular/circular hazards, mode/speed/gravity/size portals, classic and extended jump pads/orbs, dash-stop modifiers, spider interaction objects and one oracle-validated unrotated descending floor-slope case. Triggers, rotated/ceiling slopes, teleport/toggle orbs and most advanced 2.2 objects remain unsupported. The inspection CLI can inventory object IDs and common trigger IDs in parsed level data, but inventory is not runtime compatibility.
 
 ## Required regression fixtures
 

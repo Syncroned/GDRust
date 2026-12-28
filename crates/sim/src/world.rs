@@ -59,6 +59,33 @@ impl CollisionBounds for SolidBox {
     }
 }
 
+/// A static floor slope in internal engine coordinates.
+///
+/// This first implementation models Geometry Dash's default descending slope footprint
+/// (high at the left edge, low at the right edge). Rotated and ceiling slope orientations
+/// require additional oracle evidence before they are imported as active collision.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SlopeObject {
+    pub bounds: SolidBox,
+}
+
+impl SlopeObject {
+    pub fn surface_y(&self, x: f64) -> f64 {
+        let ratio = (self.bounds.top - self.bounds.bottom) / (self.bounds.right - self.bounds.left);
+        self.bounds.bottom + (self.bounds.right - x) * ratio
+    }
+
+    pub fn angle(&self) -> f64 {
+        ((self.bounds.top - self.bounds.bottom) / (self.bounds.right - self.bounds.left)).atan()
+    }
+}
+
+impl CollisionBounds for SlopeObject {
+    fn bounds(&self) -> SolidBox {
+        self.bounds
+    }
+}
+
 /// A circular hazard in internal engine coordinates.
 ///
 /// Geometry Dash's normal object-circle test is intentionally imperfect: it accepts containment of

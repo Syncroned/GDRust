@@ -33,10 +33,11 @@ Implemented and test-covered:
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
 - Oracle-probed green gravity modulator behavior, including per-tick gravity toggling and velocity halving.
 - Oracle-validated normal-gravity spider pad auto-teleport and airborne spider-orb input teleport, including the spider-specific 27x27 outer interaction rectangle.
+- Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation and endpoint exit behavior.
 
 Not implemented / not canonical yet:
 
-- Collision remains a first-pass oracle model; rectangular objects and circular hazards are covered, but slopes, platforms, ice, moving objects and much richer original collision semantics are missing.
+- Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, slope jumping, non-cube slope interaction, platforms, ice, moving objects and much richer original collision semantics are missing.
 - Teleport/toggle orbs, reverse-gravity spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing.
 - No trigger execution.
 - Camera behavior is only a first horizontal follow approximation.
