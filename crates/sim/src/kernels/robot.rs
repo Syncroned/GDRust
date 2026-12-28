@@ -6,6 +6,8 @@ use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 #[derive(Debug, Clone, PartialEq)]
 pub struct RobotKernel {
     pub speed_units_per_second: f64,
+    pub jump_velocity: f64,
+    pub gravity_per_frame: f64,
     pub floor_center_y: f64,
     press_consumed: bool,
     pub solids: CollisionList,
@@ -24,6 +26,8 @@ impl RobotKernel {
     pub fn normal_speed() -> Self {
         Self {
             speed_units_per_second: 311.5801048278809,
+            jump_velocity: 5.59,
+            gravity_per_frame: 0.776,
             floor_center_y: 105.0,
             press_consumed: false,
             solids: CollisionList::default(),
@@ -42,17 +46,17 @@ impl PhysicsKernel for RobotKernel {
         state.velocity_x = self.speed_units_per_second;
 
         if input.jump_held && !self.press_consumed && state.on_ground {
-            state.velocity_y = 5.59;
+            state.velocity_y = self.jump_velocity;
             state.on_ground = false;
             self.press_consumed = true;
             self.boost_ticks = 0;
             self.jump_active = true;
         } else if !state.on_ground && self.jump_active {
             if input.jump_held && self.boost_ticks < 67 {
-                state.velocity_y = 5.59;
+                state.velocity_y = self.jump_velocity;
                 self.boost_ticks += 1;
             } else {
-                state.velocity_y -= 0.194;
+                state.velocity_y -= self.gravity_per_frame * dt_frames;
             }
         }
         if !input.jump_held {
@@ -86,6 +90,17 @@ mod tests {
 
     #[derive(Deserialize)]
     struct OracleTrace {
+        samples: Vec<OracleSample>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleSweep {
+        cases: Vec<OracleCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleCase {
+        name: String,
         samples: Vec<OracleSample>,
     }
 
@@ -148,4 +163,55 @@ mod tests {
             true,
         );
     }
+    #[test]
+    fn matches_speed_sweep_oracle() {
+        let oracle: OracleSweep = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/robot_speed_sweep.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let speed = match case.name.as_str() {
+                "slow" => crate::PlayerSpeed::Slow,
+                "normal" => crate::PlayerSpeed::Normal,
+                "fast" => crate::PlayerSpeed::Fast,
+                "faster" => crate::PlayerSpeed::Faster,
+                "fastest" => crate::PlayerSpeed::Fastest,
+                other => panic!("unknown oracle speed {other}"),
+            };
+            let mut kernel = RobotKernel::normal_speed();
+            kernel.speed_units_per_second = speed.units_per_second();
+            kernel.jump_velocity = speed.robot_jump_velocity();
+            kernel.gravity_per_frame = speed.robot_gravity();
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: sample.tick < 10 || sample.tick >= 70,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_02),
+                    ("vy", state.velocity_y, sample.vy, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+            }
+        }
+    }
+
 }

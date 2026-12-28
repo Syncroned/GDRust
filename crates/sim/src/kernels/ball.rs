@@ -6,6 +6,7 @@ use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 #[derive(Debug, Clone, PartialEq)]
 pub struct BallKernel {
     pub speed_units_per_second: f64,
+    pub flip_velocity: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     press_consumed: bool,
@@ -23,6 +24,7 @@ impl BallKernel {
     pub fn normal_speed() -> Self {
         Self {
             speed_units_per_second: 311.5801048278809,
+            flip_velocity: 3.3540001332759855,
             floor_center_y: 105.0,
             ceiling_center_y: 315.0,
             press_consumed: false,
@@ -43,9 +45,9 @@ impl PhysicsKernel for BallKernel {
         if buffered_press && state.on_ground {
             state.upside_down = !state.upside_down;
             state.velocity_y = if state.upside_down {
-                3.3540001332759855
+                self.flip_velocity
             } else {
-                -3.3540001332759855
+                -self.flip_velocity
             };
             state.on_ground = false;
             self.press_consumed = true;
@@ -82,6 +84,17 @@ mod tests {
 
     #[derive(Deserialize)]
     struct OracleTrace {
+        samples: Vec<OracleSample>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleSweep {
+        cases: Vec<OracleCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleCase {
+        name: String,
         samples: Vec<OracleSample>,
     }
 
@@ -151,4 +164,54 @@ mod tests {
             true,
         );
     }
+    #[test]
+    fn matches_speed_sweep_oracle() {
+        let oracle: OracleSweep = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/ball_speed_sweep.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let speed = match case.name.as_str() {
+                "slow" => crate::PlayerSpeed::Slow,
+                "normal" => crate::PlayerSpeed::Normal,
+                "fast" => crate::PlayerSpeed::Fast,
+                "faster" => crate::PlayerSpeed::Faster,
+                "fastest" => crate::PlayerSpeed::Fastest,
+                other => panic!("unknown oracle speed {other}"),
+            };
+            let mut kernel = BallKernel::normal_speed();
+            kernel.speed_units_per_second = speed.units_per_second();
+            kernel.flip_velocity = speed.ball_flip_velocity();
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: sample.tick < 10 || sample.tick >= 70,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_05),
+                    ("vy", state.velocity_y, sample.vy, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+            }
+        }
+    }
+
 }

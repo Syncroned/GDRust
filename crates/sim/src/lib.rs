@@ -59,6 +59,33 @@ impl PlayerSpeed {
         }
     }
 
+    pub fn ball_flip_velocity(self) -> f64 {
+        match self {
+            Self::Slow => 3.1860001266002653,
+            Self::Normal => 3.3540001332759855,
+            Self::Fast => 3.4260001361370085,
+            Self::Faster | Self::Fastest => 3.3690001338720323,
+        }
+    }
+
+    pub fn robot_jump_velocity(self) -> f64 {
+        match self {
+            Self::Slow => 5.31,
+            Self::Normal => 5.59,
+            Self::Fast => 5.71,
+            Self::Faster | Self::Fastest => 5.615,
+        }
+    }
+
+    /// Robot gravity in units per 60 Hz frame; integration at 240 Hz applies one quarter.
+    pub fn robot_gravity(self) -> f64 {
+        match self {
+            Self::Slow => 0.76,
+            Self::Normal | Self::Fast => 0.776,
+            Self::Faster | Self::Fastest => 0.78,
+        }
+    }
+
     /// Nominal wave vertical velocity in units per 60 Hz frame.
     ///
     /// Unlike the minute floating-point horizontal calibration error, the executable stores

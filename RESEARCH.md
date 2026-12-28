@@ -84,6 +84,7 @@ Confidence: medium-high for the oracle's behavior; direct 2.2 binary verificatio
 
 - Speed coefficients 0.7, 0.9, 1.1, 1.3 and 1.6 produce effective horizontal speeds of approximately 251.160078, 311.580105, 387.420130, 468.000126 and 576.000195 units/s in the translated executable. The minute excess over nominal values is floating-point calibration and is preserved for horizontal motion.
 - Wave vertical velocity instead uses exact nominal table values 4.186, 5.193, 6.457, 7.8 and 9.6 units per 60 Hz frame. Actual wave positional displacement is diagonal with horizontal motion, so GDRust separates the reported vertical velocity table value from the position-integration magnitude.
+- Ball flip impulse scales by speed table as 3.1860001266, 3.3540001333, 3.4260001361, 3.3690001339 and 3.3690001339 units/frame. Robot sustained jump impulse is exactly half the cube jump table (5.31, 5.59, 5.71, 5.615, 5.615), while its fall gravity table is 0.76, 0.776, 0.776, 0.78 and 0.78 units/frame. Ship, UFO, spider and swing vertical movement showed no speed-table dependence in initial input probes.
 
 ### Green gravity modulator
 

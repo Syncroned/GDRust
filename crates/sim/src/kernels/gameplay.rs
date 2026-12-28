@@ -66,10 +66,13 @@ impl GameplayKernel {
         let units = speed.units_per_second();
         self.ship.speed_units_per_second = units;
         self.ball.speed_units_per_second = units;
+        self.ball.flip_velocity = speed.ball_flip_velocity();
         self.ufo.speed_units_per_second = units;
         self.wave.speed_units_per_second = units;
         self.wave.wave_frame_velocity = speed.wave_velocity();
         self.robot.speed_units_per_second = units;
+        self.robot.jump_velocity = speed.robot_jump_velocity();
+        self.robot.gravity_per_frame = speed.robot_gravity();
         self.spider.speed_units_per_second = units;
         self.swing.speed_units_per_second = units;
     }
