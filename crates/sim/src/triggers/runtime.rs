@@ -699,6 +699,40 @@ impl TriggerRuntime {
         let trigger = self.scene.triggers[trigger_index].clone();
         match trigger.kind {
             TriggerKind::Move => {
+                let mut trigger = trigger.clone();
+                if trigger.move_target_mode || trigger.move_direction_mode {
+                    trigger.lock_mask = 0;
+                    let target = if trigger.move_target_player {
+                        Some([self.player_x, self.player_y])
+                    } else {
+                        self.center_of(trigger.move_target_group)
+                    };
+                    let center_group = if trigger.move_center_group != 0 {
+                        trigger.move_center_group
+                    } else {
+                        trigger.target_group
+                    };
+                    if let (Some(target), Some(center)) = (target, self.center_of(center_group)) {
+                        let mut delta = [target[0] - center[0], target[1] - center[1]];
+                        if trigger.move_direction_mode {
+                            let length = (delta[0] * delta[0] + delta[1] * delta[1]).sqrt();
+                            if length <= 0.0 {
+                                return;
+                            }
+                            delta[0] *= trigger.move_target_distance / length;
+                            delta[1] *= trigger.move_target_distance / length;
+                        } else {
+                            match trigger.move_target_axis {
+                                1 => delta[1] = 0.0,
+                                2 => delta[0] = 0.0,
+                                _ => {}
+                            }
+                        }
+                        trigger.move_delta = delta;
+                    } else {
+                        return;
+                    }
+                }
                 if trigger.lock_mask != 0 && trigger.duration > 0.0 {
                     let targets = self
                         .target_indices(trigger.target_group)
@@ -1192,6 +1226,42 @@ mod tests {
         assert_eq!(runtime.camera_transform.zoom, 2.0);
         assert_eq!(runtime.camera_transform.offset, [100.0, 50.0]);
         assert_eq!(runtime.camera_transform.rotation_degrees, 90.0);
+    }
+
+    #[test]
+    fn target_move_uses_dynamic_target_and_center_group_positions() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,20,3,0,57,7;1,1,2,5,3,0,57,8;1,1,2,0,3,0,57,9;1,901,2,-10,3,0,51,9,100,1,71,7,395,8;",
+        );
+        runtime.advance(0.0, 0.0);
+        assert_eq!(runtime.scene.objects[2].move_offset, [15.0, 0.0]);
+    }
+
+    #[test]
+    fn direction_move_scales_center_to_target_vector_to_requested_distance() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,20,3,0,57,7;1,1,2,5,3,0,57,8;1,1,2,0,3,0,57,9;1,901,2,-10,3,0,51,9,394,1,71,7,395,8,396,10;",
+        );
+        runtime.advance(0.0, 0.0);
+        assert_eq!(runtime.scene.objects[2].move_offset, [10.0, 0.0]);
+    }
+
+    #[test]
+    fn target_move_axis_filter_zeroes_unselected_component() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,20,3,30,57,7;1,1,2,5,3,10,57,8;1,1,2,0,3,0,57,9;1,901,2,-10,3,0,51,9,100,1,71,7,395,8,101,1;",
+        );
+        runtime.advance(0.0, 0.0);
+        assert_eq!(runtime.scene.objects[2].move_offset, [15.0, 0.0]);
+    }
+
+    #[test]
+    fn scale_divide_axes_reciprocal() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,2067,2,-10,3,0,51,7,150,2,151,4,153,1;",
+        );
+        runtime.advance(0.0, 0.0);
+        assert_eq!(runtime.scene.objects[0].scale_multiplier, [0.5, 4.0]);
     }
 
     #[test]

@@ -323,3 +323,8 @@ Viewer reconstruction defines text object914: key31 is base64url UTF-8, the leve
 ## Rotate and scale trigger transforms
 
 Viewer reconstruction combines group move offsets first, scales object centers about the configured center object, then rotates them clockwise about the center. Lock object rotation suppresses the object visual spin but not the orbital position movement. Area rotations use the same visual rotation accumulator; exact independent area-center orbiting remains incomplete.
+
+
+## Target and direction moves
+
+Move trigger key100 targets the position of group71 relative to center group395 (or the target group itself when no center is provided); key101 filters the resulting axes. Key394 instead normalizes that vector to the distance in key396. Target-player flags138/200 aim at the player. Either mode disables ordinary player/camera locking. Scale keys153/154 invert the corresponding axis scale factors. GDRust currently resolves target positions once at activation, while viewer metadata indicates live target/center tracking during a timed tween remains to be modeled.

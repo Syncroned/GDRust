@@ -116,6 +116,13 @@ pub struct TriggerObject {
     pub move_delta: [f64; 2],
     pub lock_mask: u8,
     pub lock_mods: [f64; 2],
+    pub move_target_mode: bool,
+    pub move_direction_mode: bool,
+    pub move_target_group: i32,
+    pub move_center_group: i32,
+    pub move_target_axis: i32,
+    pub move_target_distance: f64,
+    pub move_target_player: bool,
     pub rotate_degrees: f64,
     pub rotate_center_group: i32,
     pub rotate_lock: bool,
@@ -447,13 +454,36 @@ impl TriggerScene {
                             value => value,
                         },
                     ],
+                    move_target_mode: bool_property(object, "100"),
+                    move_direction_mode: bool_property(object, "394"),
+                    move_target_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
+                    move_center_group: numeric_property(object, "395").unwrap_or(0.0) as i32,
+                    move_target_axis: numeric_property(object, "101").unwrap_or(0.0) as i32,
+                    move_target_distance: numeric_property(object, "396").unwrap_or(0.0),
+                    move_target_player: bool_property(object, "138") || bool_property(object, "200"),
                     rotate_degrees: numeric_property(object, "68").unwrap_or(0.0)
                         + numeric_property(object, "69").unwrap_or(0.0) * 360.0,
                     rotate_center_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
                     rotate_lock: bool_property(object, "70"),
                     scale: [
-                        numeric_property(object, "150").unwrap_or(1.0),
-                        numeric_property(object, "151").unwrap_or(1.0),
+                        numeric_property(object, "150")
+                            .map(|value| {
+                                if bool_property(object, "153") && value != 0.0 {
+                                    1.0 / value
+                                } else {
+                                    value
+                                }
+                            })
+                            .unwrap_or(1.0),
+                        numeric_property(object, "151")
+                            .map(|value| {
+                                if bool_property(object, "154") && value != 0.0 {
+                                    1.0 / value
+                                } else {
+                                    value
+                                }
+                            })
+                            .unwrap_or(1.0),
                     ],
                     scale_center_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
                     opacity: numeric_property(object, "35").unwrap_or(1.0),
