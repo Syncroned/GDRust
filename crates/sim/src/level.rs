@@ -121,6 +121,7 @@ pub struct TeleportPortal {
 pub struct StaticCollisionStats {
     pub object_count: usize,
     pub imported_solids: usize,
+    pub imported_collision_blocks: usize,
     pub imported_hazards: usize,
     pub imported_mode_portals: usize,
     pub imported_speed_portals: usize,
@@ -294,7 +295,6 @@ impl StaticLevelCollision {
                     .with_breakable(hitbox.object_type == 21);
             let dynamic_collision_shape = if hitbox.object_type == 0
                 || hitbox.object_type == 21
-                || hitbox.object_type == 39
             {
                 Some(DynamicCollisionShape::Solid {
                     breakable: hitbox.object_type == 21,
@@ -369,7 +369,9 @@ impl StaticLevelCollision {
                     height,
                 });
             }
-            if hitbox.object_type == 0 || hitbox.object_type == 21 || hitbox.object_type == 39 {
+            if hitbox.object_type == 39 {
+                out.stats.imported_collision_blocks += 1;
+            } else if hitbox.object_type == 0 || hitbox.object_type == 21 {
                 if !dynamic_collision {
                     out.solids.push(collision_box);
                 }
@@ -674,10 +676,11 @@ mod tests {
 
 
     #[test]
-    fn imports_collision_blocks_as_solids() {
+    fn collision_blocks_are_not_physical_solids() {
         let level = parse_level_data("kS38,1;1,1816,2,178,3,30;");
         let collision = StaticLevelCollision::from_level(&level);
-        assert_eq!(collision.solids.len(), 1);
+        assert!(collision.solids.is_empty());
+        assert_eq!(collision.stats.imported_collision_blocks, 1);
         assert_eq!(collision.stats.unsupported_objects, 0);
     }
 

@@ -132,3 +132,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Oracle-validated breakable-brick side/underside traversal: object143 does not kill the cube on non-support contact, while ordinary solid support behavior is preserved. Physical brick removal persists within each static mode-kernel collision world; visual destruction effects, dual-kernel propagation and persistent removal of dynamically regrouped bricks remain incomplete.
 
 - Toggle Orb object1594 collision import and runtime group activation are implemented from reconstruction: overlapping with consumed jump input applies key51/key56 group state through the trigger runtime. Exact activation timing remains oracle-unvalidated.
+
+- Oracle-corrected Collision Block object1816: type39 collision blocks are nonphysical trigger-reference geometry, not solids; the cube passes through the oracle probe without death. They remain available to collision-trigger rectangle logic.

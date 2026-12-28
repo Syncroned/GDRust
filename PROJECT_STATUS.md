@@ -16,7 +16,7 @@ Implemented and test-covered:
 - Level object-string parsing that preserves object order, property order, unknown properties and numeric lexical text, with compact inline strings and pre-sized vectors for faster large-level startup.
 - Initial level inspection CLI: object counts, IDs, trigger count, metadata/header keys and coordinate bounds.
 - Deterministic fixed-step simulation scheduling independent of render frame rate.
-- First oracle-validated cube kernel for flat ground, unrotated rectangular solids and breakable-brick static contact (including permissive block edges, inverted underside landing and orientation-specific edge input timing) and rectangular spike hazards. Collision Block type39 is additionally imported as solid geometry from GDPlayer reconstruction, but remains oracle-unvalidated.
+- First oracle-validated cube kernel for flat ground, unrotated rectangular solids and breakable-brick static contact (including permissive block edges, inverted underside landing and orientation-specific edge input timing) and rectangular spike hazards. Collision Block type39 is oracle-validated as nonphysical trigger-reference geometry rather than solid collision.
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
 - Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior.
@@ -43,7 +43,7 @@ Implemented and test-covered:
 
 Not implemented / not canonical yet:
 
-- Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects, brick-destruction effects and much richer original collision semantics are missing.
+- Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects, brick-destruction visual effects and much richer original collision semantics are missing.
 - Toggle orbs, rotated spider interaction variants, platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport behavior exists but lacks oracle validation.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/area/toggle/spawn behavior exists, but pulse application/filtering, tint application, gameplay-coupled triggers, application of pulse/color state to rendered objects and oracle validation are missing.
 - Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces plus decompilation-backed camera zoom/offset/rotation trigger tweens, but static/edge/mode/free-camera behavior and render integration are missing.

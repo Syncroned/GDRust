@@ -1042,6 +1042,28 @@ mod tests {
     }
 
     #[test]
+    fn collision_block_is_nonphysical_in_oracle_trace() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/collision_block_nonphysical.json"
+        ))
+        .unwrap();
+        let level = gd_level::parse_level_data("kA6,0;1,1816,2,60,3,15;");
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert!(collision.solids.is_empty());
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.solids = collision.solids;
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in &oracle.samples {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            assert!((state.x - sample.x).abs() < 0.000001);
+            assert_eq!(state.dead, sample.dead, "tick {} death", sample.tick);
+        }
+    }
+
+    #[test]
     fn matches_breakable_brick_side_pass_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/cube_breakable_brick_side_pass.json"
