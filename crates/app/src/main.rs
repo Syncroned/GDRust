@@ -670,7 +670,8 @@ fn main() -> Result<()> {
             );
             if let Some(player_frame) = library.frame("player_01_001.png") {
                 let player_texture = renderer.upload_sprite(player_frame);
-                instances.insert((player_insertion + 1).min(instances.len()), SpriteInstance {
+                let player_layer = (player_insertion + 1).min(instances.len());
+                instances.insert(player_layer, SpriteInstance {
                     texture: player_texture,
                     center_x: 0.0,
                     center_y: 105.0,
@@ -679,9 +680,25 @@ fn main() -> Result<()> {
                     rotation_degrees: 0.0,
                     flip_x: false,
                     flip_y: false,
-                    tint: [1.0, 1.0, 1.0, 1.0],
+                    // Reconstructed profile colours used by the reference viewer (game colours 13/24).
+                    tint: [185.0 / 255.0, 0.0, 1.0, 1.0],
                     additive: false,
                 });
+                if let Some(detail_frame) = library.frame("player_01_2_001.png") {
+                    let detail_texture = renderer.upload_sprite(detail_frame);
+                    instances.insert((player_layer + 1).min(instances.len()), SpriteInstance {
+                        texture: detail_texture,
+                        center_x: 0.0,
+                        center_y: 105.0,
+                        width: 6.5,
+                        height: 6.5,
+                        rotation_degrees: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        tint: [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],
+                        additive: false,
+                    });
+                }
             }
             renderer.draw_sprites(
                 &instances,
