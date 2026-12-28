@@ -10,6 +10,14 @@ use super::scene::{
 #[derive(Debug, Clone, PartialEq)]
 enum TweenKind {
     Move { delta: [f64; 2] },
+    TargetMove {
+        target_group: i32,
+        center_group: i32,
+        target_player: bool,
+        direction: bool,
+        distance: f64,
+        axis: i32,
+    },
     Rotate { degrees: f64 },
     Scale { scale: [f64; 2] },
     Alpha { group: i32, from: f64, to: f64 },
@@ -19,6 +27,7 @@ enum TweenKind {
         to: [f64; 4],
     },
     Lock { mask: u8, mods: [f64; 2] },
+    Follow { target_group: i32, mods: [f64; 2] },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +39,7 @@ struct TweenTarget {
 #[derive(Debug, Clone, PartialEq)]
 struct Tween {
     elapsed: f64,
+    auxiliary: [f64; 2],
     duration: f64,
     easing: i32,
     easing_rate: f64,
@@ -699,40 +709,6 @@ impl TriggerRuntime {
         let trigger = self.scene.triggers[trigger_index].clone();
         match trigger.kind {
             TriggerKind::Move => {
-                let mut trigger = trigger.clone();
-                if trigger.move_target_mode || trigger.move_direction_mode {
-                    trigger.lock_mask = 0;
-                    let target = if trigger.move_target_player {
-                        Some([self.player_x, self.player_y])
-                    } else {
-                        self.center_of(trigger.move_target_group)
-                    };
-                    let center_group = if trigger.move_center_group != 0 {
-                        trigger.move_center_group
-                    } else {
-                        trigger.target_group
-                    };
-                    if let (Some(target), Some(center)) = (target, self.center_of(center_group)) {
-                        let mut delta = [target[0] - center[0], target[1] - center[1]];
-                        if trigger.move_direction_mode {
-                            let length = (delta[0] * delta[0] + delta[1] * delta[1]).sqrt();
-                            if length <= 0.0 {
-                                return;
-                            }
-                            delta[0] *= trigger.move_target_distance / length;
-                            delta[1] *= trigger.move_target_distance / length;
-                        } else {
-                            match trigger.move_target_axis {
-                                1 => delta[1] = 0.0,
-                                2 => delta[0] = 0.0,
-                                _ => {}
-                            }
-                        }
-                        trigger.move_delta = delta;
-                    } else {
-                        return;
-                    }
-                }
                 if trigger.lock_mask != 0 && trigger.duration > 0.0 {
                     let targets = self
                         .target_indices(trigger.target_group)
@@ -744,6 +720,7 @@ impl TriggerRuntime {
                         .collect();
                     self.tweens.push(Tween {
                         elapsed: 0.0,
+                        auxiliary: [0.0, 0.0],
                         duration: trigger.duration,
                         easing: trigger.easing,
                         easing_rate: trigger.easing_rate,
@@ -754,13 +731,26 @@ impl TriggerRuntime {
                         },
                     });
                 }
-                if trigger.lock_mask == 0 || trigger.move_delta != [0.0, 0.0] {
-                    self.start_object_tween(
-                        &trigger,
-                        TweenKind::Move {
-                            delta: trigger.move_delta,
+                let move_kind = if trigger.move_target_mode || trigger.move_direction_mode {
+                    TweenKind::TargetMove {
+                        target_group: trigger.move_target_group,
+                        center_group: if trigger.move_center_group != 0 {
+                            trigger.move_center_group
+                        } else {
+                            trigger.target_group
                         },
-                    );
+                        target_player: trigger.move_target_player,
+                        direction: trigger.move_direction_mode,
+                        distance: trigger.move_target_distance,
+                        axis: trigger.move_target_axis,
+                    }
+                } else {
+                    TweenKind::Move {
+                        delta: trigger.move_delta,
+                    }
+                };
+                if trigger.lock_mask == 0 || trigger.move_delta != [0.0, 0.0] {
+                    self.start_object_tween(&trigger, move_kind);
                 }
             }
             TriggerKind::Rotate => {
@@ -812,6 +802,7 @@ impl TriggerRuntime {
                 } else {
                     self.tweens.push(Tween {
                         elapsed: 0.0,
+                        auxiliary: [0.0, 0.0],
                         duration: trigger.duration,
                         easing: trigger.easing,
                         easing_rate: trigger.easing_rate,
@@ -888,6 +879,7 @@ impl TriggerRuntime {
                     );
                     self.tweens.push(Tween {
                         elapsed: 0.0,
+                        auxiliary: [0.0, 0.0],
                         duration: trigger.duration,
                         easing: trigger.easing,
                         easing_rate: trigger.easing_rate,
@@ -974,6 +966,30 @@ impl TriggerRuntime {
             TriggerKind::Toggle => {
                 self.set_group_active(trigger.target_group, trigger.activate_group);
             }
+            TriggerKind::Follow => {
+                let targets = self
+                    .target_indices(trigger.target_group)
+                    .into_iter()
+                    .map(|index| TweenTarget {
+                        index,
+                        last_progress: 0.0,
+                    })
+                    .collect();
+                if let Some(center) = self.center_of(trigger.move_target_group) {
+                    self.tweens.push(Tween {
+                        elapsed: 0.0,
+                        auxiliary: center,
+                        duration: trigger.duration,
+                        easing: 0,
+                        easing_rate: 1.0,
+                        targets,
+                        kind: TweenKind::Follow {
+                            target_group: trigger.move_target_group,
+                            mods: trigger.follow_mods,
+                        },
+                    });
+                }
+            }
             TriggerKind::TouchToggle
             | TriggerKind::Collision
             | TriggerKind::InstantCollision
@@ -1049,6 +1065,48 @@ impl TriggerRuntime {
         if target_indices.is_empty() {
             return;
         }
+        let mut kind = kind;
+        if trigger.duration <= 0.0
+            && let TweenKind::TargetMove {
+                target_group,
+                center_group,
+                target_player,
+                direction,
+                distance,
+                axis,
+            } = &kind
+        {
+            let target_position = if *target_player {
+                Some([self.player_x, self.player_y])
+            } else {
+                self.center_of(*target_group)
+            };
+            let Some(center_position) = self.center_of(*center_group) else {
+                return;
+            };
+            let Some(target_position) = target_position else {
+                return;
+            };
+            let mut vector = [
+                target_position[0] - center_position[0],
+                target_position[1] - center_position[1],
+            ];
+            if *direction {
+                let length = (vector[0] * vector[0] + vector[1] * vector[1]).sqrt();
+                if length <= 0.0 {
+                    return;
+                }
+                vector[0] *= *distance / length;
+                vector[1] *= *distance / length;
+            } else {
+                match axis {
+                    1 => vector[1] = 0.0,
+                    2 => vector[0] = 0.0,
+                    _ => {}
+                }
+            }
+            kind = TweenKind::Move { delta: vector };
+        }
         if trigger.duration <= 0.0 {
             let mut targets: Vec<TweenTarget> = target_indices
                 .into_iter()
@@ -1062,6 +1120,7 @@ impl TriggerRuntime {
         }
         self.tweens.push(Tween {
             elapsed: 0.0,
+            auxiliary: [0.0, 0.0],
             duration: trigger.duration,
             easing: trigger.easing,
             easing_rate: trigger.easing_rate,
@@ -1141,6 +1200,92 @@ impl TriggerRuntime {
                         }
                     }
                 }
+                TweenKind::Follow { target_group, mods } => {
+                    let target_indices: Vec<usize> = self
+                        .scene
+                        .objects
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, object)| object.groups.contains(target_group))
+                        .map(|(index, _)| index)
+                        .collect();
+                    let center_index = target_indices
+                        .iter()
+                        .copied()
+                        .find(|&index| self.scene.objects[index].group_parent)
+                        .or(if target_indices.len() == 1 {
+                            target_indices.first().copied()
+                        } else {
+                            None
+                        });
+                    if let Some(center_index) = center_index {
+                        let center = self.scene.objects[center_index].transformed_position();
+                        let movement = [
+                            (center[0] - tween.auxiliary[0]) * mods[0],
+                            (center[1] - tween.auxiliary[1]) * mods[1],
+                        ];
+                        for target in &mut targets {
+                            let object = &mut self.scene.objects[target.index];
+                            object.move_offset[0] += movement[0];
+                            object.move_offset[1] += movement[1];
+                        }
+                        tween.auxiliary = center;
+                    }
+                }
+                TweenKind::TargetMove {
+                    target_group,
+                    center_group,
+                    target_player,
+                    direction,
+                    distance,
+                    axis,
+                } => {
+                    let target_position = if *target_player {
+                        Some([self.player_x, self.player_y])
+                    } else {
+                        self.center_of(*target_group)
+                    };
+                    if let (Some(target_position), Some(center_position)) =
+                        (target_position, self.center_of(*center_group))
+                    {
+                        let last_progress = targets
+                            .first()
+                            .map_or(0.0, |target| target.last_progress);
+                        let mut vector = [
+                            target_position[0] - center_position[0],
+                            target_position[1] - center_position[1],
+                        ];
+                        let step = if *direction {
+                            let length = (vector[0] * vector[0] + vector[1] * vector[1]).sqrt();
+                            if length <= 0.0 {
+                                [0.0, 0.0]
+                            } else {
+                                vector[0] *= *distance / length;
+                                vector[1] *= *distance / length;
+                                let factor = progress - last_progress;
+                                [vector[0] * factor, vector[1] * factor]
+                            }
+                        } else {
+                            match axis {
+                                1 => vector[1] = 0.0,
+                                2 => vector[0] = 0.0,
+                                _ => {}
+                            }
+                            let factor = if last_progress >= 1.0 {
+                                0.0
+                            } else {
+                                (progress - last_progress) / (1.0 - last_progress)
+                            };
+                            [vector[0] * factor, vector[1] * factor]
+                        };
+                        for target in &mut targets {
+                            let object = &mut self.scene.objects[target.index];
+                            object.move_offset[0] += step[0];
+                            object.move_offset[1] += step[1];
+                            target.last_progress = progress;
+                        }
+                    }
+                }
                 _ => self.apply_object_tween_step(&mut targets, &kind, progress),
             }
             let finished = linear_progress >= 1.0;
@@ -1196,7 +1341,11 @@ impl TriggerRuntime {
                         object.scale_multiplier[axis] *= numerator[axis] / denominator;
                     }
                 }
-                TweenKind::Alpha { .. } | TweenKind::Color { .. } | TweenKind::Lock { .. } => {}
+                TweenKind::Alpha { .. }
+                | TweenKind::Color { .. }
+                | TweenKind::Lock { .. }
+                | TweenKind::TargetMove { .. }
+                | TweenKind::Follow { .. } => {}
             }
         }
     }
@@ -1226,6 +1375,17 @@ mod tests {
         assert_eq!(runtime.camera_transform.zoom, 2.0);
         assert_eq!(runtime.camera_transform.offset, [100.0, 50.0]);
         assert_eq!(runtime.camera_transform.rotation_degrees, 90.0);
+    }
+
+    #[test]
+    fn follow_trigger_copies_target_group_movement_with_modifiers() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,1,2,0,3,0,57,8;1,901,2,-10,3,0,51,7,28,10,10,1;1,1347,2,-10,3,0,51,8,71,7,10,1,72,2,73,3;",
+        );
+        runtime.advance(0.0, 0.5);
+        assert_eq!(runtime.scene.objects[1].move_offset, [10.0, 0.0]);
+        runtime.advance(0.0, 0.5);
+        assert_eq!(runtime.scene.objects[1].move_offset, [20.0, 0.0]);
     }
 
     #[test]

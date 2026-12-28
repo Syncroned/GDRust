@@ -327,4 +327,9 @@ Viewer reconstruction combines group move offsets first, scales object centers a
 
 ## Target and direction moves
 
-Move trigger key100 targets the position of group71 relative to center group395 (or the target group itself when no center is provided); key101 filters the resulting axes. Key394 instead normalizes that vector to the distance in key396. Target-player flags138/200 aim at the player. Either mode disables ordinary player/camera locking. Scale keys153/154 invert the corresponding axis scale factors. GDRust currently resolves target positions once at activation, while viewer metadata indicates live target/center tracking during a timed tween remains to be modeled.
+Move trigger key100 targets the position of group71 relative to center group395 (or the target group itself when no center is provided); key101 filters the resulting axes. Key394 instead normalizes that vector to the distance in key396. Target-player flags138/200 aim at the player. Either mode disables ordinary player/camera locking. Scale keys153/154 invert the corresponding axis scale factors. GDRust recomputes target/center vectors every simulation step for timed tweens, using the reconstructed remaining-vector chase for target mode and eased progress increments for direction mode.
+
+
+## Follow triggers
+
+Trigger1347 copies the movement of center group71 into target group51 for its duration, scaled by x/y modifiers keys72/73. The runtime tracks the followed group center incrementally, so movement produced by other move/follow effects is propagated.
