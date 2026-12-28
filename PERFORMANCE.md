@@ -54,6 +54,17 @@ Not implemented:
 - Automated benchmark levels.
 - Benchmark history database.
 
+## Current VM regression snapshot
+
+Date: 2026-12-28. Latest release build on the resized 8-vCPU VM, no input, death-reset loop over 10,000 fixed steps, five parse iterations. These measurements include the currently implemented portal/pad/ring/spider/teleport dispatch checks and therefore are not directly comparable with the earlier smaller-collision-system baseline.
+
+| scene | objects | parse average | simulation cost | throughput | death resets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `gamemode-test.gmd` | 115 | 0.120 ms | 189.8 ns/tick | 5,269,098 ticks/s | 87 |
+| `rainbow-gun.gmd` | 52,529 | 23.69 ms | 375.7 ns/tick | 2,661,904 ticks/s | 41 |
+| `signal-drift.gmd` | 79,199 | 42.62 ms | 381.6 ns/tick | 2,620,307 ticks/s | 5 |
+
+
 ## Benchmark suite plan
 
 Scene matrix:

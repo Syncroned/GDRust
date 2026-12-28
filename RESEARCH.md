@@ -184,6 +184,10 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 
 Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB props7–9, fade-in/hold/fade-out props45–47 and exclusive flag86. The runtime foundation now represents the envelope and exclusive replacement semantics, and HSV/main/detail metadata are represented, but progress-scaled transforms and application to objects/channels are not yet implemented.
 
+### Collision Block static geometry
+
+- Object type39 currently consists of id1816 Collision Block in the extracted hitbox database. GDPlayer's collision reconstruction treats type39 alongside types0/21 as rectangular colliders; GDRust now imports it as static solid geometry. Dynamic collision-trigger/block-id behavior and oracle validation remain open because the machine oracle marks id1816 as skipped setup data rather than a simple static object.
+
 ### Area trigger reconstruction
 
 - Area move/rotate/scale/fade/tint trigger ids3006–3010 and stop trigger3024 use target group prop51, center group71, special reference538, effect id225, length222, offsets220/252, front/back modifiers263/264, deadzone282, easing242/243 and optional outside easing248/249 gated by261. Direction prop262 maps1 horizontal,2 vertical and other values radial; props276 and283 control inside-out and double-arrow behavior.
