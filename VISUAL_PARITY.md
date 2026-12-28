@@ -68,3 +68,5 @@ The renderer can produce recognizable static object compositions for local compa
 - Object sprites now use trimmed atlas frame dimensions and cocos-style signed trim offsets, including offset sign inversion under flips. This corrects composite decoration placement without yet implementing full child hierarchies or generated glow assets.
 
 - Static object frame animations are now selected from `animations.json` using simulation time, including looping and non-looping clamp behavior; synchronized child/detail animation composition remains incomplete.
+
+- Object color slots now implement reconstructed base/detail/color-object inheritance, object HSV keys 41–44, lighter channel 1012, per-slot opacity, and dynamic post-simulation channel state rather than only initial static colors.

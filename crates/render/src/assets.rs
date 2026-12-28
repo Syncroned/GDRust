@@ -9,6 +9,8 @@ use crate::{RenderError, Result};
 pub struct ObjectVisuals {
     pub texture_name: String,
     #[serde(default)]
+    pub color_channel: Option<String>,
+    #[serde(default)]
     pub sprites: Vec<ObjectSprite>,
     #[serde(default)]
     pub default_z_layer: i32,

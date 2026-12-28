@@ -23,7 +23,7 @@ pub use dynamic_collision::apply_dynamic_collision;
 pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use runtime::LevelRuntime;
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
-pub use triggers::{TriggerRuntime, TriggerScene};
+pub use triggers::{HsvAdjust, TriggerRuntime, TriggerScene, transform_color};
 pub use visual_rotation::advance_visual_rotation;
 pub use version::{GameVersion, VersionedBehavior};
 

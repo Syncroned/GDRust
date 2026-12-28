@@ -11,7 +11,7 @@ use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_sim::{
     FollowCamera, GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
-    StaticLevelCollision, TriggerRuntime, TriggerScene,
+    HsvAdjust, StaticLevelCollision, TriggerRuntime, TriggerScene, transform_color,
 };
 
 #[derive(Parser)]
@@ -169,8 +169,7 @@ struct RenderChannel {
     blend: bool,
 }
 
-fn level_color_channels(package: &LevelPackage) -> std::collections::HashMap<i32, RenderChannel> {
-    let runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
+fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i32, RenderChannel> {
     let mut channels = std::collections::HashMap::new();
     for channel in 1..=1012 {
         let state = runtime.color_channel(channel);
@@ -191,30 +190,93 @@ fn level_color_channels(package: &LevelPackage) -> std::collections::HashMap<i32
 }
 
 fn object_channel(object: &gd_level::LevelObject, key: &str, fallback: i32) -> i32 {
-    object
+    let value = object
         .get(key)
         .and_then(|value| value.parse::<i32>().ok())
-        .unwrap_or(fallback)
+        .unwrap_or(0);
+    if value != 0 { value } else { fallback }
+}
+
+fn object_hsv(object: &gd_level::LevelObject, enabled_key: &str, value_key: &str) -> Option<HsvAdjust> {
+    let enabled = object
+        .get(enabled_key)
+        .and_then(|value| value.parse::<i32>().ok())
+        .unwrap_or(0);
+    (enabled != 0)
+        .then(|| object.get(value_key).and_then(HsvAdjust::parse))
+        .flatten()
 }
 
 fn part_tint(
     role: &str,
-    primary: i32,
-    secondary: i32,
+    object: &gd_level::LevelObject,
+    visual: &gd_render::assets::ObjectVisuals,
     channels: &std::collections::HashMap<i32, RenderChannel>,
 ) -> [f32; 4] {
-    if role == "black" {
-        return [0.0, 0.0, 0.0, 1.0];
-    }
-    let channel = if role == "detail" && secondary >= 0 {
-        secondary
-    } else {
-        primary
+    let base_channel = object_channel(object, "21", visual.default_primary_channel);
+    let detail_channel = object_channel(object, "22", visual.default_secondary_channel);
+    let is_color_object = visual.color_channel.as_deref() == Some("detail")
+        && visual.default_secondary_channel == -1
+        && base_channel != 0
+        && base_channel != 1004;
+    let base_hsv = object_hsv(object, "41", "43");
+    let detail_hsv = object_hsv(object, "42", "44");
+    let resolve = |channel: i32| {
+        channels
+            .get(&channel)
+            .map(|channel| channel.rgba)
+            .unwrap_or([1.0, 1.0, 1.0, 1.0])
     };
-    channels
-        .get(&channel)
-        .map(|channel| channel.rgba)
-        .unwrap_or([1.0, 1.0, 1.0, 1.0])
+    let transform = |mut rgba: [f32; 4], hsv: Option<HsvAdjust>| {
+        if let Some(hsv) = hsv {
+            let rgb = transform_color(
+                [rgba[0] as f64, rgba[1] as f64, rgba[2] as f64],
+                hsv,
+            );
+            rgba[0] = rgb[0] as f32;
+            rgba[1] = rgb[1] as f32;
+            rgba[2] = rgb[2] as f32;
+        }
+        rgba
+    };
+    let object_alpha = object
+        .get("35")
+        .and_then(|value| value.parse::<f32>().ok())
+        .unwrap_or(1.0);
+    if role == "black" {
+        return [0.0, 0.0, 0.0, object_alpha * resolve(base_channel)[3]];
+    }
+    if role == "detail" || (is_color_object && matches!(role, "base" | "glow")) {
+        let channel = if is_color_object { base_channel } else { detail_channel };
+        let opacity = if detail_channel > 0 {
+            resolve(detail_channel)[3]
+        } else {
+            1.0
+        };
+        let hsv = if is_color_object { base_hsv } else { detail_hsv };
+        let mut rgba = if channel == 1012 {
+            let base = resolve(base_channel);
+            let rgb = transform_color(
+                [base[0] as f64, base[1] as f64, base[2] as f64],
+                HsvAdjust {
+                    h: 0.0,
+                    s: 0.65,
+                    v: 0.15,
+                    s_abs: false,
+                    v_abs: true,
+                },
+            );
+            [rgb[0] as f32, rgb[1] as f32, rgb[2] as f32, base[3]]
+        } else {
+            resolve(channel)
+        };
+        rgba = transform(rgba, hsv);
+        rgba[3] = object_alpha * opacity;
+        return rgba;
+    }
+    let mut rgba = transform(resolve(base_channel), base_hsv);
+    rgba[3] = object_alpha * resolve(base_channel)[3];
+    rgba
 }
 
 fn part_channel(role: &str, primary: i32, secondary: i32) -> i32 {
@@ -431,7 +493,6 @@ fn main() -> Result<()> {
             let mut renderer = HeadlessRenderer::new(width, height)?;
             let mut texture_cache = std::collections::HashMap::new();
             let mut missing_textures = std::collections::BTreeSet::new();
-            let color_channels = level_color_channels(&package);
             let collision = StaticLevelCollision::from_level(&package.level);
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_speed(start_speed(&package));
@@ -470,6 +531,7 @@ fn main() -> Result<()> {
                     break;
                 }
             }
+            let color_channels = level_color_channels(&trigger_runtime);
             let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
             let camera_center_x = camera.x + 569.6 / (2.0 * camera_zoom);
             let camera_center_y = camera.y + 320.0 / (2.0 * camera_zoom);
@@ -751,8 +813,8 @@ fn main() -> Result<()> {
                             tint: {
                                 let mut tint = part_tint(
                                     &part.role,
-                                    primary_channel,
-                                    secondary_channel,
+                                    object,
+                                    visual,
                                     &color_channels,
                                 );
                                 tint[3] *= object_alpha;
