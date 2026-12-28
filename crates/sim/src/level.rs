@@ -156,11 +156,7 @@ impl StaticLevelCollision {
                 .get("129")
                 .and_then(|value| value.parse::<f64>().ok())
                 .unwrap_or(1.0);
-            let (base_width, base_height) = if portal_mode.is_some() {
-                (34.0, 86.0)
-            } else {
-                (hitbox.base_width, hitbox.base_height)
-            };
+            let (base_width, base_height) = (hitbox.base_width, hitbox.base_height);
             let mut width = base_width * hitbox.multiplier_x * scale_x.abs();
             let mut height = base_height * hitbox.multiplier_y * scale_y.abs();
             if quarter_turns.rem_euclid(2) == 1 {
