@@ -141,6 +141,14 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Oracle input probes must use `sim.push()`/`sim.release()` around fixed `sim.step(0.25)` calls. The step argument is timestep, not input state; treating it as input produces invalid spider probes.
 - Reverse-gravity/ceiling-mounted spider pad behavior has not yet been validated; simple upside-down placement probes did not activate and may require correct orientation semantics.
 
+### Ball and spider jump rings
+
+- Airborne presses are the correct oracle probe shape for ball and spider rings: a grounded press is consumed by the normal mode action, while an airborne press cannot trigger that action and therefore activates an overlapping ordinary ring.
+- Ball and spider apply a 0.7 mode multiplier to ordinary ring impulses. Their validated integration impulses are yellow/green 7.826, gravity 3.131 and red 10.486. Ball pink is 6.026 while spider pink is 5.635, matching the separate ball/spider coefficients in `PlayerObject::ringJump`.
+- Spider black rings use magnitude 16.5 rather than 15; the following tick is clamped back to the directional 15 terminal velocity. Unlike ball/robot activation, the spider ring activation does not consume the underlying spider input: the black-ring oracle lands while still held and then performs the buffered spider teleport.
+- Ball and spider physically clamp at both floor and ceiling regardless of gravity orientation. A surface matching gravity becomes grounded without necessarily zeroing horizontal-contact velocity state, while the wrong-orientation surface clamps position and zeroes vertical velocity without grounding. These quirks are required by the green/black ring traces.
+- Ball/robot ring activation suppresses the normal mode action until release; this prevents black-orb floor contact from immediately retriggering a jump or ball flip while the same press remains held.
+
 ### Robot jump rings
 
 - Ordinary rings do activate in robot gameplay, but probe design must avoid the input being consumed by a normal grounded robot jump. The validated setup uses an initial jump, release, then a second airborne press while overlapping the ring.

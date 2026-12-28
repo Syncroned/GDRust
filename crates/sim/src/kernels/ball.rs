@@ -9,7 +9,7 @@ pub struct BallKernel {
     pub flip_velocity: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
-    press_consumed: bool,
+    pub press_consumed: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
 }
@@ -67,12 +67,18 @@ impl PhysicsKernel for BallKernel {
         collide_rectangular_objects(state, &self.solids, &self.hazards);
 
         state.on_ground = false;
-        if !state.upside_down && state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
+        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
             state.y = self.floor_center_y;
-            state.on_ground = true;
-        } else if state.upside_down && state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
+            if state.upside_down {
+                state.velocity_y = 0.0;
+            }
+            state.on_ground = !state.upside_down;
+        } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
             state.y = self.ceiling_center_y;
-            state.on_ground = true;
+            if !state.upside_down {
+                state.velocity_y = 0.0;
+            }
+            state.on_ground = state.upside_down;
         }
     }
 }
