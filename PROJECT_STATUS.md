@@ -30,6 +30,7 @@ Implemented and test-covered:
 - Oracle-validated extended jump orbs, red pads, dash-orb hold/release behavior and dash-stop modifiers.
 - Oracle-validated mini-player solid collision and level-start mode/speed/mini/gravity application.
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
+- Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
 
 Not implemented / not canonical yet:
 

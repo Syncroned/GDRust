@@ -48,18 +48,132 @@ pub fn player_inner_box_scaled(x: f64, y: f64, scale: f64) -> SolidBox {
     SolidBox::from_internal_center(x, y, 9.0 * scale, 9.0 * scale)
 }
 
+/// Objects exposing an axis-aligned broad-phase bounding box.
+pub trait CollisionBounds {
+    fn bounds(&self) -> SolidBox;
+}
+
+impl CollisionBounds for SolidBox {
+    fn bounds(&self) -> SolidBox {
+        *self
+    }
+}
+
+/// A circular hazard in internal engine coordinates.
+///
+/// Geometry Dash's normal object-circle test is intentionally imperfect: it accepts containment of
+/// the circle center in the player rectangle or intersection with any rectangle corner, but does
+/// not perform a complete closest-point rectangle/circle test.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CircularHazard {
+    pub center_x: f64,
+    pub center_y: f64,
+    pub radius: f64,
+    pub bounds: SolidBox,
+}
+
+impl CircularHazard {
+    pub fn from_level_center(x: f64, level_y: f64, radius: f64) -> Self {
+        let center_x = x;
+        let center_y = level_y + 90.0;
+        Self {
+            center_x,
+            center_y,
+            radius,
+            bounds: SolidBox {
+                left: center_x - radius,
+                right: center_x + radius,
+                bottom: center_y - radius,
+                top: center_y + radius,
+            },
+        }
+    }
+
+    pub fn intersects_player(&self, player: SolidBox) -> bool {
+        if self.center_x >= player.left
+            && self.center_x <= player.right
+            && self.center_y >= player.bottom
+            && self.center_y <= player.top
+        {
+            return true;
+        }
+        let radius_squared = self.radius * self.radius;
+        [
+            (player.right, player.top),
+            (player.right, player.bottom),
+            (player.left, player.bottom),
+            (player.left, player.top),
+        ]
+        .into_iter()
+        .any(|(x, y)| {
+            let dx = x - self.center_x;
+            let dy = y - self.center_y;
+            dx * dx + dy * dy < radius_squared
+        })
+    }
+}
+
+impl CollisionBounds for CircularHazard {
+    fn bounds(&self) -> SolidBox {
+        self.bounds
+    }
+}
+
+/// Static hazard geometry, preserving whether the authored object uses a rectangle or circle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum HazardObject {
+    Rect(SolidBox),
+    Circle(CircularHazard),
+}
+
+impl From<SolidBox> for HazardObject {
+    fn from(value: SolidBox) -> Self {
+        Self::Rect(value)
+    }
+}
+
+impl CollisionBounds for HazardObject {
+    fn bounds(&self) -> SolidBox {
+        match self {
+            Self::Rect(bounds) => *bounds,
+            Self::Circle(circle) => circle.bounds,
+        }
+    }
+}
+
+impl HazardObject {
+    pub fn intersects_player_outer(&self, player: SolidBox) -> bool {
+        match self {
+            Self::Rect(bounds) => boxes_overlap(*bounds, player),
+            Self::Circle(circle) => circle.intersects_player(player),
+        }
+    }
+}
+
 /// Broad-phase indexed static object list.
 ///
 /// Objects are inserted into every overlapping 100x100 engine-space cell. Queries return objects in
-/// original insertion order so
-/// narrow-phase behavior remains deterministic and equivalent to scanning the unindexed list.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CollisionList {
-    items: Vec<SolidBox>,
+/// original insertion order so narrow-phase behavior remains deterministic and equivalent to
+/// scanning the unindexed list.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CollisionList<T = SolidBox> {
+    items: Vec<T>,
     cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
 }
 
-impl CollisionList {
+impl<T> Default for CollisionList<T> {
+    fn default() -> Self {
+        Self {
+            items: Vec::new(),
+            cells: std::collections::HashMap::new(),
+        }
+    }
+}
+
+impl<T> CollisionList<T>
+where
+    T: CollisionBounds + Copy,
+{
     const CELL_SIZE: f64 = 100.0;
 
     fn cell_range(minimum: f64, maximum: f64) -> (i32, i32) {
@@ -69,10 +183,11 @@ impl CollisionList {
         )
     }
 
-    pub fn push(&mut self, object: SolidBox) {
+    pub fn push(&mut self, object: T) {
         let index = self.items.len();
-        let (min_x, max_x) = Self::cell_range(object.left, object.right);
-        let (min_y, max_y) = Self::cell_range(object.bottom, object.top);
+        let bounds = object.bounds();
+        let (min_x, max_x) = Self::cell_range(bounds.left, bounds.right);
+        let (min_y, max_y) = Self::cell_range(bounds.bottom, bounds.top);
         for x in min_x..=max_x {
             for y in min_y..=max_y {
                 self.cells.entry((x, y)).or_default().push(index);
@@ -81,7 +196,7 @@ impl CollisionList {
         self.items.push(object);
     }
 
-    pub fn overlapping(&self, area: SolidBox) -> Vec<SolidBox> {
+    pub fn overlapping(&self, area: SolidBox) -> Vec<T> {
         let (min_x, max_x) = Self::cell_range(area.left, area.right);
         let (min_y, max_y) = Self::cell_range(area.bottom, area.top);
         let mut indices = Vec::new();
@@ -97,22 +212,22 @@ impl CollisionList {
         indices
             .into_iter()
             .map(|index| self.items[index])
-            .filter(|object| boxes_overlap(*object, area))
+            .filter(|object| boxes_overlap(object.bounds(), area))
             .collect()
     }
 }
 
-impl<'a> IntoIterator for &'a CollisionList {
-    type Item = &'a SolidBox;
-    type IntoIter = std::slice::Iter<'a, SolidBox>;
+impl<'a, T> IntoIterator for &'a CollisionList<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.items.iter()
     }
 }
 
-impl std::ops::Deref for CollisionList {
-    type Target = [SolidBox];
+impl<T> std::ops::Deref for CollisionList<T> {
+    type Target = [T];
 
     fn deref(&self) -> &Self::Target {
         &self.items

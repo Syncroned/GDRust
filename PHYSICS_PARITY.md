@@ -13,6 +13,7 @@ Implemented:
 - Narrowly oracle-validated normal-speed cube motion on flat ground.
 - First-pass unrotated rectangular solid collision for top landing, fatal side contact and fatal ceiling contact.
 - Rectangular hazard collision validated against a standard spike oracle trace.
+- Circular saw/hazard collision validated against center-aligned and vertically offset oracle traces, including the original game's imperfect center/corner-only circle test.
 - Normal-size wave, ship, UFO, ball, robot, spider, and swing-copter empty-level movement validated for both input polarities, including floor/ceiling contact where reached.
 - Embedded factual object collision metadata for 2170 object IDs.
 - First horizontal follow-camera approximation validated on the flat-ground oracle trace.
@@ -33,7 +34,7 @@ Partially implemented and oracle-probed:
 
 Not implemented:
 
-- Complete collision resolution: slopes, circular hazards, platforms, ice, moving objects and all special hitboxes.
+- Complete collision resolution: slopes, platforms, ice, moving objects and all special hitboxes.
 - Spider, teleport and toggle orb behavior; dash interaction with slopes, objects and mode-specific cases.
 - General object collision for non-cube modes.
 - Dual mode.
@@ -55,6 +56,8 @@ Not implemented:
 | Basic rectangular solid collision | Oracle traces `cube_block_side_death.json`, `cube_block_landing_hold.json`, `cube_block_ceiling_death.json` | medium | exact within 1e-6 for unrotated 30x30 block probes |
 | Vertical integration precision | Oracle divergence isolated f32-sequenced multiplication: `f32(f32(vy * dt_frames) * 0.9)` | medium-high | implemented |
 | Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs | medium | matches within 1e-5 in isolated probes |
+| Circular hazard collision | Oracle traces `cube_saw_center_death.json` and `cube_saw_offset_death.json`; GDPlayer decompilation of `objectIntersectsCircle` | medium-high | matches within 1e-6 for isolated saw probes; importer derives explicit/shared radii |
+
 
 ## Differential testing plan
 
@@ -80,7 +83,7 @@ Comparison output must identify:
 
 ## Current discrepancies
 
-Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), one standard rectangular spike death probe, and normal-size empty-level free/held movement for wave, ship, UFO, ball, robot, spider, and swing-copter, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
+Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), one standard rectangular spike death probe, two circular saw death probes, and normal-size empty-level free/held movement for wave, ship, UFO, ball, robot, spider, and swing-copter, each matching the translated executable oracle within 1e-6. The first real-level comparison also reproduces the oracle death tick and position exactly for the local `gamemode-test` no-input run. This is not yet a claim of parity in complete real levels, general collision, objects or other modes.
 
 ## Numerical policy
 

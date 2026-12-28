@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
-use crate::world::CollisionList;
+use crate::world::{CollisionList, HazardObject};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size robot movement in empty floor bounds.
@@ -9,7 +9,7 @@ pub struct RobotKernel {
     pub floor_center_y: f64,
     press_consumed: bool,
     pub solids: CollisionList,
-    pub hazards: CollisionList,
+    pub hazards: CollisionList<HazardObject>,
     boost_ticks: u32,
     jump_active: bool,
 }

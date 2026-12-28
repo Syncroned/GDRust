@@ -1,6 +1,7 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
 use crate::world::{
-    CollisionList, JumpPad, JumpRing, PadKind, RingKind, boxes_overlap, player_outer_box_scaled,
+    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, boxes_overlap,
+    player_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
@@ -18,7 +19,7 @@ pub struct CubeKernel {
     pub gravity_per_frame: f64,
     pub ground_y: f64,
     pub solids: CollisionList,
-    pub hazards: CollisionList,
+    pub hazards: CollisionList<HazardObject>,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
     pad_latches: Vec<bool>,
@@ -243,7 +244,7 @@ impl PhysicsKernel for CubeKernel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::world::SolidBox;
+    use crate::world::{CircularHazard, HazardObject, SolidBox};
     use serde::Deserialize;
 
     #[derive(Deserialize)]
@@ -376,12 +377,36 @@ mod tests {
         let mut kernel = CubeKernel::normal_speed();
         kernel
             .hazards
-            .push(SolidBox::from_level_center(100.0, 15.0, 6.0, 12.0));
+            .push(HazardObject::Rect(SolidBox::from_level_center(
+                100.0, 15.0, 6.0, 12.0,
+            )));
         assert_matches_oracle(
             include_str!("../../../../fixtures/traces/cube_spike_death.json"),
             kernel,
             |_| false,
         );
+    }
+
+    #[test]
+    fn matches_translated_executable_circular_saw_collision() {
+        for (oracle, level_y) in [
+            (
+                include_str!("../../../../fixtures/traces/cube_saw_center_death.json"),
+                15.0,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_saw_offset_death.json"),
+                0.0,
+            ),
+        ] {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel
+                .hazards
+                .push(HazardObject::Circle(CircularHazard::from_level_center(
+                    200.0, level_y, 12.9,
+                )));
+            assert_matches_oracle(oracle, kernel, |_| false);
+        }
     }
 
     #[test]

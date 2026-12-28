@@ -1,4 +1,6 @@
-use crate::world::{CollisionList, boxes_overlap, player_inner_box, player_outer_box};
+use crate::world::{
+    CollisionList, HazardObject, boxes_overlap, player_inner_box, player_outer_box,
+};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity ship movement in empty floor/ceiling bounds.
@@ -8,7 +10,7 @@ pub struct ShipKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
-    pub hazards: CollisionList,
+    pub hazards: CollisionList<HazardObject>,
     solid_contact_latched: bool,
 }
 
@@ -76,7 +78,7 @@ impl ShipKernel {
         }
         let outer = player_outer_box(state.x, state.y);
         for hazard in self.hazards.overlapping(outer) {
-            if boxes_overlap(outer, hazard) {
+            if hazard.intersects_player_outer(outer) {
                 state.dead = true;
                 return;
             }

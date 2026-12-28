@@ -3,7 +3,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
 use crate::world::{
-    CollisionList, GravityPortal, JumpPad, JumpRing, PadKind, RingKind, SizePortal, SolidBox,
+    CircularHazard, CollisionList, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
+    RingKind, SizePortal, SolidBox,
 };
 use crate::{GameMode, PlayerSpeed};
 
@@ -15,7 +16,7 @@ use crate::{GameMode, PlayerSpeed};
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StaticLevelCollision {
     pub solids: CollisionList,
-    pub hazards: CollisionList,
+    pub hazards: CollisionList<HazardObject>,
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
     pub pads: Vec<JumpPad>,
@@ -170,7 +171,22 @@ impl StaticLevelCollision {
                 out.solids.push(collision_box);
                 out.stats.imported_solids += 1;
             } else if hitbox.object_type == 2 {
-                out.hazards.push(collision_box);
+                let maximum_scale = scale_x.abs().max(scale_y.abs());
+                let radius = if hitbox.radius != 0.0 {
+                    hitbox.radius * maximum_scale
+                } else {
+                    hitbox.radius_share * base_width * hitbox.multiplier_x * scale_x.abs()
+                };
+                if radius > 0.0 {
+                    out.hazards
+                        .push(HazardObject::Circle(CircularHazard::from_level_center(
+                            f64::from(x),
+                            f64::from(level_y),
+                            radius,
+                        )));
+                } else {
+                    out.hazards.push(HazardObject::Rect(collision_box));
+                }
                 out.stats.imported_hazards += 1;
             } else if let Some(mode) = portal_mode {
                 out.mode_portals.push(ModePortal {
@@ -214,5 +230,34 @@ impl StaticLevelCollision {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::world::HazardObject;
+    use gd_level::parse_level_data;
+
+    #[test]
+    fn imports_radius_share_hazards_as_circles() {
+        let level = parse_level_data("kS38,1;1,98,2,200,3,15;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_hazards, 1);
+        match collision.hazards[0] {
+            HazardObject::Circle(circle) => {
+                assert_eq!(circle.center_x, 200.0);
+                assert_eq!(circle.center_y, 105.0);
+                assert_eq!(circle.radius, 12.0);
+            }
+            HazardObject::Rect(_) => panic!("sawblade must import as a circular hazard"),
+        }
+    }
+
+    #[test]
+    fn imports_explicit_radius_hazards_as_circles() {
+        let level = parse_level_data("kS38,1;1,88,2,200,3,15;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert!(matches!(collision.hazards[0], HazardObject::Circle(_)));
     }
 }

@@ -1,4 +1,4 @@
-use crate::world::{CollisionList, SolidBox, boxes_overlap};
+use crate::world::{CollisionList, HazardObject, SolidBox, boxes_overlap};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity wave movement in an empty level.
@@ -12,7 +12,7 @@ pub struct WaveKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
-    pub hazards: CollisionList,
+    pub hazards: CollisionList<HazardObject>,
 }
 
 impl Default for WaveKernel {
@@ -63,7 +63,7 @@ impl PhysicsKernel for WaveKernel {
                     .hazards
                     .overlapping(point)
                     .iter()
-                    .any(|object| boxes_overlap(point, *object)))
+                    .any(|object| object.intersects_player_outer(point)))
         {
             state.dead = true;
         }

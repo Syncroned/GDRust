@@ -74,6 +74,12 @@ Cautions:
 - It must not be copied wholesale into the Rust implementation.
 - It can guide targeted hypotheses, constants, state layout and update ordering, each of which must be validated independently.
 
+### Circular hazard collision
+
+GDPlayer's decompilation of `GJBaseGameLayer::objectIntersectsCircle` shows an intentionally imperfect test: the object circle center may be inside the player rectangle, or the circle may intersect any player rectangle corner. It is not a complete closest-point rectangle/circle intersection. Oracle sawblade probes independently reproduced the resulting non-monotonic horizontal death distances. Object radius data uses either an explicit object radius scaled by maximum object scale or a radius share multiplied by authored object width.
+
+Confidence: medium-high for the oracle's behavior; direct 2.2 binary verification remains pending.
+
 ## Open research questions
 
 1. Which exact Geometry Dash build generated `gdsim.js`, and does it match 2.2091?

@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
-use crate::world::CollisionList;
+use crate::world::{CollisionList, HazardObject};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size spider movement in empty floor/ceiling bounds.
@@ -10,7 +10,7 @@ pub struct SpiderKernel {
     pub ceiling_center_y: f64,
     press_consumed: bool,
     pub solids: CollisionList,
-    pub hazards: CollisionList,
+    pub hazards: CollisionList<HazardObject>,
 }
 
 impl Default for SpiderKernel {

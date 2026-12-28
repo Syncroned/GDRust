@@ -1,6 +1,6 @@
 use crate::PlayerState;
 use crate::world::{
-    CollisionList, boxes_overlap, player_inner_box_scaled, player_outer_box_scaled,
+    CollisionList, HazardObject, boxes_overlap, player_inner_box_scaled, player_outer_box_scaled,
 };
 
 /// Shared first-pass rectangular collision model used by the player-object collision probes.
@@ -11,7 +11,7 @@ use crate::world::{
 pub fn collide_rectangular_objects(
     state: &mut PlayerState,
     solids: &CollisionList,
-    hazards: &CollisionList,
+    hazards: &CollisionList<HazardObject>,
 ) {
     if state.dead || (solids.is_empty() && hazards.is_empty()) {
         return;
@@ -19,7 +19,7 @@ pub fn collide_rectangular_objects(
 
     let outer = player_outer_box_scaled(state.x, state.y, state.scale);
     for hazard in hazards.overlapping(outer) {
-        if boxes_overlap(outer, hazard) {
+        if hazard.intersects_player_outer(outer) {
             state.dead = true;
             return;
         }
