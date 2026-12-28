@@ -987,6 +987,58 @@ mod tests {
         }
     }
 
+    #[derive(Deserialize)]
+    struct RotatedHazardOracleTrace {
+        cases: Vec<RotatedHazardOracleCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct RotatedHazardOracleCase {
+        rot: f64,
+        samples: Vec<OracleSample>,
+    }
+
+    #[test]
+    fn matches_rotated_rect_hazard_death_oracle() {
+        let oracle: RotatedHazardOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/rotated_rect_hazard_death.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let quarter_turns = (case.rot / 90.0).round() as i64;
+            let quarter_rotation = (case.rot - quarter_turns as f64 * 90.0).abs() < 0.000001;
+            let mut width = 45.0 * 0.3;
+            let mut height = 56.0 * 0.4;
+            if quarter_rotation && quarter_turns.rem_euclid(2) == 1 {
+                std::mem::swap(&mut width, &mut height);
+            }
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.hazards.push(crate::world::HazardObject::Rect(
+                SolidBox::from_level_center(100.0, 15.0, width, height),
+            ));
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in &case.samples {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!(
+                    (state.x - sample.x).abs() < 0.000001,
+                    "rot {} tick {} x: actual {}, oracle {}",
+                    case.rot,
+                    sample.tick,
+                    state.x,
+                    sample.x
+                );
+                assert_eq!(
+                    state.dead, sample.dead,
+                    "rot {} tick {} death mismatch",
+                    case.rot, sample.tick
+                );
+            }
+        }
+    }
+
     #[test]
     fn matches_cube_to_ship_portal_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
