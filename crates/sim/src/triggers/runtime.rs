@@ -2,7 +2,10 @@ use std::collections::{HashMap, HashSet};
 
 use super::easing::ease;
 use super::color::{transform_color, HsvAdjust};
-use super::scene::{ColorChannelState, TriggerKind, TriggerObject, TriggerScene};
+use super::scene::{
+    AreaPayload, AreaSpec, AreaTrigger, ColorChannelState, TriggerKind, TriggerObject,
+    TriggerScene,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 enum TweenKind {
@@ -34,6 +37,21 @@ struct Tween {
     kind: TweenKind,
 }
 
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AreaEffect {
+    pub spec: AreaSpec,
+    pub payload: AreaPayload,
+}
+
+impl From<AreaTrigger> for AreaEffect {
+    fn from(value: AreaTrigger) -> Self {
+        Self {
+            spec: value.spec,
+            payload: value.payload,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PulseEffect {
@@ -75,8 +93,8 @@ impl PulseEffect {
 ///
 /// This is the initial execution foundation, not yet the complete 2.2 trigger system:
 /// crossing, touch, spawn delay, group disabling, move/rotate/scale/alpha/color tweens,
-/// pulse envelopes and GD's easing table are represented, while HSV/player-color details,
-/// area/lock and gameplay-coupled triggers remain separate work.
+/// pulse envelopes and GD's easing table are represented, while camera/screen-anchor references, tint application and gameplay-coupled
+/// triggers remain separate work.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TriggerRuntime {
     pub scene: TriggerScene,
@@ -87,6 +105,7 @@ pub struct TriggerRuntime {
     spawn_queue: Vec<(f64, i32)>,
     tweens: Vec<Tween>,
     pub pulses: Vec<PulseEffect>,
+    pub areas: Vec<AreaEffect>,
     next_crossing: usize,
     pub time: f64,
     pub player_x: f64,
@@ -106,6 +125,7 @@ impl TriggerRuntime {
             spawn_queue: Vec::new(),
             tweens: Vec::new(),
             pulses: Vec::new(),
+            areas: Vec::new(),
             next_crossing: 0,
             time: 0.0,
             player_x: 0.0,
@@ -179,6 +199,128 @@ impl TriggerRuntime {
             pulse.elapsed += dt_seconds;
         }
         self.pulses.retain(PulseEffect::alive);
+        self.step_area_effects();
+    }
+
+    fn center_of_group(&self, group: i32) -> Option<[f64; 2]> {
+        self.scene
+            .objects
+            .iter()
+            .filter(|object| object.groups.contains(&group))
+            .max_by_key(|object| object.group_parent)
+            .map(|object| object.transformed_position())
+    }
+
+    fn area_reference(&self, spec: &AreaSpec) -> [f64; 2] {
+        if spec.special < 0 {
+            // Screen-anchored special references require camera integration. Until then,
+            // player anchors (-1/-2) and screen anchors share the tracked player point.
+            return [self.player_x, self.player_y];
+        }
+        let group = if spec.special != 0 {
+            spec.special
+        } else {
+            spec.center_group
+        };
+        if group > 0
+            && let Some(center) = self.center_of_group(group)
+        {
+            return center;
+        }
+        [0.0, 0.0]
+    }
+
+    fn area_progress(
+        &self,
+        effect: &AreaEffect,
+        object_position: [f64; 2],
+        reference: [f64; 2],
+    ) -> (f64, f64) {
+        let spec = &effect.spec;
+        let length = spec.length.max(0.0001);
+        let mut inside = true;
+        let raw = match spec.direction {
+            2 => {
+                let dx = object_position[0] - (reference[0] + spec.offset[0]);
+                let dy = object_position[1] - (reference[1] + spec.offset[1]);
+                (dx * dx + dy * dy).sqrt() / length
+            }
+            axis => {
+                let relative = if axis == 0 {
+                    object_position[0] - reference[0] + spec.offset[0]
+                } else {
+                    object_position[1] - reference[1] + spec.offset[1]
+                };
+                inside = spec.double_arrow || relative >= 0.0;
+                (if spec.double_arrow {
+                    relative.abs()
+                } else {
+                    relative
+                } * if inside { spec.mod_front } else { spec.mod_back })
+                    / length
+            }
+        };
+        let deadzone = spec.deadzone.clamp(0.0, 0.99);
+        let mut progress = if deadzone > 0.0 {
+            (raw - deadzone) / (1.0 - deadzone)
+        } else {
+            raw
+        };
+        if spec.inwards {
+            progress = 1.0 - progress;
+        }
+        let progress = progress.clamp(0.0, 1.0);
+        let (easing, rate) = if spec.ease_outside && !inside {
+            (spec.easing_outside, spec.rate_outside)
+        } else {
+            (spec.easing, spec.rate)
+        };
+        (progress, ease(progress, easing, rate))
+    }
+
+    fn step_area_effects(&mut self) {
+        for object in &mut self.scene.objects {
+            object.area_move = [0.0, 0.0];
+            object.area_rotation = 0.0;
+            object.area_scale = [1.0, 1.0];
+            object.area_opacity = 1.0;
+        }
+        for effect_index in 0..self.areas.len() {
+            let effect = self.areas[effect_index];
+            let reference = self.area_reference(&effect.spec);
+            for object_index in 0..self.scene.objects.len() {
+                if !self.scene.objects[object_index]
+                    .groups
+                    .contains(&effect.spec.group)
+                {
+                    continue;
+                }
+                let position = self.scene.objects[object_index].transformed_position();
+                let (raw, eased) = self.area_progress(&effect, position, reference);
+                let factor = 1.0 - eased;
+                let object = &mut self.scene.objects[object_index];
+                match effect.payload {
+                    AreaPayload::Move(delta) => {
+                        object.area_move[0] += delta[0] * factor;
+                        object.area_move[1] += delta[1] * factor;
+                    }
+                    AreaPayload::Rotate(degrees) => {
+                        object.area_rotation += degrees * factor;
+                    }
+                    AreaPayload::Scale(scale) => {
+                        object.area_scale[0] *= 1.0 + (scale[0] - 1.0) * factor;
+                        object.area_scale[1] *= 1.0 + (scale[1] - 1.0) * factor;
+                    }
+                    AreaPayload::Fade { from, to } => {
+                        object.area_opacity *= to + (from - to) * raw;
+                    }
+                    AreaPayload::Tint { .. } => {
+                        // Tint contribution metadata is parsed but object/color application
+                        // is part of renderer integration and remains incomplete.
+                    }
+                }
+            }
+        }
     }
 
     fn fire_due_spawns(&mut self) {
@@ -464,6 +606,19 @@ impl TriggerRuntime {
                     hold: trigger.pulse_hold.max(0.0),
                     fade_out: trigger.pulse_fade_out.max(0.0),
                 });
+            }
+            TriggerKind::AreaMove
+            | TriggerKind::AreaRotate
+            | TriggerKind::AreaScale
+            | TriggerKind::AreaFade
+            | TriggerKind::AreaTint => {
+                if let Some(area) = trigger.area {
+                    self.areas.push(area.into());
+                }
+            }
+            TriggerKind::StopArea => {
+                self.areas
+                    .retain(|area| area.spec.effect_id != trigger.area_stop_effect_id);
             }
             TriggerKind::Toggle => {
                 if trigger.activate_group {
@@ -804,6 +959,34 @@ mod tests {
         assert!((channel.rgb[0] - 175.0 / 255.0).abs() < 0.000001);
         assert_eq!(channel.rgb[1], 1.0);
         assert_eq!(channel.rgb[2], 0.0);
+    }
+
+    #[test]
+    fn area_move_recomputes_distance_scaled_offsets_until_stopped() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,3006,2,10,3,15,51,7,222,100,225,5,538,-1,241,1,237,10;1,3024,2,60,3,15,225,5;",
+        );
+        runtime.advance(0.0, 0.0);
+        runtime.advance(11.0, 0.0);
+        assert!((runtime.scene.objects[0].area_move[0] - 8.9).abs() < 0.000001);
+        runtime.advance(50.0, 0.0);
+        assert!((runtime.scene.objects[0].area_move[0] - 5.0).abs() < 0.000001);
+        runtime.advance(61.0, 0.0);
+        assert!(runtime.areas.is_empty());
+        assert_eq!(runtime.scene.objects[0].area_move, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn area_rotate_scale_and_fade_apply_distance_factors() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,50,3,0,57,7;1,3007,2,10,3,15,51,7,222,100,225,1,270,90;1,3008,2,10,3,15,51,7,222,100,225,2,233,2,235,3;1,3009,2,10,3,15,51,7,222,100,225,3,286,1,275,0.5;",
+        );
+        runtime.advance(50.0, 0.0);
+        let object = &runtime.scene.objects[0];
+        assert!((object.area_rotation - 45.0).abs() < 0.000001);
+        assert!((object.area_scale[0] - 1.5).abs() < 0.000001);
+        assert!((object.area_scale[1] - 2.0).abs() < 0.000001);
+        assert!((object.area_opacity - 0.75).abs() < 0.000001);
     }
 
 }

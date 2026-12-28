@@ -42,7 +42,7 @@ Not implemented / not canonical yet:
 
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects, brick-destruction effects and much richer original collision semantics are missing.
 - Toggle orbs, rotated spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing; teleport behavior exists but lacks oracle validation.
-- Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/toggle/spawn behavior exists, but pulse application/filtering, camera-lock integration, area/lock/gameplay triggers, application of pulse/color state to rendered objects and oracle validation are missing.
+- Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/area/toggle/spawn behavior exists, but pulse application/filtering, camera-lock/screen-anchor integration, tint application, gameplay-coupled triggers, application of pulse/color state to rendered objects and oracle validation are missing.
 - Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces, but advanced camera triggers/effects are missing.
 - Object rendering is partial and still lacks generated glow assets/validation, exact color inheritance, correct z-order, child hierarchies, particles, camera effects and exact visual parity.
 - Real user-supplied `.gmd` comparison fixtures are available locally but intentionally excluded from the public repository; no redistributable real-level regression corpus exists yet.

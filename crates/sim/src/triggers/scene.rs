@@ -12,6 +12,12 @@ pub enum TriggerKind {
     Alpha,
     Color,
     Pulse,
+    AreaMove,
+    AreaRotate,
+    AreaScale,
+    AreaFade,
+    AreaTint,
+    StopArea,
     Toggle,
     Spawn,
 }
@@ -40,6 +46,50 @@ impl Default for ColorChannelState {
             hsv: None,
         }
     }
+}
+
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AreaSpec {
+    pub group: i32,
+    pub center_group: i32,
+    pub special: i32,
+    pub effect_id: i32,
+    pub length: f64,
+    pub offset: [f64; 2],
+    pub mod_front: f64,
+    pub mod_back: f64,
+    pub deadzone: f64,
+    pub easing: i32,
+    pub rate: f64,
+    pub ease_outside: bool,
+    pub easing_outside: i32,
+    pub rate_outside: f64,
+    /// 0 horizontal, 1 vertical, 2 radial.
+    pub direction: i32,
+    pub inwards: bool,
+    pub double_arrow: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AreaPayload {
+    Move([f64; 2]),
+    Rotate(f64),
+    Scale([f64; 2]),
+    Fade { from: f64, to: f64 },
+    Tint {
+        channel: i32,
+        amount: f64,
+        hsv: Option<HsvAdjust>,
+        main_only: bool,
+        detail_only: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AreaTrigger {
+    pub spec: AreaSpec,
+    pub payload: AreaPayload,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -82,6 +132,8 @@ pub struct TriggerObject {
     pub pulse_hsv_scaled: bool,
     pub pulse_main_only: bool,
     pub pulse_detail_only: bool,
+    pub area: Option<AreaTrigger>,
+    pub area_stop_effect_id: i32,
     pub activate_group: bool,
     pub spawn_delay: f64,
     pub radius: f64,
@@ -103,6 +155,10 @@ pub struct SceneObject {
     pub scale_center: [f64; 2],
     pub opacity: f64,
     pub active: bool,
+    pub area_move: [f64; 2],
+    pub area_rotation: f64,
+    pub area_scale: [f64; 2],
+    pub area_opacity: f64,
 }
 
 impl SceneObject {
@@ -146,10 +202,86 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         1007 => Some(TriggerKind::Alpha),
         899 => Some(TriggerKind::Color),
         1006 => Some(TriggerKind::Pulse),
+        3006 => Some(TriggerKind::AreaMove),
+        3007 => Some(TriggerKind::AreaRotate),
+        3008 => Some(TriggerKind::AreaScale),
+        3009 => Some(TriggerKind::AreaFade),
+        3010 => Some(TriggerKind::AreaTint),
+        3024 => Some(TriggerKind::StopArea),
         1049 => Some(TriggerKind::Toggle),
         1268 => Some(TriggerKind::Spawn),
         _ => None,
     }
+}
+
+fn area_spec(object: &LevelObject) -> AreaSpec {
+    AreaSpec {
+        group: numeric_property(object, "51").unwrap_or(0.0) as i32,
+        center_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
+        special: numeric_property(object, "538").unwrap_or(0.0) as i32,
+        effect_id: numeric_property(object, "225").unwrap_or(0.0) as i32,
+        length: numeric_property(object, "222").unwrap_or(0.0),
+        offset: [
+            numeric_property(object, "220").unwrap_or(0.0),
+            numeric_property(object, "252").unwrap_or(0.0),
+        ],
+        mod_front: numeric_property(object, "263").unwrap_or(1.0),
+        mod_back: numeric_property(object, "264").unwrap_or(1.0),
+        deadzone: numeric_property(object, "282").unwrap_or(0.0),
+        easing: numeric_property(object, "242").unwrap_or(0.0) as i32,
+        rate: numeric_property(object, "243").unwrap_or(0.0),
+        ease_outside: bool_property(object, "261"),
+        easing_outside: numeric_property(object, "248").unwrap_or(0.0) as i32,
+        rate_outside: numeric_property(object, "249").unwrap_or(0.0),
+        direction: match numeric_property(object, "262").unwrap_or(0.0) as i32 {
+            1 => 0,
+            2 => 1,
+            _ => 2,
+        },
+        inwards: bool_property(object, "276"),
+        double_arrow: bool_property(object, "283"),
+    }
+}
+
+fn area_trigger(object: &LevelObject) -> Option<AreaTrigger> {
+    let spec = area_spec(object);
+    let payload = match object.id()? {
+        3006 => {
+            let delta = if bool_property(object, "241") {
+                [
+                    numeric_property(object, "237").unwrap_or(0.0),
+                    numeric_property(object, "239").unwrap_or(0.0),
+                ]
+            } else {
+                let angle = numeric_property(object, "231").unwrap_or(0.0).to_radians();
+                let distance = numeric_property(object, "218").unwrap_or(0.0);
+                [distance * angle.sin(), distance * angle.cos()]
+            };
+            AreaPayload::Move(delta)
+        }
+        3007 => AreaPayload::Rotate(numeric_property(object, "270").unwrap_or(0.0)),
+        3008 => AreaPayload::Scale([
+            numeric_property(object, "233").unwrap_or(1.0),
+            numeric_property(object, "235").unwrap_or(1.0),
+        ]),
+        3009 => AreaPayload::Fade {
+            from: numeric_property(object, "286").unwrap_or(1.0),
+            to: numeric_property(object, "275").unwrap_or(1.0),
+        },
+        3010 => AreaPayload::Tint {
+            channel: numeric_property(object, "260").unwrap_or(0.0) as i32,
+            amount: numeric_property(object, "265").unwrap_or(1.0),
+            hsv: if bool_property(object, "278") {
+                object.get("49").and_then(HsvAdjust::parse)
+            } else {
+                None
+            },
+            main_only: bool_property(object, "65"),
+            detail_only: bool_property(object, "66"),
+        },
+        _ => return None,
+    };
+    Some(AreaTrigger { spec, payload })
 }
 
 impl TriggerScene {
@@ -207,6 +339,10 @@ impl TriggerScene {
                 scale_center: [x, y],
                 opacity: 1.0,
                 active: true,
+                area_move: [0.0, 0.0],
+                area_rotation: 0.0,
+                area_scale: [1.0, 1.0],
+                area_opacity: 1.0,
             });
             if let Some(kind) = trigger_kind(id) {
                 triggers.push(TriggerObject {
@@ -289,6 +425,8 @@ impl TriggerScene {
                         .unwrap_or(true),
                     pulse_main_only: bool_property(object, "65"),
                     pulse_detail_only: bool_property(object, "66"),
+                    area: area_trigger(object),
+                    area_stop_effect_id: numeric_property(object, "225").unwrap_or(0.0) as i32,
                     activate_group: bool_property(object, "56"),
                     spawn_delay: numeric_property(object, "63").unwrap_or(0.0),
                     radius: 15.0
