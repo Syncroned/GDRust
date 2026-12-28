@@ -1,6 +1,6 @@
 use crate::level::{
     DualPortal, DynamicCollisionBinding, DynamicCollisionShape, MirrorPortal, ModePortal,
-    SpeedPortal, TeleportPortal,
+    SpeedPortal, TeleportPortal, ToggleOrb,
 };
 use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
@@ -17,6 +17,7 @@ struct DynamicInteractionBaseline {
     gravity_portals: usize,
     size_portals: usize,
     teleport_portals: usize,
+    toggle_orbs: usize,
     dual_portals: usize,
     mirror_portals: usize,
     pads: usize,
@@ -44,6 +45,8 @@ pub struct GameplayKernel {
     pub size_portals: Vec<SizePortal>,
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
+    pub toggle_orbs: Vec<ToggleOrb>,
+    pub toggle_orb_activations: Vec<(i32, bool)>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
@@ -59,6 +62,8 @@ pub struct GameplayKernel {
     pub secondary_spider: SpiderKernel,
     pub secondary_swing: SwingKernel,
     teleport_latches: Vec<bool>,
+    toggle_orb_latches: Vec<bool>,
+    toggle_orb_input_consumed: bool,
     dual_latches: Vec<bool>,
     active_mode: GameMode,
     secondary_active_mode: GameMode,
@@ -92,6 +97,8 @@ impl GameplayKernel {
             size_portals: Vec::new(),
             dash_stops: CollisionList::default(),
             teleport_portals: Vec::new(),
+            toggle_orbs: Vec::new(),
+            toggle_orb_activations: Vec::new(),
             dual_portals: Vec::new(),
             mirror_portals: Vec::new(),
             dynamic_bindings: Vec::new(),
@@ -105,6 +112,8 @@ impl GameplayKernel {
             secondary_spider: SpiderKernel::normal_speed(),
             secondary_swing: SwingKernel::normal_speed(),
             teleport_latches: Vec::new(),
+            toggle_orb_latches: Vec::new(),
+            toggle_orb_input_consumed: false,
             dual_latches: Vec::new(),
             active_mode: GameMode::Cube,
             secondary_active_mode: GameMode::Cube,
@@ -130,6 +139,7 @@ impl GameplayKernel {
             gravity_portals: self.gravity_portals.len(),
             size_portals: self.size_portals.len(),
             teleport_portals: self.teleport_portals.len(),
+            toggle_orbs: self.toggle_orbs.len(),
             dual_portals: self.dual_portals.len(),
             mirror_portals: self.mirror_portals.len(),
             pads: self.cube.pads.len(),
@@ -141,6 +151,7 @@ impl GameplayKernel {
         self.gravity_portals.truncate(baseline.gravity_portals);
         self.size_portals.truncate(baseline.size_portals);
         self.teleport_portals.truncate(baseline.teleport_portals);
+        self.toggle_orbs.truncate(baseline.toggle_orbs);
         self.dual_portals.truncate(baseline.dual_portals);
         self.mirror_portals.truncate(baseline.mirror_portals);
         self.cube.pads.truncate(baseline.pads);
@@ -205,6 +216,14 @@ impl GameplayKernel {
                     self.cube.slopes.push_dynamic(slope);
                     self.secondary_cube.slopes.push_dynamic(slope);
                 }
+                DynamicCollisionShape::ToggleOrb {
+                    target_group,
+                    activate_group,
+                } => self.toggle_orbs.push(ToggleOrb {
+                    collision,
+                    target_group,
+                    activate_group,
+                }),
                 DynamicCollisionShape::DashStop => self.dash_stops.push_dynamic(collision),
                 DynamicCollisionShape::DualPortal { exit } => {
                     self.dual_portals.push(DualPortal { collision, exit });
@@ -630,6 +649,28 @@ impl GameplayKernel {
         }
     }
 
+    fn collide_toggle_orbs(&mut self, state: &PlayerState, input: InputState) {
+        if !input.jump_held {
+            self.toggle_orb_input_consumed = false;
+        }
+        if state.dead || self.toggle_orbs.is_empty() || !input.jump_held || self.toggle_orb_input_consumed {
+            return;
+        }
+        if self.toggle_orb_latches.len() != self.toggle_orbs.len() {
+            self.toggle_orb_latches.resize(self.toggle_orbs.len(), false);
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for index in 0..self.toggle_orbs.len() {
+            let orb = self.toggle_orbs[index];
+            if boxes_overlap(outer, orb.collision) {
+                self.toggle_orb_activations
+                    .push((orb.target_group, orb.activate_group));
+                self.toggle_orb_input_consumed = true;
+                break;
+            }
+        }
+    }
+
     /// Teleport portal/orb behavior reconstructed from `teleportPlayer` and the
     /// group-target resolution rules documented in GDPlayer. This is not yet
     /// executable-oracle validated because the object-spec harness does not build
@@ -848,12 +889,14 @@ impl PhysicsKernel for GameplayKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
         state.dual_active = state.dual_player.is_some();
+        self.toggle_orb_activations.clear();
         self.pre_mode_upside_down = state.upside_down;
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
 
         self.collide_noncube_rings(state, input);
         self.collide_flying_rings(state, input);
         self.collide_noncube_pads(state);
+        self.collide_toggle_orbs(state, input);
         self.collide_teleport_portals(state, input);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let mut speed_portal_x = f64::NEG_INFINITY;

@@ -43,3 +43,5 @@ Partial gameplay-object support exists for solid rectangles, rectangular/circula
 ## Required regression fixtures
 
 Every supplied real level must become a regression fixture. Four user-supplied GMDs are present locally under `fixtures/external/` and intentionally excluded from the public repository; no redistributable real-level corpus exists yet.
+
+- Toggle orb1594: collision import, target-group key51 and activate key56 runtime foundation implemented; dynamic grouped movement is synchronized, while oracle validation and dual-player activation remain open.

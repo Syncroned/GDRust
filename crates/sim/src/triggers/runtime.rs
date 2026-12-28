@@ -625,6 +625,12 @@ impl TriggerRuntime {
         }
     }
 
+    pub fn apply_toggle_orb(&mut self, group: i32, active: bool) {
+        if group != 0 {
+            self.set_group_active(group, active);
+        }
+    }
+
     fn set_group_active(&mut self, group: i32, active: bool) {
         if active {
             self.disabled_groups.remove(&group);

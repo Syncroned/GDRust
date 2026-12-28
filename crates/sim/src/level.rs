@@ -28,6 +28,7 @@ pub struct StaticLevelCollision {
     pub spider_orbs: CollisionList<OrientedCollisionObject>,
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
+    pub toggle_orbs: Vec<ToggleOrb>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
@@ -76,6 +77,10 @@ pub enum DynamicCollisionShape {
     SpiderPad { facing_down: bool },
     SpiderOrb { facing_down: bool },
     DashStop,
+    ToggleOrb {
+        target_group: i32,
+        activate_group: bool,
+    },
     DualPortal { exit: bool },
     MirrorPortal { mirrored: bool },
 }
@@ -90,6 +95,13 @@ pub struct DynamicCollisionBinding {
     pub level_y: f64,
     pub width: f64,
     pub height: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ToggleOrb {
+    pub collision: SolidBox,
+    pub target_group: i32,
+    pub activate_group: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -121,6 +133,7 @@ pub struct StaticCollisionStats {
     pub imported_spider_orbs: usize,
     pub imported_dash_stops: usize,
     pub imported_teleport_portals: usize,
+    pub imported_toggle_orbs: usize,
     pub imported_dual_portals: usize,
     pub imported_mirror_portals: usize,
     pub arbitrary_angle_objects: usize,
@@ -237,6 +250,7 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 43
                 || hitbox.object_type == 44
                 || hitbox.object_type == 28
+                || hitbox.object_type == 36
                 || hitbox.object_type == 46
                 || hitbox.object_type == 23
                 || hitbox.object_type == 24
@@ -330,6 +344,14 @@ impl StaticLevelCollision {
             } else if hitbox.object_type == 23 || hitbox.object_type == 24 {
                 Some(DynamicCollisionShape::DualPortal {
                     exit: hitbox.object_type == 24,
+                })
+            } else if hitbox.object_type == 36 {
+                Some(DynamicCollisionShape::ToggleOrb {
+                    target_group: object
+                        .get("51")
+                        .and_then(|value| value.parse::<i32>().ok())
+                        .unwrap_or(0),
+                    activate_group: object.get("56") == Some("1"),
                 })
             } else if id == 1829 {
                 Some(DynamicCollisionShape::DashStop)
@@ -476,6 +498,18 @@ impl StaticLevelCollision {
                     });
                 }
                 out.stats.imported_dual_portals += 1;
+            } else if hitbox.object_type == 36 {
+                if !dynamic_collision {
+                    out.toggle_orbs.push(ToggleOrb {
+                        collision: collision_box,
+                        target_group: object
+                            .get("51")
+                            .and_then(|value| value.parse::<i32>().ok())
+                            .unwrap_or(0),
+                        activate_group: object.get("56") == Some("1"),
+                    });
+                }
+                out.stats.imported_toggle_orbs += 1;
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
                 let bool_property = |key: &str| object.get(key) == Some("1");
                 let number_property = |key: &str| {
@@ -553,6 +587,15 @@ mod tests {
     use super::*;
     use crate::world::HazardObject;
     use gd_level::parse_level_data;
+
+    #[test]
+    fn imports_toggle_orb_target_properties() {
+        let level = parse_level_data("kA6,0;1,1594,2,50,3,15,51,7,56,1;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_toggle_orbs, 1);
+        assert_eq!(collision.toggle_orbs[0].target_group, 7);
+        assert!(collision.toggle_orbs[0].activate_group);
+    }
 
     #[test]
     fn imports_teleport_target_properties() {

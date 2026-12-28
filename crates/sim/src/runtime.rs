@@ -43,6 +43,10 @@ impl LevelRuntime {
     pub fn step(&mut self, input: InputState, dt_seconds: f64) {
         let jump_pressed = input.jump_held && !self.previous_jump_held;
         self.kernel.step(&mut self.player, input, dt_seconds);
+        let toggle_orbs = std::mem::take(&mut self.kernel.toggle_orb_activations);
+        for (group, active) in toggle_orbs {
+            self.trigger_runtime.apply_toggle_orb(group, active);
+        }
         FollowCamera::default().update(&self.player, &mut self.camera);
         self.trigger_runtime.advance_with_player_input(
             self.player.x,
@@ -123,6 +127,37 @@ mod tests {
         assert!(!runtime.player.dead);
         assert_eq!(runtime.player.x, 0.0);
         assert_eq!(runtime.trigger_runtime.scene.objects[0].move_offset, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn toggle_orb_input_disables_target_group() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,0,3,0,57,7;",
+        ));
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.toggle_orbs.push(crate::level::ToggleOrb {
+            collision: crate::world::SolidBox::from_level_center(50.0, 15.0, 36.0, 36.0),
+            target_group: 7,
+            activate_group: false,
+        });
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(scene),
+        );
+        for _ in 0..40 {
+            runtime.step(
+                InputState {
+                    jump_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+        }
+        assert!(!runtime.trigger_runtime.scene.objects[0].active);
     }
 
     #[test]
