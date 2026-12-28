@@ -1113,6 +1113,42 @@ mod tests {
     }
 
     #[test]
+    fn matches_scaled_circle_hazard_collision_oracle() {
+        #[derive(serde::Deserialize)]
+        struct ScaledCircleTrace {
+            cases: Vec<ScaledCircleCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct ScaledCircleCase {
+            sx: f64,
+            sy: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: ScaledCircleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/scaled_circle_hazard_collision.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let level = gd_level::parse_level_data(&format!(
+                "kA6,0;1,88,2,60,3,45,128,{},129,{};",
+                case.sx, case.sy
+            ));
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.hazards = collision.hazards;
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!((state.x - sample.x).abs() < 0.000001, "scale {},{} tick {} x", case.sx, case.sy, sample.tick);
+                assert_eq!(state.dead, sample.dead, "scale {},{} tick {} death", case.sx, case.sy, sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn collision_block_is_nonphysical_in_oracle_trace() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/collision_block_nonphysical.json"

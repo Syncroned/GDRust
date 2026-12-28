@@ -138,3 +138,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Oracle-validated rotated rectangular solid collision for object1568: arbitrary45-degree rotation keeps unrotated axis-aligned collision dimensions, while exact quarter rotations transpose width and height.
 
 - Oracle-validated positive object scaling for rectangular solids across uniform and non-uniform scale cases; horizontal collision dimensions scale exactly with key128.
+
+- Oracle-validated circular hazard scaling: explicit radii scale by the larger absolute object-axis scale, including non-uniform scale combinations.
