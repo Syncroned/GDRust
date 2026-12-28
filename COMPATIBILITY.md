@@ -25,14 +25,14 @@ Geometry Dash 2.2 is canonical. Older versions are secondary compatibility targe
 | Unknown metadata keys | preserved lexically by parser |
 | Numeric lexical text | preserved in parser representation |
 | Version detection | not implemented |
-| Large levels | not benchmarked |
+| Large levels | parsed and benchmarked locally | hot large-level package loads are roughly 16-43 ms for 52k-79k-object fixtures on the VM; fixtures remain local-only |
 | Writer/round-trip support | low-level serialization only, not container export |
 
 ## Geometry Dash versions
 
 | Version | Status |
 | --- | --- |
-| 2.2 / 2.2091 | canonical target; runtime behavior not yet implemented |
+| 2.2 / 2.2091 | canonical target; partial oracle-validated runtime behavior implemented |
 | 2.1 and older | compatibility target only; no behavior implemented |
 | pre-2.0 | compatibility target only; no behavior implemented |
 
@@ -42,4 +42,4 @@ Partial gameplay-object support exists for solid rectangles, rectangular/circula
 
 ## Required regression fixtures
 
-Every supplied real level must become a regression fixture. No real user-supplied fixtures are currently present on the VM.
+Every supplied real level must become a regression fixture. Four user-supplied GMDs are present locally under `fixtures/external/` and intentionally excluded from the public repository; no redistributable real-level corpus exists yet.
