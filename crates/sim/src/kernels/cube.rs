@@ -1,6 +1,6 @@
+use crate::kernels::static_collision::collide_rectangular_objects;
 use crate::world::{
-    JumpPad, JumpRing, PadKind, RingKind, SolidBox, boxes_overlap, player_inner_box_scaled,
-    player_outer_box_scaled,
+    JumpPad, JumpRing, PadKind, RingKind, SolidBox, boxes_overlap, player_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
@@ -147,46 +147,8 @@ impl CubeKernel {
         }
     }
 
-    /// First-pass solid collision model derived from executable-oracle probes.
-    ///
-    /// A top contact is permissive at thin horizontal edges and is decided with the outer player
-    /// rectangle plus the inner rectangle's bottom edge. Non-top inner-rectangle overlap is fatal
-    /// for a normal cube in these probes, including side and ceiling contact.
     fn collide_static_solids(&mut self, state: &mut PlayerState) {
-        if state.dead || (self.solids.is_empty() && self.hazards.is_empty()) {
-            return;
-        }
-
-        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
-        for hazard in &self.hazards {
-            if boxes_overlap(outer, *hazard) {
-                state.dead = true;
-                return;
-            }
-        }
-
-        let inner = player_inner_box_scaled(state.x, state.y, state.scale);
-        let mut landed = false;
-        for solid in &self.solids {
-            if boxes_overlap(outer, *solid) && inner.bottom >= solid.top {
-                state.y = solid.top + 15.0 * state.scale;
-                state.velocity_y = 0.0;
-                state.on_ground = true;
-                landed = true;
-                break;
-            }
-        }
-        if landed {
-            return;
-        }
-
-        let inner = player_inner_box_scaled(state.x, state.y, state.scale);
-        for solid in &self.solids {
-            if boxes_overlap(inner, *solid) {
-                state.dead = true;
-                return;
-            }
-        }
+        collide_rectangular_objects(state, &self.solids, &self.hazards);
     }
 }
 

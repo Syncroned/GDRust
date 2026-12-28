@@ -71,10 +71,7 @@ impl GameplayKernel {
 
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
         state.mode = mode;
-        state.on_ground = matches!(
-            mode,
-            GameMode::Cube | GameMode::Ball | GameMode::Robot | GameMode::Spider
-        );
+        state.on_ground = matches!(mode, GameMode::Cube | GameMode::Ball | GameMode::Robot);
     }
 }
 
@@ -254,6 +251,80 @@ mod tests {
                 sample.tick
             );
             assert_eq!(state.dead, sample.dead, "tick {} dead", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_non_cube_block_death_oracles() {
+        for (oracle_text, mode) in [
+            (
+                include_str!("../../../../fixtures/traces/ball_block_death.json"),
+                GameMode::Ball,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/ufo_block_death.json"),
+                GameMode::Ufo,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/robot_block_death.json"),
+                GameMode::Robot,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/spider_block_death.json"),
+                GameMode::Spider,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/swing_block_death.json"),
+                GameMode::Swing,
+            ),
+        ] {
+            let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.mode_portals.push(ModePortal {
+                collision: SolidBox::from_level_center(20.0, 15.0, 34.0, 86.0),
+                mode,
+            });
+            let solid = SolidBox::from_level_center(200.0, 15.0, 30.0, 30.0);
+            match mode {
+                GameMode::Ball => kernel.ball.solids.push(solid),
+                GameMode::Ufo => kernel.ufo.solids.push(solid),
+                GameMode::Robot => kernel.robot.solids.push(solid),
+                GameMode::Spider => kernel.spider.solids.push(solid),
+                GameMode::Swing => kernel.swing.solids.push(solid),
+                _ => unreachable!(),
+            }
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "{mode:?} tick {} {}: actual {:?}, oracle {:?}",
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.mode,
+                    oracle_mode(&sample.mode),
+                    "tick {}",
+                    sample.tick
+                );
+                assert_eq!(
+                    state.dead, sample.dead,
+                    "{mode:?} tick {} dead",
+                    sample.tick
+                );
+            }
         }
     }
 

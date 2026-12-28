@@ -4,6 +4,7 @@ pub mod gameplay;
 pub mod robot;
 pub mod ship;
 pub mod spider;
+pub mod static_collision;
 pub mod swing;
 pub mod ufo;
 pub mod wave;

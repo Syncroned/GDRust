@@ -1,3 +1,5 @@
+use crate::kernels::static_collision::collide_rectangular_objects;
+use crate::world::SolidBox;
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size robot movement in empty floor bounds.
@@ -6,6 +8,8 @@ pub struct RobotKernel {
     pub speed_units_per_second: f64,
     pub floor_center_y: f64,
     press_consumed: bool,
+    pub solids: Vec<SolidBox>,
+    pub hazards: Vec<SolidBox>,
     boost_ticks: u32,
     jump_active: bool,
 }
@@ -22,6 +26,8 @@ impl RobotKernel {
             speed_units_per_second: 311.5801048278809,
             floor_center_y: 105.0,
             press_consumed: false,
+            solids: Vec::new(),
+            hazards: Vec::new(),
             boost_ticks: 0,
             jump_active: false,
         }
@@ -61,6 +67,8 @@ impl PhysicsKernel for RobotKernel {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
         }
+
+        collide_rectangular_objects(state, &self.solids, &self.hazards);
 
         if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
             state.y = self.floor_center_y;
