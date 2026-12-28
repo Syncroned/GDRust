@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod camera;
 pub mod checkpoint;
+pub mod dynamic_collision;
 pub mod runtime;
 pub mod kernels;
 pub mod level;
@@ -18,6 +19,7 @@ pub use kernels::{
     BallKernel, CubeKernel, GameplayKernel, RobotKernel, ShipKernel, SpiderKernel, SwingKernel,
     UfoKernel, WaveKernel,
 };
+pub use dynamic_collision::apply_dynamic_collision;
 pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use runtime::LevelRuntime;
 pub use trace::{InputEvent, InputKind, StateSample, Trace};

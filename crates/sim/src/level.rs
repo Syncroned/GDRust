@@ -30,6 +30,7 @@ pub struct StaticLevelCollision {
     pub teleport_portals: Vec<TeleportPortal>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
+    pub dynamic_bindings: Vec<DynamicCollisionBinding>,
     pub stats: StaticCollisionStats,
 }
 
@@ -58,6 +59,25 @@ pub struct DualPortal {
 pub struct MirrorPortal {
     pub collision: SolidBox,
     pub mirrored: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum DynamicCollisionShape {
+    Solid,
+    HazardRect,
+    HazardCircle { radius: f64 },
+}
+
+/// Authored collision geometry for an object that belongs to a trigger group and can therefore
+/// move, scale or be toggled at runtime. Positions are level-space center coordinates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DynamicCollisionBinding {
+    pub ordinal: usize,
+    pub shape: DynamicCollisionShape,
+    pub x: f64,
+    pub level_y: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -95,6 +115,14 @@ pub struct StaticCollisionStats {
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
     pub unknown_objects: usize,
+}
+
+fn object_has_groups(object: &gd_level::LevelObject) -> bool {
+    ["57", "64", "67"]
+        .iter()
+        .filter_map(|key| object.get(key))
+        .flat_map(|value| value.split('.'))
+        .any(|part| part.trim().parse::<i32>().is_ok_and(|group| group != 0))
 }
 
 fn object_group_list_contains(value: Option<&str>, wanted: i32) -> bool {
@@ -237,8 +265,41 @@ impl StaticLevelCollision {
             }
             let collision_box =
                 SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height);
+            let dynamic_collision_shape = if hitbox.object_type == 0
+                || hitbox.object_type == 21
+                || hitbox.object_type == 39
+            {
+                Some(DynamicCollisionShape::Solid)
+            } else if hitbox.object_type == 2 {
+                let maximum_scale = scale_x.abs().max(scale_y.abs());
+                let radius = if hitbox.radius != 0.0 {
+                    hitbox.radius * maximum_scale
+                } else {
+                    hitbox.radius_share * base_width * hitbox.multiplier_x * scale_x.abs()
+                };
+                Some(if radius > 0.0 {
+                    DynamicCollisionShape::HazardCircle { radius }
+                } else {
+                    DynamicCollisionShape::HazardRect
+                })
+            } else {
+                None
+            };
+            let dynamic_collision = dynamic_collision_shape.is_some() && object_has_groups(object);
+            if dynamic_collision {
+                out.dynamic_bindings.push(DynamicCollisionBinding {
+                    ordinal: object.ordinal,
+                    shape: dynamic_collision_shape.unwrap(),
+                    x: f64::from(x),
+                    level_y: f64::from(level_y),
+                    width,
+                    height,
+                });
+            }
             if hitbox.object_type == 0 || hitbox.object_type == 21 || hitbox.object_type == 39 {
-                out.solids.push(collision_box);
+                if !dynamic_collision {
+                    out.solids.push(collision_box);
+                }
                 out.stats.imported_solids += 1;
             } else if hitbox.object_type == 25 {
                 if quarter_rotation && quarter_turns.rem_euclid(4) == 0 {
@@ -256,15 +317,17 @@ impl StaticLevelCollision {
                 } else {
                     hitbox.radius_share * base_width * hitbox.multiplier_x * scale_x.abs()
                 };
-                if radius > 0.0 {
-                    out.hazards
-                        .push(HazardObject::Circle(CircularHazard::from_level_center(
-                            f64::from(x),
-                            f64::from(level_y),
-                            radius,
-                        )));
-                } else {
-                    out.hazards.push(HazardObject::Rect(collision_box));
+                if !dynamic_collision {
+                    if radius > 0.0 {
+                        out.hazards
+                            .push(HazardObject::Circle(CircularHazard::from_level_center(
+                                f64::from(x),
+                                f64::from(level_y),
+                                radius,
+                            )));
+                    } else {
+                        out.hazards.push(HazardObject::Rect(collision_box));
+                    }
                 }
                 out.stats.imported_hazards += 1;
             } else if let Some(mode) = portal_mode {

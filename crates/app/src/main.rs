@@ -137,6 +137,7 @@ fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLeve
     kernel.teleport_portals = collision.teleport_portals.clone();
     kernel.dual_portals = collision.dual_portals.clone();
     kernel.mirror_portals = collision.mirror_portals.clone();
+    kernel.dynamic_bindings = collision.dynamic_bindings.clone();
 }
 
 fn start_mode(package: &LevelPackage) -> GameMode {
@@ -279,6 +280,7 @@ fn main() -> Result<()> {
             state.scale = if state.mini { 0.6 } else { 1.0 };
             state.upside_down = header_value(&package, "kA11") == Some("1");
             let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
+            kernel.sync_dynamic_collision(&trigger_runtime.scene);
             let mut camera = gd_sim::CameraState::default();
             let follow_camera = FollowCamera::default();
             let mut samples = Vec::new();
@@ -300,6 +302,7 @@ fn main() -> Result<()> {
                     hold && tick == 2,
                     jump_held,
                 );
+                kernel.sync_dynamic_collision(&trigger_runtime.scene);
                 samples.push(state.clone());
                 if state.dead {
                     break;
@@ -442,6 +445,7 @@ fn main() -> Result<()> {
             let mut camera = gd_sim::CameraState::default();
             let follow_camera = FollowCamera::default();
             let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
+            kernel.sync_dynamic_collision(&trigger_runtime.scene);
             for tick in 1..=ticks {
                 kernel.step(
                     &mut player_state,
@@ -459,6 +463,7 @@ fn main() -> Result<()> {
                     hold && tick == 2,
                     hold && tick >= 2,
                 );
+                kernel.sync_dynamic_collision(&trigger_runtime.scene);
                 if player_state.dead {
                     break;
                 }

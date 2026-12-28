@@ -1,4 +1,6 @@
-use crate::level::{DualPortal, MirrorPortal, ModePortal, SpeedPortal, TeleportPortal};
+use crate::level::{
+    DualPortal, DynamicCollisionBinding, MirrorPortal, ModePortal, SpeedPortal, TeleportPortal,
+};
 use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
@@ -30,6 +32,7 @@ pub struct GameplayKernel {
     pub teleport_portals: Vec<TeleportPortal>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
+    pub dynamic_bindings: Vec<DynamicCollisionBinding>,
     pub mirrored: bool,
     /// Independent movement kernels for the companion player. Gameplay-level object interaction
     /// remains primary-player-only until dual object collision is reverse-engineered further.
@@ -76,6 +79,7 @@ impl GameplayKernel {
             teleport_portals: Vec::new(),
             dual_portals: Vec::new(),
             mirror_portals: Vec::new(),
+            dynamic_bindings: Vec::new(),
             mirrored: false,
             secondary_cube: CubeKernel::normal_speed(),
             secondary_ship: ShipKernel::normal_speed(),
@@ -95,6 +99,43 @@ impl GameplayKernel {
             pre_mode_upside_down: false,
         }
     }
+
+    /// Synchronize trigger-controlled solid and hazard geometry into every mode kernel.
+    ///
+    /// Static geometry remains in each kernel's broad-phase list; only grouped objects are
+    /// rebuilt here. Rotated rectangles are still represented by their axis-aligned bases.
+    pub fn sync_dynamic_collision(&mut self, scene: &crate::triggers::TriggerScene) {
+        if self.dynamic_bindings.is_empty() {
+            return;
+        }
+        macro_rules! sync_kernel {
+            ($kernel:expr) => {
+                crate::apply_dynamic_collision(
+                    &self.dynamic_bindings,
+                    scene,
+                    &mut $kernel.solids,
+                    &mut $kernel.hazards,
+                );
+            };
+        }
+        sync_kernel!(self.cube);
+        sync_kernel!(self.ship);
+        sync_kernel!(self.ball);
+        sync_kernel!(self.ufo);
+        sync_kernel!(self.wave);
+        sync_kernel!(self.robot);
+        sync_kernel!(self.spider);
+        sync_kernel!(self.swing);
+        sync_kernel!(self.secondary_cube);
+        sync_kernel!(self.secondary_ship);
+        sync_kernel!(self.secondary_ball);
+        sync_kernel!(self.secondary_ufo);
+        sync_kernel!(self.secondary_wave);
+        sync_kernel!(self.secondary_robot);
+        sync_kernel!(self.secondary_spider);
+        sync_kernel!(self.secondary_swing);
+    }
+
 
     pub fn set_start_mode(&mut self, state: &mut PlayerState, mode: GameMode) {
         self.active_mode = mode;

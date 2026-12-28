@@ -204,6 +204,8 @@ impl HazardObject {
 pub struct CollisionList<T = SolidBox> {
     items: Vec<T>,
     cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
+    dynamic_items: Vec<T>,
+    dynamic_cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
 }
 
 impl<T> Default for CollisionList<T> {
@@ -211,6 +213,8 @@ impl<T> Default for CollisionList<T> {
         Self {
             items: Vec::new(),
             cells: std::collections::HashMap::new(),
+            dynamic_items: Vec::new(),
+            dynamic_cells: std::collections::HashMap::new(),
         }
     }
 }
@@ -241,6 +245,28 @@ where
         self.items.push(object);
     }
 
+    pub fn clear_dynamic(&mut self) {
+        self.dynamic_items.clear();
+        self.dynamic_cells.clear();
+    }
+
+    pub fn push_dynamic(&mut self, object: T) {
+        let index = self.dynamic_items.len();
+        let bounds = object.bounds();
+        let (min_x, max_x) = Self::cell_range(bounds.left, bounds.right);
+        let (min_y, max_y) = Self::cell_range(bounds.bottom, bounds.top);
+        for x in min_x..=max_x {
+            for y in min_y..=max_y {
+                self.dynamic_cells.entry((x, y)).or_default().push(index);
+            }
+        }
+        self.dynamic_items.push(object);
+    }
+
+    pub fn dynamic_len(&self) -> usize {
+        self.dynamic_items.len()
+    }
+
     pub fn overlapping(&self, area: SolidBox) -> Vec<T> {
         let (min_x, max_x) = Self::cell_range(area.left, area.right);
         let (min_y, max_y) = Self::cell_range(area.bottom, area.top);
@@ -254,9 +280,24 @@ where
         }
         indices.sort_unstable();
         indices.dedup();
+        let mut dynamic_indices = Vec::new();
+        for x in min_x..=max_x {
+            for y in min_y..=max_y {
+                if let Some(cell) = self.dynamic_cells.get(&(x, y)) {
+                    dynamic_indices.extend(cell.iter().copied());
+                }
+            }
+        }
+        dynamic_indices.sort_unstable();
+        dynamic_indices.dedup();
         indices
             .into_iter()
             .map(|index| self.items[index])
+            .chain(
+                dynamic_indices
+                    .into_iter()
+                    .map(|index| self.dynamic_items[index]),
+            )
             .filter(|object| boxes_overlap(object.bounds(), area))
             .collect()
     }

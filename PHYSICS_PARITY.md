@@ -122,3 +122,5 @@ Do not normalize, clamp or re-represent values unless the transformation is prov
 Mirror-portal activation and deactivation positions are oracle-backed for the foundational cube case. Mirroring affects screen orientation, not the sign of world-space horizontal integration.
 
 - Practice checkpoint orchestration restores player, kernel latch, camera and trigger-scene state; exact death-animation timing and interactive object memory outside represented triggers remain incomplete.
+
+- Grouped solid and hazard collision now tracks move/scale/toggle trigger state across all mode kernels. Rotate triggers orbit object centers, but rotated rectangular collision shapes remain approximated as axis-aligned; portals, pads, rings, slopes and other interactions are not yet dynamically synchronized.

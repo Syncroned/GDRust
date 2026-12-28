@@ -22,10 +22,11 @@ pub struct LevelRuntime {
 impl LevelRuntime {
     pub fn new(
         player: PlayerState,
-        kernel: GameplayKernel,
+        mut kernel: GameplayKernel,
         trigger_runtime: TriggerRuntime,
     ) -> Self {
         let camera = CameraState::default();
+        kernel.sync_dynamic_collision(&trigger_runtime.scene);
         let initial_snapshot =
             SimulationSnapshot::capture_with_triggers(&player, &kernel, &camera, &trigger_runtime);
         Self {
@@ -50,6 +51,8 @@ impl LevelRuntime {
             jump_pressed,
             input.jump_held,
         );
+        self.kernel
+            .sync_dynamic_collision(&self.trigger_runtime.scene);
         self.previous_jump_held = input.jump_held;
     }
 
@@ -120,6 +123,33 @@ mod tests {
         assert!(!runtime.player.dead);
         assert_eq!(runtime.player.x, 0.0);
         assert_eq!(runtime.trigger_runtime.scene.objects[0].move_offset, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn moving_grouped_solid_updates_gameplay_collision() {
+        let level = parse_level_data(
+            "kA6,0;1,1,2,100,3,15,57,7;1,901,2,-10,3,0,51,7,28,100;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.dynamic_bindings.len(), 1);
+        assert!(collision.solids.is_empty());
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.solids = collision.solids.clone();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        for _ in 0..80 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert!(!runtime.player.dead, "player died at {runtime:?}");
+        assert!(runtime.player.x > 100.0);
     }
 
     #[test]
