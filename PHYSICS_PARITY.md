@@ -28,7 +28,7 @@ Partially implemented and oracle-probed:
 - Mode and speed portal activation.
 - Gravity and size portal activation, including mini scale behavior.
 - Green gravity modulator per-tick gravity toggling and vertical-velocity halving; the isolated oracle trace currently matches within 3e-4 because exact floating-point/rounding ordering remains unresolved.
-- Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held and correct orb-type-dependent continued-held jump consumption after landing, plus basic green/pink dash-orb hold/release behavior.
+- Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held, correct orb-type-dependent continued-held jump consumption after landing, and mini-size impulse scaling, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
 - Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
 - Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
@@ -56,6 +56,7 @@ Not implemented:
 | Normal-speed cube flat-ground motion | 240-tick translated executable trace in `fixtures/traces/cube_hold_normal.json` | medium | Rust matches x/y/vy/ground state exactly within 1e-6 for the trace |
 | Normal cube jump/gravity values | Empirical translated executable trace: jump velocity 11.18/frame, gravity 0.864/frame, vertical position factor 0.9 | medium | implemented only for flat ground |
 | Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
+| Mini cube jump-orb scaling | Oracle traces `cube_mini_rings.json` for yellow/pink/gravity/green/black/red rings after a mini portal | medium | six 140-tick cases match positions and mode/scale state; the gravity ring retains an activation-tick velocity residual below 6e-4 caused by unresolved oracle rounding/ordering |
 | Wave speed scaling | Oracle trace `wave_speed_sweep.json` across coefficients 0.7, 0.9, 1.1, 1.3 and 1.6 | medium-high | vertical velocity uses exact table values 4.186, 5.193, 6.457, 7.8 and 9.6 units/frame; positional diagonal motion follows calibrated horizontal speed and matches within 1e-6 |
 | Ball and robot speed scaling | Oracle traces `ball_speed_sweep.json` and `robot_speed_sweep.json` across the same five coefficients | medium-high | speed-dependent flip/jump and robot gravity values match exactly; long accumulated y position matches within 5e-5 for ball and 2e-5 for robot due residual floating-point sequencing |
 | Inverted ship/UFO/robot movement | Oracle input-pattern traces `ship_upside_pattern.json`, `ufo_upside_pattern.json` and `robot_upside_pattern.json` | medium-high | matches within 1e-6, including inverted thrust/gravity thresholds, UFO floor impact velocity reset and robot terminal upward fall |

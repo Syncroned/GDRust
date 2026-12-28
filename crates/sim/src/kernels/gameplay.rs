@@ -943,4 +943,81 @@ mod tests {
         }
     }
 
+    #[test]
+    fn matches_mini_cube_ring_oracles() {
+        #[derive(Deserialize)]
+        struct MiniRingOracleTrace {
+            cases: Vec<MiniRingOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct MiniRingOracleCase {
+            ring: String,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: MiniRingOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_mini_rings.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let kind = match case.ring.as_str() {
+                "yellow" => crate::world::RingKind::Yellow,
+                "pink" => crate::world::RingKind::Pink,
+                "gravity" => crate::world::RingKind::Gravity,
+                "green" => crate::world::RingKind::Green,
+                "black" => crate::world::RingKind::Black,
+                "red" => crate::world::RingKind::Red,
+                other => panic!("unknown ring {other}"),
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.size_portals.push(SizePortal {
+                mini: true,
+                collision: SolidBox::from_level_center(20.0, 15.0, 31.0, 90.0),
+            });
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(80.0, 15.0, 36.0, 36.0),
+            });
+            let mut state = PlayerState {
+                y: 165.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: sample.tick >= 50,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_15),
+                    ("vy", state.velocity_y, sample.vy, 0.000_6),
+                    ("scale", state.scale, sample.scale, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} tick {} onGround",
+                    case.ring, sample.tick
+                );
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} tick {} upsideDown",
+                    case.ring, sample.tick
+                );
+            }
+        }
+    }
+
 }

@@ -116,6 +116,41 @@ impl CubeKernel {
         }
     }
 
+    fn ring_impulse(kind: RingKind, scale: f64, upside_down: bool) -> f64 {
+        let mini = scale != 1.0;
+        let magnitude = match kind {
+            RingKind::Yellow | RingKind::Green => {
+                if mini { 8.944 } else { 11.18 }
+            }
+            RingKind::Pink => {
+                if mini { 6.44 } else { 8.05 }
+            }
+            RingKind::Gravity => {
+                if mini { 3.577 } else { 4.472 }
+            }
+            RingKind::Black => 15.0,
+            RingKind::Red => {
+                if mini { 12.343 } else { 15.428 }
+            }
+            RingKind::Dash | RingKind::GravityDash => 0.0,
+        };
+        match kind {
+            RingKind::Yellow | RingKind::Pink | RingKind::Red => {
+                if upside_down { -magnitude } else { magnitude }
+            }
+            RingKind::Gravity => {
+                if upside_down { magnitude } else { -magnitude }
+            }
+            RingKind::Green => {
+                if upside_down { -magnitude } else { magnitude }
+            }
+            RingKind::Black => {
+                if upside_down { magnitude } else { -magnitude }
+            }
+            RingKind::Dash | RingKind::GravityDash => magnitude,
+        }
+    }
+
     fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, _fresh_press: bool) {
         if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
             return;
@@ -126,25 +161,19 @@ impl CubeKernel {
                 continue;
             }
             match ring.kind {
-                RingKind::Yellow => {
-                    state.velocity_y = if state.upside_down { -11.18 } else { 11.18 };
-                }
-                RingKind::Pink => {
-                    state.velocity_y = if state.upside_down { -8.05 } else { 8.05 };
+                RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
+                    state.velocity_y =
+                        Self::ring_impulse(ring.kind, state.scale, state.upside_down);
                 }
                 RingKind::Gravity => {
                     state.upside_down = !state.upside_down;
-                    state.velocity_y = if state.upside_down { 4.472 } else { -4.472 };
+                    state.velocity_y =
+                        Self::ring_impulse(ring.kind, state.scale, state.upside_down);
                 }
                 RingKind::Green => {
                     state.upside_down = !state.upside_down;
-                    state.velocity_y = if state.upside_down { -11.18 } else { 11.18 };
-                }
-                RingKind::Black => {
-                    state.velocity_y = if state.upside_down { 15.0 } else { -15.0 };
-                }
-                RingKind::Red => {
-                    state.velocity_y = if state.upside_down { -15.428 } else { 15.428 };
+                    state.velocity_y =
+                        Self::ring_impulse(ring.kind, state.scale, state.upside_down);
                 }
                 RingKind::Dash => {
                     state.dashing = true;

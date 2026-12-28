@@ -141,6 +141,12 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Oracle input probes must use `sim.push()`/`sim.release()` around fixed `sim.step(0.25)` calls. The step argument is timestep, not input state; treating it as input produces invalid spider probes.
 - Reverse-gravity/ceiling-mounted spider pad behavior has not yet been validated; simple upside-down placement probes did not activate and may require correct orientation semantics.
 
+### Mini jump-orb scaling
+
+- After a mini-size portal, ordinary cube orb impulses shrink: yellow/green 8.944, pink 6.44 and red 12.343 in the translated executable oracle. Gravity-ring post-flip output is 3.5775 on the activation tick but subsequent integration is consistent with an internal 3.577 velocity; this sub-6e-4 rounding/ordering discrepancy is documented rather than hidden by coordinate correction.
+- Black orb terminal downward impulse remains magnitude 15 rather than scaling with mini size in the isolated probe.
+- The six 140-tick `cube_mini_rings.json` cases also validate that orb activation still occurs on first overlap while input is already held after size conversion.
+
 ### Static slope collision
 
 - The unmodified local `gdsim.js` oracle was invalid for angle-dependent behavior because the x64 import implementations omitted `atanf` and double `atan2`; missing imports leave `X[0]` unchanged, making `atanf` act as an identity. For a 30x30 slope this produced the false radius `15/cos(1)` instead of `15/cos(atan(1))`. The local research harness is now patched with both imports; GDRust fixtures generated after the patch must not be mixed with pre-patch slope measurements.
