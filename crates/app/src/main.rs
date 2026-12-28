@@ -82,6 +82,44 @@ fn header_value<'a>(package: &'a LevelPackage, key: &str) -> Option<&'a str> {
         .map(|field| field.value.as_str())
 }
 
+fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLevelCollision) {
+    for mode_kernel in [
+        &mut kernel.ship.solids,
+        &mut kernel.wave.solids,
+        &mut kernel.ball.solids,
+        &mut kernel.ufo.solids,
+        &mut kernel.robot.solids,
+        &mut kernel.spider.solids,
+        &mut kernel.swing.solids,
+    ] {
+        *mode_kernel = collision.solids.clone();
+    }
+    for mode_kernel in [
+        &mut kernel.ship.hazards,
+        &mut kernel.wave.hazards,
+        &mut kernel.ball.hazards,
+        &mut kernel.ufo.hazards,
+        &mut kernel.robot.hazards,
+        &mut kernel.spider.hazards,
+        &mut kernel.swing.hazards,
+    ] {
+        *mode_kernel = collision.hazards.clone();
+    }
+    kernel.cube.solids = collision.solids.clone();
+    kernel.cube.hazards = collision.hazards.clone();
+    kernel.cube.slopes = collision.slopes.clone();
+    kernel.cube.pads = collision.pads.clone();
+    kernel.cube.rings = collision.rings.clone();
+    kernel.spider.spider_pads = collision.spider_pads.clone();
+    kernel.spider.spider_orbs = collision.spider_orbs.clone();
+    kernel.mode_portals = collision.mode_portals.clone();
+    kernel.speed_portals = collision.speed_portals.clone();
+    kernel.gravity_portals = collision.gravity_portals.clone();
+    kernel.size_portals = collision.size_portals.clone();
+    kernel.dash_stops = collision.dash_stops.clone();
+    kernel.teleport_portals = collision.teleport_portals.clone();
+}
+
 fn start_mode(package: &LevelPackage) -> GameMode {
     match header_value(package, "kA2").and_then(|value| value.parse::<u8>().ok()) {
         Some(1) => GameMode::Ship,
@@ -213,35 +251,7 @@ fn main() -> Result<()> {
             let stats = collision.stats.clone();
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_speed(start_speed(&package));
-            kernel.cube.solids = collision.solids.clone();
-            kernel.cube.hazards = collision.hazards.clone();
-            kernel.cube.slopes = collision.slopes.clone();
-            kernel.mode_portals = collision.mode_portals;
-            kernel.speed_portals = collision.speed_portals;
-            kernel.cube.pads = collision.pads;
-            kernel.cube.rings = collision.rings;
-            kernel.ship.solids = collision.solids.clone();
-            kernel.ship.hazards = collision.hazards.clone();
-            kernel.wave.solids = collision.solids.clone();
-            kernel.wave.hazards = collision.hazards.clone();
-            kernel.ball.solids = collision.solids.clone();
-            kernel.ball.hazards = collision.hazards.clone();
-            kernel.ufo.solids = collision.solids.clone();
-            kernel.ufo.hazards = collision.hazards.clone();
-            kernel.robot.solids = collision.solids.clone();
-            kernel.robot.hazards = collision.hazards.clone();
-            kernel.spider.solids = collision.solids.clone();
-            kernel.spider.hazards = collision.hazards.clone();
-            kernel.spider.spider_pads = collision.spider_pads.clone();
-            kernel.spider.spider_orbs = collision.spider_orbs.clone();
-            kernel.spider.spider_pads = collision.spider_pads.clone();
-            kernel.spider.spider_orbs = collision.spider_orbs.clone();
-            kernel.swing.solids = collision.solids.clone();
-            kernel.swing.hazards = collision.hazards.clone();
-            kernel.gravity_portals = collision.gravity_portals;
-            kernel.size_portals = collision.size_portals;
-            kernel.dash_stops = collision.dash_stops;
-            kernel.teleport_portals = collision.teleport_portals;
+            configure_gameplay_kernel(&mut kernel, &collision);
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -299,31 +309,7 @@ fn main() -> Result<()> {
             let collision = StaticLevelCollision::from_level(&package.level);
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_speed(start_speed(&package));
-            kernel.cube.solids = collision.solids.clone();
-            kernel.cube.hazards = collision.hazards.clone();
-            kernel.cube.slopes = collision.slopes.clone();
-            kernel.mode_portals = collision.mode_portals;
-            kernel.speed_portals = collision.speed_portals;
-            kernel.cube.pads = collision.pads;
-            kernel.cube.rings = collision.rings;
-            kernel.wave.solids = collision.solids.clone();
-            kernel.wave.hazards = collision.hazards.clone();
-            kernel.ball.solids = collision.solids.clone();
-            kernel.ball.hazards = collision.hazards.clone();
-            kernel.ufo.solids = collision.solids.clone();
-            kernel.ufo.hazards = collision.hazards.clone();
-            kernel.robot.solids = collision.solids.clone();
-            kernel.robot.hazards = collision.hazards.clone();
-            kernel.spider.solids = collision.solids.clone();
-            kernel.spider.hazards = collision.hazards.clone();
-            kernel.swing.solids = collision.solids.clone();
-            kernel.swing.hazards = collision.hazards.clone();
-            kernel.ship.solids = collision.solids;
-            kernel.ship.hazards = collision.hazards;
-            kernel.gravity_portals = collision.gravity_portals;
-            kernel.size_portals = collision.size_portals;
-            kernel.dash_stops = collision.dash_stops;
-            kernel.teleport_portals = collision.teleport_portals;
+            configure_gameplay_kernel(&mut kernel, &collision);
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
