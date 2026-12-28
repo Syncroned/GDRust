@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
@@ -470,6 +471,12 @@ fn main() -> Result<()> {
             let view_left = camera_center_x - view_width * 0.5;
             let view_right = camera_center_x + view_width * 0.5;
             let view_bottom = camera_center_y - view_height * 0.5;
+            let scene_objects: HashMap<usize, _> = trigger_runtime
+                .scene
+                .objects
+                .iter()
+                .map(|object| (object.ordinal, object))
+                .collect();
             let mut render_objects = Vec::new();
             let mut text_objects = Vec::new();
             for object in &package.level.objects {
@@ -481,7 +488,19 @@ fn main() -> Result<()> {
                 let Some(visual) = visuals.get(&(id as u32)) else {
                     continue;
                 };
+                if scene_objects
+                    .get(&object.ordinal)
+                    .is_some_and(|scene_object| !scene_object.active)
+                {
+                    continue;
+                }
                 if let (Some(x), Some(y)) = (object.x(), object.y()) {
+                    let (x, y) = scene_objects.get(&object.ordinal).map_or((x, y), |scene_object| {
+                        (
+                            x + scene_object.move_offset[0] as f32 + scene_object.area_move[0] as f32,
+                            y + scene_object.move_offset[1] as f32 + scene_object.area_move[1] as f32,
+                        )
+                    });
                     let uniform_scale = object
                         .get("32")
                         .and_then(|value| value.parse::<f32>().ok())
@@ -547,16 +566,47 @@ fn main() -> Result<()> {
                     .get("32")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0);
+                let scene_object = scene_objects.get(&object.ordinal);
+                if scene_object.is_some_and(|scene_object| !scene_object.active) {
+                    continue;
+                }
+                let dynamic_scale = scene_object.map_or([1.0, 1.0], |scene_object| {
+                    [
+                        scene_object.scale_multiplier[0] as f32 * scene_object.area_scale[0] as f32,
+                        scene_object.scale_multiplier[1] as f32 * scene_object.area_scale[1] as f32,
+                    ]
+                });
                 let scale_x = object
                     .get("128")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0)
-                    * uniform_scale;
+                    * uniform_scale
+                    * dynamic_scale[0];
                 let scale_y = object
                     .get("129")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0)
-                    * uniform_scale;
+                    * uniform_scale
+                    * dynamic_scale[1];
+                let dynamic_position = scene_object.map_or([0.0, 0.0], |scene_object| {
+                    [
+                        scene_object.move_offset[0] as f32 + scene_object.area_move[0] as f32,
+                        scene_object.move_offset[1] as f32 + scene_object.area_move[1] as f32,
+                    ]
+                });
+                let dynamic_rotation = scene_object.map_or(0.0, |scene_object| {
+                    scene_object.rotation_offset as f32 + scene_object.area_rotation as f32
+                });
+                let dynamic_opacity = scene_object.map_or(1.0, |scene_object| {
+                    scene_object.groups.iter().fold(1.0, |opacity, group| {
+                        opacity
+                            * trigger_runtime
+                                .group_opacity
+                                .get(group)
+                                .copied()
+                                .unwrap_or(1.0) as f32
+                    }) * scene_object.area_opacity as f32
+                });
                 let channel = object_channel(object, "21", 1);
                 sprite_items.push((
                     object_depths(914, object_channel(object, "24", 3), false, false, false).0,
@@ -565,18 +615,22 @@ fn main() -> Result<()> {
                     false,
                     SpriteInstance {
                         texture,
-                        center_x: object.x().unwrap_or(0.0),
-                        center_y: object.y().unwrap_or(0.0) + 90.0,
+                        center_x: object.x().unwrap_or(0.0) + dynamic_position[0],
+                        center_y: object.y().unwrap_or(0.0) + 90.0 + dynamic_position[1],
                         width: image.width() as f32 / font.quality() as f32 * scale_x.abs(),
                         height: image.height() as f32 / font.quality() as f32 * scale_y.abs(),
-                        rotation_degrees: object.rotation_degrees(),
+                        rotation_degrees: object.rotation_degrees() + dynamic_rotation,
                         rotation_delta_degrees: object.rotation_delta_degrees(),
                         flip_x: object.get("4") == Some("1"),
                         flip_y: object.get("5") == Some("1"),
-                        tint: color_channels
-                            .get(&channel)
-                            .map(|channel| channel.rgba)
-                            .unwrap_or([1.0, 1.0, 1.0, 1.0]),
+                        tint: {
+                            let mut tint = color_channels
+                                .get(&channel)
+                                .map(|channel| channel.rgba)
+                                .unwrap_or([1.0, 1.0, 1.0, 1.0]);
+                            tint[3] *= dynamic_opacity;
+                            tint
+                        },
                         additive: false,
                     },
                 ));
@@ -589,21 +643,50 @@ fn main() -> Result<()> {
                     .get("32")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0);
+                let scene_object = scene_objects.get(&object.ordinal);
+                let dynamic_scale = scene_object.map_or([1.0, 1.0], |scene_object| {
+                    [
+                        scene_object.scale_multiplier[0] as f32 * scene_object.area_scale[0] as f32,
+                        scene_object.scale_multiplier[1] as f32 * scene_object.area_scale[1] as f32,
+                    ]
+                });
                 let object_scale_x = object
                     .get("128")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0)
-                    * uniform_scale;
+                    * uniform_scale
+                    * dynamic_scale[0];
                 let object_scale_y = object
                     .get("129")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0)
-                    * uniform_scale;
+                    * uniform_scale
+                    * dynamic_scale[1];
+                let dynamic_opacity = scene_object.map_or(1.0, |scene_object| {
+                    scene_object.groups.iter().fold(1.0, |opacity, group| {
+                        opacity
+                            * trigger_runtime
+                                .group_opacity
+                                .get(group)
+                                .copied()
+                                .unwrap_or(1.0) as f32
+                    }) * scene_object.area_opacity as f32
+                });
                 let object_alpha = object
                     .get("35")
                     .and_then(|value| value.parse::<f32>().ok())
-                    .unwrap_or(1.0);
-                let object_rotation = object.rotation_degrees();
+                    .unwrap_or(1.0)
+                    * dynamic_opacity;
+                let dynamic_position = scene_object.map_or([0.0, 0.0], |scene_object| {
+                    [
+                        scene_object.move_offset[0] as f32 + scene_object.area_move[0] as f32,
+                        scene_object.move_offset[1] as f32 + scene_object.area_move[1] as f32,
+                    ]
+                });
+                let object_rotation = object.rotation_degrees()
+                    + scene_object.map_or(0.0, |scene_object| {
+                        scene_object.rotation_offset as f32 + scene_object.area_rotation as f32
+                    });
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
                 for part in &visual.sprites {
@@ -639,8 +722,8 @@ fn main() -> Result<()> {
                         detail,
                         SpriteInstance {
                             texture,
-                            center_x: x + rotated_center_x,
-                            center_y: level_y + 90.0 + rotated_center_y,
+                            center_x: x + dynamic_position[0] + rotated_center_x,
+                            center_y: level_y + 90.0 + dynamic_position[1] + rotated_center_y,
                             width: part.w * object_scale_x.abs() * part.sx.abs(),
                             height: part.h * object_scale_y.abs() * part.sy.abs(),
                             rotation_degrees: object_rotation + part.rot,
