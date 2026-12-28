@@ -241,6 +241,7 @@ fn main() -> Result<()> {
             kernel.gravity_portals = collision.gravity_portals;
             kernel.size_portals = collision.size_portals;
             kernel.dash_stops = collision.dash_stops;
+            kernel.teleport_portals = collision.teleport_portals;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -322,6 +323,7 @@ fn main() -> Result<()> {
             kernel.gravity_portals = collision.gravity_portals;
             kernel.size_portals = collision.size_portals;
             kernel.dash_stops = collision.dash_stops;
+            kernel.teleport_portals = collision.teleport_portals;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()

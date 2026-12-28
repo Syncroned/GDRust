@@ -1,4 +1,4 @@
-use crate::level::{ModePortal, SpeedPortal};
+use crate::level::{ModePortal, SpeedPortal, TeleportPortal};
 use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
@@ -27,6 +27,8 @@ pub struct GameplayKernel {
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
     pub dash_stops: CollisionList,
+    pub teleport_portals: Vec<TeleportPortal>,
+    teleport_latches: Vec<bool>,
     active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
     noncube_ring_input_consumed: bool,
@@ -56,6 +58,8 @@ impl GameplayKernel {
             gravity_portals: Vec::new(),
             size_portals: Vec::new(),
             dash_stops: CollisionList::default(),
+            teleport_portals: Vec::new(),
+            teleport_latches: Vec::new(),
             active_mode: GameMode::Cube,
             noncube_pad_latches: Vec::new(),
             noncube_ring_input_consumed: false,
@@ -361,23 +365,33 @@ impl GameplayKernel {
                     };
                     base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
                 }
-                RingKind::Gravity => {
-                    base * 0.8 * if mode == GameMode::Swing { 0.6 } else { 1.0 }
-                }
+                RingKind::Gravity => base * 0.8 * if mode == GameMode::Swing { 0.6 } else { 1.0 },
                 RingKind::Red => {
                     let factor = match mode {
                         GameMode::Ship => {
-                            if mini { 1.4 } else { 1.0 }
+                            if mini {
+                                1.4
+                            } else {
+                                1.0
+                            }
                         }
                         GameMode::Ufo => {
-                            if mini { 1.36 } else { 1.02 }
+                            if mini {
+                                1.36
+                            } else {
+                                1.02
+                            }
                         }
                         _ => 1.38,
                     };
                     base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
                 }
                 RingKind::Black => {
-                    if mode == GameMode::Ufo { 11.2 } else { 14.0 }
+                    if mode == GameMode::Ufo {
+                        11.2
+                    } else {
+                        14.0
+                    }
                 }
                 RingKind::Dash | RingKind::GravityDash => 0.0,
             };
@@ -428,6 +442,69 @@ impl GameplayKernel {
         }
     }
 
+    /// Teleport portal/orb behavior reconstructed from `teleportPlayer` and the
+    /// group-target resolution rules documented in GDPlayer. This is not yet
+    /// executable-oracle validated because the object-spec harness does not build
+    /// linked teleport marker objects.
+    fn collide_teleport_portals(&mut self, state: &mut PlayerState, input: InputState) {
+        if state.dead || self.teleport_portals.is_empty() {
+            return;
+        }
+        if self.teleport_latches.len() != self.teleport_portals.len() {
+            self.teleport_latches
+                .resize(self.teleport_portals.len(), false);
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let fresh_press = input.jump_held && !self.previous_jump_held;
+        for index in 0..self.teleport_portals.len() {
+            let portal = self.teleport_portals[index];
+            let overlapping = boxes_overlap(outer, portal.collision);
+            if !overlapping {
+                self.teleport_latches[index] = false;
+                continue;
+            }
+            if self.teleport_latches[index] || (portal.orb && !fresh_press) {
+                continue;
+            }
+            let center_x = (portal.collision.left + portal.collision.right) * 0.5;
+            let center_y = (portal.collision.bottom + portal.collision.top) * 0.5;
+            let offset_x = if portal.preserve_entry_offset {
+                state.x - center_x
+            } else {
+                0.0
+            };
+            let offset_y = if portal.preserve_entry_offset {
+                state.y - center_y
+            } else {
+                0.0
+            };
+            state.x = if portal.keep_x {
+                state.x
+            } else {
+                portal.target_x.map_or(state.x, |x| x + offset_x)
+            };
+            state.y = if portal.keep_y {
+                state.y
+            } else {
+                portal.target_y.map_or(state.y, |y| y + offset_y)
+            };
+            let target_gravity = match portal.gravity_mode {
+                1 => Some(false),
+                2 => Some(true),
+                3 => Some(!state.upside_down),
+                _ => None,
+            };
+            if let Some(target) = target_gravity
+                && target != state.upside_down
+            {
+                state.upside_down = target;
+                state.velocity_y *= 0.5;
+            }
+            state.on_ground = false;
+            self.teleport_latches[index] = true;
+        }
+    }
+
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
         state.mode = mode;
         state.on_ground =
@@ -456,6 +533,7 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_noncube_rings(state, input);
         self.collide_flying_rings(state, input);
         self.collide_noncube_pads(state);
+        self.collide_teleport_portals(state, input);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let speed = self
             .speed_portals
@@ -1869,4 +1947,70 @@ mod tests {
         }
     }
 
+    #[test]
+    fn teleport_portal_moves_player_and_latches_overlap() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals.push(crate::level::TeleportPortal {
+            collision: SolidBox::from_level_center(0.0, 15.0, 25.0, 90.0),
+            target_x: Some(500.0),
+            target_y: Some(205.0),
+            preserve_entry_offset: false,
+            keep_x: false,
+            keep_y: false,
+            gravity_mode: 1,
+            orb: false,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        kernel.step(
+            &mut state,
+            InputState {
+                jump_held: false,
+                player2_jump_held: false,
+            },
+            1.0 / 240.0,
+        );
+        assert_eq!(state.x, 500.0);
+        assert_eq!(state.y, 205.0);
+        assert!(!state.upside_down);
+    }
+
+    #[test]
+    fn teleport_orb_requires_input() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals.push(crate::level::TeleportPortal {
+            collision: SolidBox::from_level_center(0.0, 15.0, 25.0, 90.0),
+            target_x: None,
+            target_y: Some(205.0),
+            preserve_entry_offset: false,
+            keep_x: false,
+            keep_y: false,
+            gravity_mode: 0,
+            orb: true,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        kernel.step(
+            &mut state,
+            InputState {
+                jump_held: false,
+                player2_jump_held: false,
+            },
+            1.0 / 240.0,
+        );
+        assert_eq!(state.y, 105.0);
+        kernel.step(
+            &mut state,
+            InputState {
+                jump_held: true,
+                player2_jump_held: false,
+            },
+            1.0 / 240.0,
+        );
+        assert_eq!(state.y, 205.0);
+    }
 }

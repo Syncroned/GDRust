@@ -28,7 +28,7 @@ Partially implemented and oracle-probed:
 - Mode and speed portal activation.
 - Gravity and size portal activation, including mini scale behavior.
 - Green gravity modulator per-tick gravity toggling and vertical-velocity halving; the isolated oracle trace currently matches within 3e-4 because exact floating-point/rounding ordering remains unresolved.
-- Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held, correct orb-type-dependent continued-held jump consumption after landing, mini-size impulse scaling, oracle-validated robot/ball/spider cross-mode coefficients, scale-dependent mode floor contact plus mode-specific input consumption, plus basic green/pink dash-orb hold/release behavior.
+- Yellow, pink, gravity, green, black and red jump orb impulses, including activation on first overlap while input is already held, correct orb-type-dependent continued-held jump consumption after landing, mini-size impulse scaling, oracle-validated robot/ball/spider cross-mode coefficients, scale-dependent mode floor contact plus mode-specific input consumption, plus basic green/pink dash-orb hold/release behavior. Flying-mode ring coefficients and fresh-press activation are implemented from the ringJump factor table but remain oracle-unvalidated.
 - Yellow, pink and gravity jump pads.
 - Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes.
 - Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
@@ -38,7 +38,7 @@ Partially implemented and oracle-probed:
 Not implemented:
 
 - Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-contact hysteresis is implemented for cube but not yet generalized or validated across non-cube modes.
-- Teleport and toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases.
+- Toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases. Teleport portals/orbs have a decompilation-backed first implementation but remain oracle-unvalidated.
 - General object collision for non-cube modes.
 - Dual mode.
 - Platformer movement.
@@ -56,6 +56,8 @@ Not implemented:
 | Normal-speed cube flat-ground motion | 240-tick translated executable trace in `fixtures/traces/cube_hold_normal.json` | medium | Rust matches x/y/vy/ground state exactly within 1e-6 for the trace |
 | Normal cube jump/gravity values | Empirical translated executable trace: jump velocity 11.18/frame, gravity 0.864/frame, vertical position factor 0.9 | medium | implemented only for flat ground |
 | Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
+| Flying-mode ordinary and dash rings | GDPlayer annotated `PlayerObject::ringJump` factor table plus coefficient unit tests | low-medium | ship/UFO/wave/swing coefficients, fresh-press activation and swing simultaneous-input suppression are implemented; executable oracle probes have not yet produced activation, so end-to-end behavioral validation remains open |
+| Teleport portals and teleport orbs | GDPlayer teleport target resolution/`teleportPlayer` reconstruction plus unit tests | low | grouped targets, entry offsets, axis preservation and gravity options are implemented; oracle harness lacks linked teleport marker construction |
 | Mini non-cube ordinary jump rings | Oracle traces `noncube_mini_rings.json` for ball/robot/spider after mini conversion | medium | activation and first 55 ticks are validated across six ring types per mode; mini floor centers and spider black magnitude 16.5 match, while later wrong-orientation mini ground-contact hysteresis remains an open quirk |
 | Ball and spider ordinary jump rings | Oracle traces `ball_rings.json` and `spider_rings.json` using airborne presses that cannot trigger normal mode actions | medium-high | six cases per mode match broad trajectories and state; ball/spider use a 0.7 mode multiplier, spider pink/black differ from ball, and activation-report versus integration rounding leaves residuals below 7e-4 |
 | Robot ordinary jump rings | Oracle traces `robot_rings.json` using a second airborne press after an initial robot jump | medium-high | six 160-tick cases match within 1e-6 positional/velocity tolerances; robot yellow/red coefficients are mode-specific and ring activation suppresses normal robot jumping until release |

@@ -27,6 +27,7 @@ pub struct StaticLevelCollision {
     pub spider_pads: CollisionList,
     pub spider_orbs: CollisionList,
     pub dash_stops: CollisionList,
+    pub teleport_portals: Vec<TeleportPortal>,
     pub stats: StaticCollisionStats,
 }
 
@@ -40,6 +41,19 @@ pub struct ModePortal {
 pub struct SpeedPortal {
     pub collision: SolidBox,
     pub speed: PlayerSpeed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TeleportPortal {
+    pub collision: SolidBox,
+    pub target_x: Option<f64>,
+    pub target_y: Option<f64>,
+    pub preserve_entry_offset: bool,
+    pub keep_x: bool,
+    pub keep_y: bool,
+    /// 0 preserves gravity, 1 forces normal, 2 forces inverted, 3 toggles it.
+    pub gravity_mode: u8,
+    pub orb: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,10 +71,18 @@ pub struct StaticCollisionStats {
     pub imported_spider_pads: usize,
     pub imported_spider_orbs: usize,
     pub imported_dash_stops: usize,
+    pub imported_teleport_portals: usize,
     pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
     pub unknown_objects: usize,
+}
+
+fn object_group_list_contains(value: Option<&str>, wanted: i32) -> bool {
+    value.is_some_and(|text| {
+        text.split('.')
+            .any(|part| part.trim().parse::<i32>() == Ok(wanted))
+    })
 }
 
 impl StaticLevelCollision {
@@ -76,7 +98,17 @@ impl StaticLevelCollision {
                 out.stats.unknown_objects += 1;
                 continue;
             };
-            let Some(hitbox) = object_hitbox(id) else {
+            let synthetic_2064: Option<crate::objectdb::ObjectHitbox> =
+                (id == 2064).then_some(crate::objectdb::ObjectHitbox {
+                    object_type: 28,
+                    multiplier_x: 1.0,
+                    multiplier_y: 1.0,
+                    base_width: 25.0,
+                    base_height: 30.0,
+                    radius: 0.0,
+                    radius_share: 0.0,
+                });
+            let Some(hitbox) = object_hitbox(id).or(synthetic_2064) else {
                 out.stats.unknown_objects += 1;
                 continue;
             };
@@ -143,7 +175,10 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 25
                 || hitbox.object_type == 43
                 || hitbox.object_type == 44
-                || id == 1829;
+                || hitbox.object_type == 28
+                || hitbox.object_type == 46
+                || id == 1829
+                || id == 2064;
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -261,6 +296,67 @@ impl StaticLevelCollision {
                     center_x, center_y, width, height,
                 ));
                 out.stats.imported_spider_pads += 1;
+            } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
+                let bool_property = |key: &str| object.get(key) == Some("1");
+                let number_property = |key: &str| {
+                    object
+                        .get(key)
+                        .and_then(|value| value.parse::<f64>().ok())
+                        .unwrap_or(0.0)
+                };
+                let group_id = number_property("51") as i32;
+                let has_group = |candidate: &gd_level::LevelObject, wanted: i32| {
+                    ["57", "64", "67"]
+                        .iter()
+                        .any(|key| object_group_list_contains(candidate.get(key), wanted))
+                };
+                let member = (group_id != 0)
+                    .then(|| {
+                        level.objects.iter().find(|candidate| {
+                            candidate.ordinal != object.ordinal && has_group(candidate, group_id)
+                        })
+                    })
+                    .flatten();
+                let own_y = f64::from(level_y) + 90.0;
+                let (target_x, target_y) = if id == 747 || group_id == 0 {
+                    let y = if let Some(member) = member {
+                        let member_y = member.y().map(f64::from).unwrap_or(0.0) + 90.0;
+                        member_y
+                            + if member.id() == Some(747) {
+                                member
+                                    .get("54")
+                                    .and_then(|value| value.parse::<f64>().ok())
+                                    .unwrap_or(0.0)
+                            } else {
+                                0.0
+                            }
+                    } else {
+                        own_y + number_property("54")
+                    };
+                    (None, Some(y))
+                } else if let Some(member) = member {
+                    (
+                        member.x().map(f64::from),
+                        member.y().map(|y| f64::from(y) + 90.0),
+                    )
+                } else {
+                    (None, None)
+                };
+                if target_x.is_none() && target_y.is_none() {
+                    out.stats.unsupported_objects += 1;
+                    continue;
+                }
+                out.teleport_portals.push(TeleportPortal {
+                    collision: collision_box,
+                    target_x,
+                    target_y,
+                    preserve_entry_offset: bool_property("351"),
+                    keep_x: bool_property("352"),
+                    keep_y: bool_property("353"),
+                    gravity_mode: number_property("354") as u8,
+                    orb: hitbox.object_type == 46,
+                });
+                out.stats.imported_teleport_portals += 1;
             } else if id == 1829 {
                 out.dash_stops.push(collision_box);
                 out.stats.imported_dash_stops += 1;
@@ -275,6 +371,28 @@ mod tests {
     use super::*;
     use crate::world::HazardObject;
     use gd_level::parse_level_data;
+
+    #[test]
+    fn imports_teleport_target_properties() {
+        let level = parse_level_data("kS38,1;1,747,2,100,3,15,54,100,351,1,353,1,354,3;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_teleport_portals, 1);
+        let portal = collision.teleport_portals[0];
+        assert_eq!(portal.target_x, None);
+        assert_eq!(portal.target_y, Some(205.0));
+        assert!(portal.preserve_entry_offset);
+        assert!(portal.keep_y);
+        assert_eq!(portal.gravity_mode, 3);
+        assert!(!portal.orb);
+    }
+
+    #[test]
+    fn resolves_grouped_teleport_targets() {
+        let level = parse_level_data("kS38,1;1,747,2,100,3,15,51,7;1,1,2,300,3,200,57,7;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_teleport_portals, 1);
+        assert_eq!(collision.teleport_portals[0].target_y, Some(290.0));
+    }
 
     #[test]
     fn imports_radius_share_hazards_as_circles() {

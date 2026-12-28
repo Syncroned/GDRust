@@ -177,6 +177,11 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Teleport target resolution
+
+- GDPlayer's reconstructed world builder documents the 2.2 teleport-linking rules: id747-style portals keep the player's x axis and target a synthesized marker at `y + prop54`; prop51 group-linked portals resolve through another object carrying that group in prop57/64/67; smooth teleport ids2064/2902 use the member object's full x/y position. Props351–354 control entry-offset preservation, x/y preservation and the gravity mode.
+- `teleportPlayer` applies the target position, optionally preserving the player's offset from the portal center, then applies gravity mode 1 normal, 2 inverted or 3 toggle. GDRust implements this as a first decompilation-backed system because `gdsim.js` does not run the level-layer logic that synthesizes teleport marker objects.
+
 ### Flying-mode ring factor table
 
 - GDPlayer's annotated `PlayerObject::ringJump` reconstruction provides the missing flying-mode coefficients: yellow and green use the base jump impulse except ship green ×0.7; pink uses ship ×0.37, UFO ×0.42 and otherwise ×0.72; red uses ship ×1.0/1.4 mini, UFO ×1.02/1.36 mini and otherwise ×1.38; swing applies an additional ×0.6 damp. Flying black-orbit magnitudes are 14, or 11.2 for UFO.
