@@ -56,7 +56,7 @@ impl PhysicsKernel for RobotKernel {
             self.press_consumed = true;
             self.boost_ticks = 0;
             self.jump_active = true;
-        } else if !state.on_ground {
+        } else if !state.on_ground || state.dual_active {
             if self.jump_active && input.jump_held && self.boost_ticks < if state.scale == 1.0 { 67 } else { 66 } {
                 let jump_velocity = self.jump_velocity * if state.scale == 1.0 { 1.0 } else { 0.8 };
                 state.velocity_y = if state.upside_down {
@@ -100,7 +100,9 @@ impl PhysicsKernel for RobotKernel {
         let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
         if state.velocity_y <= 0.0 && state.y <= floor_center_y {
             state.y = floor_center_y;
-            state.velocity_y = 0.0;
+            if !state.dual_active {
+                state.velocity_y = 0.0;
+            }
             state.on_ground = !state.upside_down;
             self.jump_active = false;
         }

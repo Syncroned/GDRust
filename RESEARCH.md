@@ -258,3 +258,8 @@ Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB
 ### Camera trigger timing reconstruction
 
 `gd-level-viewer`'s trigger timeline implements zoom trigger 1913 property 371, offset trigger 1916 properties 28/29 and rotation trigger 2015 property 68 with the same duration/easing fields as object tweens. Camera values fold sequentially: when a new action starts, it begins from the value the prior action had reached at that instant. Rotation property 70 is additive against the previous rotation target rather than merely adding the degrees to the current visible angle. This semantic is now represented in GDRust's trigger runtime with unit tests, but it is not executable-oracle validated and is not yet coupled to rendering or follow-camera composition.
+
+
+## Dual multi-mode portal probes
+
+Extended machine-oracle dual probes now cover independent ball, UFO, wave, robot, spider and swing portals in addition to the original ship cases. They validate mode-dependent portal velocity halving in dual and the boundary behavior in which grounded dual players continue accumulating vertical velocity while their position remains clamped. The spider probes exposed that spider vertical integration is not suppressed by the exposed grounded flag: a normal spider starting slightly above its mode-specific floor center falls continuously into 103.5 rather than snapping, while a dual spider entering with large downward velocity clamps there immediately. Grounded mode entry into spider preserves the grounded state, as with cube, ball and robot. Robot is the remaining mode whose ordinary non-dual floor contact zeroes velocity; in dual its gravity integration continues while grounded and floor clamping preserves the accumulated velocity.

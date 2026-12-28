@@ -550,7 +550,10 @@ impl GameplayKernel {
             state.velocity_y *= 0.5;
         }
         state.on_ground =
-            state.on_ground && matches!(mode, GameMode::Cube | GameMode::Ball | GameMode::Robot);
+            state.on_ground && matches!(
+            mode,
+            GameMode::Cube | GameMode::Ball | GameMode::Robot | GameMode::Spider
+        );
     }
 }
 
@@ -2399,15 +2402,32 @@ mod tests {
             kernel.secondary_cube.hazards.push(hazard);
         }
         let mode_portal_y = match case {
+            "mode_primary" => Some(-40.0),
+            _ if case.starts_with("mode_") && case.ends_with("_both") => Some(15.0),
+            _ if case.starts_with("mode_") && case.ends_with("_companion") => Some(80.0),
             "mode_both" => Some(15.0),
             "mode_companion" => Some(80.0),
-            "mode_primary" => Some(-40.0),
             _ => None,
         };
         if let Some(y) = mode_portal_y {
+            let mode = if case.contains("_ball") {
+                GameMode::Ball
+            } else if case.contains("_ufo") {
+                GameMode::Ufo
+            } else if case.contains("_wave") {
+                GameMode::Wave
+            } else if case.contains("_robot") {
+                GameMode::Robot
+            } else if case.contains("_spider") {
+                GameMode::Spider
+            } else if case.contains("_swing") {
+                GameMode::Swing
+            } else {
+                GameMode::Ship
+            };
             kernel.mode_portals.push(crate::level::ModePortal {
                 collision: SolidBox::from_level_center(110.0, y, 34.0, 86.0),
-                mode: GameMode::Ship,
+                mode,
             });
         }
         let pad_y = match case {
@@ -2462,9 +2482,9 @@ mod tests {
             );
             assert_eq!(state.dual_player.is_some(), sample.dual, "tick {} dual", sample.tick);
             assert_eq!(state.dead, sample.player1.dead, "tick {} p1 dead", sample.tick);
-            assert_dual_player(&state, &sample.player1, sample.tick, "p1");
+            assert_dual_player(&state, &sample.player1, sample.tick, &format!("{case} p1"));
             match (state.dual_player.as_deref(), sample.player2.as_ref()) {
-                (Some(actual), Some(expected)) => assert_dual_player(actual, expected, sample.tick, "p2"),
+                (Some(actual), Some(expected)) => assert_dual_player(actual, expected, sample.tick, &format!("{case} p2")),
                 (None, None) => {}
                 (actual, expected) => panic!(
                     "tick {} player2 presence mismatch: actual {:?}, expected {:?}",
@@ -2508,7 +2528,23 @@ mod tests {
 
     #[test]
     fn matches_dual_mode_transition_oracles() {
-        for case in ["mode_both", "mode_companion", "mode_primary"] {
+        for case in [
+            "mode_both",
+            "mode_companion",
+            "mode_primary",
+            "mode_ball_both",
+            "mode_ball_companion",
+            "mode_ufo_both",
+            "mode_ufo_companion",
+            "mode_wave_both",
+            "mode_wave_companion",
+            "mode_robot_both",
+            "mode_robot_companion",
+            "mode_spider_both",
+            "mode_spider_companion",
+            "mode_swing_both",
+            "mode_swing_companion",
+        ] {
             assert_dual_case(case, None, None, |_| false);
         }
     }

@@ -69,10 +69,8 @@ impl PhysicsKernel for SpiderKernel {
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
-        if !state.on_ground {
-            let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
-            state.y = ((state.y as f32) + dy) as f64;
-        }
+        let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
+        state.y = ((state.y as f32) + dy) as f64;
 
         collide_rectangular_objects_for_mode(
             state,

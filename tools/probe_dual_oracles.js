@@ -58,4 +58,8 @@ const cases = {
   block_companion: runCase([entry, { id: 1, x: 110, y: 100, bw: 30, bh: 30, mv: false }], 110),
   block_neither: runCase([entry, { id: 1, x: 110, y: -40, bw: 30, bh: 30, mv: false }], 110),
 };
+for (const [name, id] of [['ball', 47], ['ufo', 111], ['wave', 660], ['robot', 745], ['spider', 1331], ['swing', 1933]]) {
+  cases['mode_' + name + '_both'] = runCase([entry, { id, x: 110, y: 15, bw: 34, bh: 86, mv: false }], 110);
+  cases['mode_' + name + '_companion'] = runCase([entry, { id, x: 110, y: 80, bw: 34, bh: 86, mv: false }], 110);
+}
 console.log(JSON.stringify({ cases }, null, 2));
