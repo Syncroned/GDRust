@@ -29,6 +29,18 @@ Implemented:
 
 - `wgpu` headless capture path.
 - Dependency structure suitable for GPU batching work.
+- `gdrt bench` command measuring parse time and fixed-step simulation throughput.
+
+## First VM baseline
+
+Date: 2026-12-28. Scene: local-only `gamemode-test.gmd` (115 objects), release build, no input, death-reset loop over 100,000 fixed steps. This is a hot-loop baseline, not frame pacing or rendering performance.
+
+- Parse average: 0.229 ms.
+- Simulation throughput: 4,530,893 ticks/s.
+- Simulation cost: 220.7 ns/tick.
+- Death resets during loop: 877.
+
+The VM hardware is not the reference hardware; treat these as regression measurements only.
 
 Not implemented:
 

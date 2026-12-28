@@ -40,6 +40,14 @@ enum Command {
         #[arg(long)]
         trace: Option<PathBuf>,
     },
+    /// Measure deterministic simulation throughput on a level.
+    Bench {
+        path: PathBuf,
+        #[arg(long, default_value_t = 100_000)]
+        ticks: u64,
+        #[arg(long, default_value_t = 5)]
+        parse_iterations: usize,
+    },
     /// Render a static level view using externally supplied Geometry Dash sprite assets.
     RenderLevel {
         path: PathBuf,
@@ -251,6 +259,82 @@ fn main() -> Result<()> {
                     "dead": state.dead,
                     "final": last,
                     "warning": "only unrotated solid/hazard hitboxes and mode/speed portals and jump pads/rings are currently imported; triggers, slopes, circular hazards and moving objects are not yet active"
+                }))?
+            );
+        }
+        Command::Bench {
+            path,
+            ticks,
+            parse_iterations,
+        } => {
+            let started = std::time::Instant::now();
+            let mut package = None;
+            for _ in 0..parse_iterations {
+                package = Some(
+                    LevelPackage::open(&path)
+                        .with_context(|| format!("failed to load {}", path.display()))?,
+                );
+            }
+            let parse_elapsed = started.elapsed();
+            let package = package.expect("parse iterations must be nonzero");
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_speed(start_speed(&package));
+            kernel.cube.solids = collision.solids.clone();
+            kernel.cube.hazards = collision.hazards.clone();
+            kernel.mode_portals = collision.mode_portals;
+            kernel.speed_portals = collision.speed_portals;
+            kernel.cube.pads = collision.pads;
+            kernel.cube.rings = collision.rings;
+            kernel.ship.solids = collision.solids;
+            kernel.ship.hazards = collision.hazards;
+            kernel.gravity_portals = collision.gravity_portals;
+            kernel.size_portals = collision.size_portals;
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, start_mode(&package));
+            let initial_state = state.clone();
+            let simulation_started = std::time::Instant::now();
+            let mut resets = 0_u64;
+            let mut simulated_ticks = 0_u64;
+            while simulated_ticks < ticks {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: false,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                simulated_ticks += 1;
+                if state.dead {
+                    state = initial_state.clone();
+                    resets += 1;
+                }
+            }
+            let simulation_elapsed = simulation_started.elapsed();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path,
+                    "objects": package.level.objects.len(),
+                    "parse_iterations": parse_iterations,
+                    "parse_total_ms": parse_elapsed.as_secs_f64() * 1000.0,
+                    "parse_average_ms": parse_elapsed.as_secs_f64() * 1000.0 / parse_iterations as f64,
+                    "requested_ticks": ticks,
+                    "simulated_ticks": simulated_ticks,
+                    "death_resets": resets,
+                    "simulation_ms": simulation_elapsed.as_secs_f64() * 1000.0,
+                    "nanoseconds_per_tick": simulation_elapsed.as_nanos() as f64 / simulated_ticks as f64,
+                    "ticks_per_second": simulated_ticks as f64 / simulation_elapsed.as_secs_f64(),
+                    "final_state": {
+                        "x": state.x,
+                        "y": state.y,
+                        "dead": state.dead,
+                        "mode": state.mode,
+                    }
                 }))?
             );
         }
