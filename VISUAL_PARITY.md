@@ -13,7 +13,7 @@ Implemented:
 - Custom headless `wgpu` renderer with offscreen render targets and PNG readback.
 - External sprite-atlas/plist ingestion without committing proprietary assets.
 - Static level sprite compositing from `object.json` metadata.
-- Object scale, rotation and horizontal/vertical flip transforms for root sprites and simple child parts.
+- Uniform/per-axis object scale, object opacity, rotation and horizontal/vertical flip transforms for root sprites and simple child parts.
 - Initial background/ground color-channel rendering.
 - Base/detail/black role tinting with primary and secondary color-channel inheritance.
 - Dedicated additive blending pipeline for metadata glow roles using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.

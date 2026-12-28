@@ -416,12 +416,22 @@ fn main() -> Result<()> {
                 let (Some(x), Some(level_y)) = (object.x(), object.y()) else {
                     continue;
                 };
+                let uniform_scale = object
+                    .get("32")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0);
                 let object_scale_x = object
                     .get("128")
                     .and_then(|value| value.parse::<f32>().ok())
-                    .unwrap_or(1.0);
+                    .unwrap_or(1.0)
+                    * uniform_scale;
                 let object_scale_y = object
                     .get("129")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0)
+                    * uniform_scale;
+                let object_alpha = object
+                    .get("35")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0);
                 let object_rotation = object
@@ -460,12 +470,16 @@ fn main() -> Result<()> {
                         rotation_degrees: object_rotation + part.rot,
                         flip_x: object_flip_x ^ part.flip_x,
                         flip_y: object_flip_y ^ part.flip_y,
-                        tint: part_tint(
-                            &part.role,
-                            primary_channel,
-                            secondary_channel,
-                            &color_channels,
-                        ),
+                        tint: {
+                            let mut tint = part_tint(
+                                &part.role,
+                                primary_channel,
+                                secondary_channel,
+                                &color_channels,
+                            );
+                            tint[3] *= object_alpha;
+                            tint
+                        },
                         additive: part.role == "glow",
                     });
                 }
