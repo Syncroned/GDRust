@@ -77,3 +77,4 @@ Narrow parity claims exist for empty-flat-ground normal-speed cube motion, three
 ## Numerical policy
 
 Do not normalize, clamp or re-represent values unless the transformation is proven behavior-preserving. `f32`/`f64` placement must be reverse-engineered rather than chosen for convenience.
+- Ship release acceleration is thresholded like upward acceleration (0.103 above velocity 1.9, 0.069 below), and a ship platform-landing probe matches within 1e-5 including solid landing and the oracle's persistent post-contact ground flag.

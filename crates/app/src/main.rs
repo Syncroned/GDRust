@@ -168,12 +168,14 @@ fn main() -> Result<()> {
             let collision = StaticLevelCollision::from_level(&package.level);
             let stats = collision.stats.clone();
             let mut kernel = GameplayKernel::normal_speed();
-            kernel.cube.solids = collision.solids;
-            kernel.cube.hazards = collision.hazards;
+            kernel.cube.solids = collision.solids.clone();
+            kernel.cube.hazards = collision.hazards.clone();
             kernel.mode_portals = collision.mode_portals;
             kernel.speed_portals = collision.speed_portals;
             kernel.cube.pads = collision.pads;
             kernel.cube.rings = collision.rings;
+            kernel.ship.solids = collision.solids.clone();
+            kernel.ship.hazards = collision.hazards.clone();
             kernel.gravity_portals = collision.gravity_portals;
             let mut state = PlayerState {
                 y: 105.0,

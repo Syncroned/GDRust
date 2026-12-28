@@ -1,3 +1,4 @@
+use crate::world::{SolidBox, boxes_overlap, player_inner_box, player_outer_box};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity ship movement in empty floor/ceiling bounds.
@@ -6,6 +7,9 @@ pub struct ShipKernel {
     pub speed_units_per_second: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
+    pub solids: Vec<SolidBox>,
+    pub hazards: Vec<SolidBox>,
+    solid_contact_latched: bool,
 }
 
 impl Default for ShipKernel {
@@ -20,6 +24,9 @@ impl ShipKernel {
             speed_units_per_second: 311.5801048278809,
             floor_center_y: 105.0,
             ceiling_center_y: 375.0,
+            solids: Vec::new(),
+            hazards: Vec::new(),
+            solid_contact_latched: false,
         }
     }
 }
@@ -35,7 +42,11 @@ impl PhysicsKernel for ShipKernel {
             state.velocity_y += if state.velocity_y < 1.9 { 0.108 } else { 0.086 };
             state.velocity_y = state.velocity_y.min(8.0);
         } else {
-            state.velocity_y -= 0.069;
+            state.velocity_y -= if state.velocity_y >= 1.9 {
+                0.103
+            } else {
+                0.069
+            };
             state.velocity_y = state.velocity_y.max(-6.4);
         }
 
@@ -50,6 +61,48 @@ impl PhysicsKernel for ShipKernel {
             state.on_ground = true;
         } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
             state.y = self.ceiling_center_y;
+        }
+        self.collide_static_solids(state);
+        if self.solid_contact_latched {
+            state.on_ground = true;
+        }
+    }
+}
+
+impl ShipKernel {
+    fn collide_static_solids(&mut self, state: &mut PlayerState) {
+        if state.dead || (self.solids.is_empty() && self.hazards.is_empty()) {
+            return;
+        }
+        let outer = player_outer_box(state.x, state.y);
+        for hazard in &self.hazards {
+            if boxes_overlap(outer, *hazard) {
+                state.dead = true;
+                return;
+            }
+        }
+        let inner = player_inner_box(state.x, state.y);
+        let mut landed = false;
+        for solid in &self.solids {
+            if boxes_overlap(outer, *solid) && inner.bottom >= solid.top && state.velocity_y <= 0.0
+            {
+                state.y = solid.top + 15.0;
+                state.velocity_y = 0.0;
+                state.on_ground = true;
+                self.solid_contact_latched = true;
+                landed = true;
+                break;
+            }
+        }
+        if landed {
+            return;
+        }
+        let inner = player_inner_box(state.x, state.y);
+        for solid in &self.solids {
+            if boxes_overlap(inner, *solid) {
+                state.dead = true;
+                return;
+            }
         }
     }
 }
@@ -122,5 +175,51 @@ mod tests {
             include_str!("../../../../fixtures/traces/ship_hold_empty.json"),
             true,
         );
+    }
+    #[test]
+    fn matches_ship_platform_landing_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/ship_platform_landing.json"
+        ))
+        .unwrap();
+        let mut kernel = ShipKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(200.0, 20.0, 30.0, 30.0));
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            if sample.tick == 1 {
+                state.x = sample.x;
+                state.y = sample.y;
+                state.velocity_y = sample.vy;
+                continue;
+            }
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: sample.tick >= 2 && sample.tick < 55,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
     }
 }
