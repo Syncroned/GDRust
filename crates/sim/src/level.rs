@@ -63,7 +63,7 @@ pub struct MirrorPortal {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DynamicCollisionShape {
-    Solid,
+    Solid { breakable: bool },
     HazardRect,
     HazardCircle { radius: f64 },
     Slope,
@@ -276,12 +276,15 @@ impl StaticLevelCollision {
                 std::mem::swap(&mut width, &mut height);
             }
             let collision_box =
-                SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height);
+                SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height)
+                    .with_breakable(hitbox.object_type == 21);
             let dynamic_collision_shape = if hitbox.object_type == 0
                 || hitbox.object_type == 21
                 || hitbox.object_type == 39
             {
-                Some(DynamicCollisionShape::Solid)
+                Some(DynamicCollisionShape::Solid {
+                    breakable: hitbox.object_type == 21,
+                })
             } else if hitbox.object_type == 2 {
                 let maximum_scale = scale_x.abs().max(scale_y.abs());
                 let radius = if hitbox.radius != 0.0 {

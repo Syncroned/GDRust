@@ -999,6 +999,44 @@ mod tests {
     }
 
     #[test]
+    fn matches_breakable_brick_side_pass_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_breakable_brick_side_pass.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.solids.push(
+            SolidBox::from_level_center(60.0, 60.0, 30.0, 30.0).with_breakable(true),
+        );
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in &oracle.samples {
+            let input = InputState {
+                jump_held: (5..8).contains(&sample.tick),
+                ..InputState::default()
+            };
+            kernel.step(&mut state, input, 1.0 / 240.0);
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000001,
+                    "tick {} {}: actual {}, oracle {}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.dead, sample.dead, "tick {} death", sample.tick);
+        }
+    }
+
+    #[test]
     fn matches_rotated_rect_hazard_death_oracle() {
         let oracle: RotatedHazardOracleTrace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/rotated_rect_hazard_death.json"

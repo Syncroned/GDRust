@@ -128,3 +128,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Dynamic grouped collision now additionally rebuilds mode/speed/gravity/size/dual/mirror portals, pads, rings, spider interactions, dash stops, and unrotated slope rectangles. Teleport-portal movement and rotated interaction shapes remain unresolved.
 
 - Oracle-validated rectangular hazard rotation semantics for object1712: 45-degree arbitrary rotation keeps the authored axis-aligned rectangle, while quarter turns transpose collision width/height; all five probes match death tick and position exactly.
+
+- Oracle-validated breakable-brick side/underside traversal: object143 does not kill the cube on non-support contact, while ordinary solid support behavior is preserved. Persistent brick destruction effects/removal after leaving the overlap remain incomplete.

@@ -8,6 +8,9 @@ pub struct SolidBox {
     pub right: f64,
     pub bottom: f64,
     pub top: f64,
+    /// Breakable bricks remain solid support from above but do not kill the player on
+    /// side/underside contact. Persistent destruction state is still modeled separately.
+    pub breakable: bool,
 }
 
 impl SolidBox {
@@ -17,11 +20,17 @@ impl SolidBox {
             right: x + width * 0.5,
             bottom: y - height * 0.5,
             top: y + height * 0.5,
+            breakable: false,
         }
     }
 
     pub fn from_level_center(x: f64, level_y: f64, width: f64, height: f64) -> Self {
         Self::from_internal_center(x, level_y + 90.0, width, height)
+    }
+
+    pub fn with_breakable(mut self, breakable: bool) -> Self {
+        self.breakable = breakable;
+        self
     }
 
     fn overlaps(self, other: SolidBox) -> bool {
@@ -130,6 +139,7 @@ impl CircularHazard {
                 right: center_x + radius,
                 bottom: center_y - radius,
                 top: center_y + radius,
+                breakable: false,
             },
         }
     }

@@ -60,7 +60,7 @@ pub fn collide_rectangular_objects_for_mode(
 
     let inner = player_mode_inner_box_scaled(state.x, state.y, state.scale, mode);
     for solid in solids.overlapping(inner) {
-        if boxes_overlap(inner, solid) {
+        if boxes_overlap(inner, solid) && !solid.breakable {
             state.dead = true;
             return false;
         }

@@ -57,12 +57,15 @@ pub fn apply_dynamic_collision(
             continue;
         };
         match binding.shape {
-            DynamicCollisionShape::Solid => solids.push_dynamic(SolidBox::from_level_center(
-                x,
-                level_y,
-                binding.width * scale_x,
-                binding.height * scale_y,
-            )),
+            DynamicCollisionShape::Solid { breakable } => solids.push_dynamic(
+                SolidBox::from_level_center(
+                    x,
+                    level_y,
+                    binding.width * scale_x,
+                    binding.height * scale_y,
+                )
+                .with_breakable(breakable),
+            ),
             DynamicCollisionShape::HazardRect => {
                 hazards.push_dynamic(HazardObject::Rect(SolidBox::from_level_center(
                     x,
@@ -96,7 +99,7 @@ mod tests {
         let scene = TriggerScene::from_level(&level);
         let binding = DynamicCollisionBinding {
             ordinal: 0,
-            shape: DynamicCollisionShape::Solid,
+            shape: DynamicCollisionShape::Solid { breakable: false },
             x: 100.0,
             level_y: 15.0,
             width: 30.0,
