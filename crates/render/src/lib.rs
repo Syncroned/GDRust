@@ -3,6 +3,7 @@ use sprites::{SpriteInstance, SpriteRenderer, SpriteTextureId};
 
 pub mod assets;
 pub mod sprites;
+pub mod zorder;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CameraStateLike {

@@ -46,7 +46,7 @@ Not implemented / not canonical yet:
 - Toggle orbs, rotated spider interaction variants, platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport behavior exists but lacks oracle validation.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/area/toggle/spawn behavior exists, but pulse application/filtering, tint application, gameplay-coupled triggers, application of pulse/color state to rendered objects and oracle validation are missing.
 - Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces plus decompilation-backed camera zoom/offset/rotation trigger tweens, but static/edge/mode/free-camera behavior and render integration are missing.
-- Object rendering is partial and still lacks generated glow assets/validation, exact color inheritance, correct z-order, child hierarchies, particles, camera effects and exact visual parity.
+- Object rendering is partial and still lacks generated glow assets/validation, exact color inheritance, detail-separated executable batch ordering, child hierarchies, particles, camera effects and exact visual parity.
 - Real user-supplied `.gmd` comparison fixtures are available locally but intentionally excluded from the public repository; no redistributable real-level regression corpus exists yet.
 - No binary-derived reverse-engineering notebook entries verified against Geometry Dash 2.2.
 - Benchmark history exists in `PERFORMANCE.md`, but no sustained automated regression dashboard exists.
@@ -57,7 +57,7 @@ Not implemented / not canonical yet:
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
 4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; oracle-validate teleport behavior and implement platformer/checkpoint systems.
-5. Advance renderer z-order, generated glow, color channels, background/ground geometry, animation and screenshot comparison.
+5. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison.
 6. Continue parser/runtime performance work while preserving complete level data.
 
 ## Repository layout

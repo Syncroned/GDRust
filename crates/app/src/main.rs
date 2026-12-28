@@ -4,6 +4,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
 use gd_render::assets::{SpriteLibrary, load_object_visuals};
+use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_sim::{
@@ -382,7 +383,6 @@ fn main() -> Result<()> {
                 .with_context(|| format!("failed to load sprite sheets in {}", assets.display()))?;
             let mut renderer = HeadlessRenderer::new(width, height)?;
             let mut texture_cache = std::collections::HashMap::new();
-            let mut instances = Vec::new();
             let mut missing_textures = std::collections::BTreeSet::new();
             let color_channels = level_color_channels(&package);
             let mut render_objects = Vec::new();
@@ -397,16 +397,40 @@ fn main() -> Result<()> {
                         .and_then(|value| value.parse::<i32>().ok())
                         .unwrap_or(fallback)
                 };
+                let z_layer = parse_i32("24", visual.default_z_layer);
+                let z_order = parse_i32("25", visual.default_z_order);
+                let primary_channel = object_channel(object, "21", visual.default_primary_channel);
+                let secondary_channel =
+                    object_channel(object, "22", visual.default_secondary_channel);
+                let has_detail = visual.sprites.iter().any(|part| part.role == "detail");
+                let primary_blend = color_channels
+                    .get(&primary_channel)
+                    .is_some_and(|channel| channel.blend);
+                let detail_blend = color_channels
+                    .get(&secondary_channel)
+                    .is_some_and(|channel| channel.blend);
+                let (main_depth, detail_depth) = object_depths(
+                    id as u32,
+                    z_layer,
+                    primary_blend,
+                    has_detail,
+                    detail_blend,
+                );
                 render_objects.push((
                     object,
                     visual,
-                    parse_i32("24", visual.default_z_layer),
-                    parse_i32("25", visual.default_z_order),
+                    z_order,
+                    main_depth,
+                    detail_depth,
+                    primary_channel,
+                    secondary_channel,
                 ));
             }
-            render_objects
-                .sort_by_key(|(object, _, layer, order)| (*layer, *order, object.ordinal));
-            for (object, visual, _, _) in render_objects {
+            render_objects.sort_by_key(|(object, _, order, depth, _, _, _)| {
+                (*depth, *order, object.ordinal)
+            });
+            let mut sprite_items = Vec::new();
+            for (object, visual, z_order, main_depth, detail_depth, primary_channel, secondary_channel) in render_objects {
                 let (Some(x), Some(level_y)) = (object.x(), object.y()) else {
                     continue;
                 };
@@ -434,9 +458,6 @@ fn main() -> Result<()> {
                     .unwrap_or(0.0);
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
-                let primary_channel = object_channel(object, "21", visual.default_primary_channel);
-                let secondary_channel =
-                    object_channel(object, "22", visual.default_secondary_channel);
                 for part in &visual.sprites {
                     let texture = *texture_cache
                         .entry(part.texture_name.clone())
@@ -455,32 +476,55 @@ fn main() -> Result<()> {
                     let (sin, cos) = local_angle.sin_cos();
                     let rotated_center_x = local_center_x * cos - local_center_y * sin;
                     let rotated_center_y = local_center_x * sin + local_center_y * cos;
-                    instances.push(SpriteInstance {
-                        texture,
-                        center_x: x + rotated_center_x,
-                        center_y: level_y + 90.0 + rotated_center_y,
-                        width: part.w * object_scale_x.abs() * part.sx.abs(),
-                        height: part.h * object_scale_y.abs() * part.sy.abs(),
-                        rotation_degrees: object_rotation + part.rot,
-                        flip_x: object_flip_x ^ part.flip_x,
-                        flip_y: object_flip_y ^ part.flip_y,
-                        tint: {
-                            let mut tint = part_tint(
-                                &part.role,
-                                primary_channel,
-                                secondary_channel,
-                                &color_channels,
-                            );
-                            tint[3] *= object_alpha;
-                            tint
+                    let detail = part.role == "detail";
+                    let depth = if detail {
+                        detail_depth.unwrap_or(main_depth)
+                    } else {
+                        main_depth
+                    };
+                    sprite_items.push((
+                        depth,
+                        z_order,
+                        object.ordinal,
+                        detail,
+                        SpriteInstance {
+                            texture,
+                            center_x: x + rotated_center_x,
+                            center_y: level_y + 90.0 + rotated_center_y,
+                            width: part.w * object_scale_x.abs() * part.sx.abs(),
+                            height: part.h * object_scale_y.abs() * part.sy.abs(),
+                            rotation_degrees: object_rotation + part.rot,
+                            flip_x: object_flip_x ^ part.flip_x,
+                            flip_y: object_flip_y ^ part.flip_y,
+                            tint: {
+                                let mut tint = part_tint(
+                                    &part.role,
+                                    primary_channel,
+                                    secondary_channel,
+                                    &color_channels,
+                                );
+                                tint[3] *= object_alpha;
+                                tint
+                            },
+                            additive: part.role == "glow"
+                                || color_channels
+                                    .get(&part_channel(&part.role, primary_channel, secondary_channel))
+                                    .is_some_and(|channel| channel.blend),
                         },
-                        additive: part.role == "glow"
-                            || color_channels
-                                .get(&part_channel(&part.role, primary_channel, secondary_channel))
-                                .is_some_and(|channel| channel.blend),
-                    });
+                    ));
                 }
             }
+            sprite_items.sort_by_key(|(depth, order, ordinal, detail, _)| {
+                (*depth, *order, *ordinal, *detail)
+            });
+            let player_insertion = sprite_items
+                .iter()
+                .position(|(depth, _, _, _, _)| *depth > PLAYER_DEPTH)
+                .unwrap_or(sprite_items.len());
+            let mut instances: Vec<_> = sprite_items
+                .into_iter()
+                .map(|(_, _, _, _, instance)| instance)
+                .collect();
             let white_pixel = image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 255, 255, 255]));
             let ground_texture = renderer.upload_sprite(&white_pixel);
             instances.insert(
@@ -503,7 +547,7 @@ fn main() -> Result<()> {
             );
             if let Some(player_frame) = library.frame("player_01_001.png") {
                 let player_texture = renderer.upload_sprite(player_frame);
-                instances.push(SpriteInstance {
+                instances.insert((player_insertion + 1).min(instances.len()), SpriteInstance {
                     texture: player_texture,
                     center_x: 0.0,
                     center_y: 105.0,

@@ -25,7 +25,7 @@ Not implemented / incomplete:
 - Generated `_glow_` atlas frames are absent from the currently available comparison assets, so additive glow support is structurally implemented but not yet validated visually.
 - Exact color-channel inheritance, player colors, trigger-driven channel overrides, lightness adjustment and pulse/tint application.
 - Generated object glow, child-object hierarchies, animations and editor-specific decorations.
-- Correct z-order and object ordering across layers, batches and additive/normal groups.
+- Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.
 - Moving objects and trigger-driven visual state.
 - Background/ground sprite geometry, parallax, line details and texture variation.
 - Camera-trigger composition with the follow camera, shake and free-object camera modes.
