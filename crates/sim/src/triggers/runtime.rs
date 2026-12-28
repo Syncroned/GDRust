@@ -110,6 +110,12 @@ pub struct TriggerRuntime {
     pub time: f64,
     pub player_x: f64,
     pub player_y: f64,
+    camera_x: f64,
+    camera_y: f64,
+    camera_half_width: f64,
+    camera_half_height: f64,
+    previous_camera_x: f64,
+    previous_camera_y: f64,
 }
 
 impl TriggerRuntime {
@@ -130,7 +136,20 @@ impl TriggerRuntime {
             time: 0.0,
             player_x: 0.0,
             player_y: 0.0,
+            camera_x: 0.0,
+            camera_y: 0.0,
+            camera_half_width: 284.8,
+            camera_half_height: 160.0,
+            previous_camera_x: 0.0,
+            previous_camera_y: 0.0,
         }
+    }
+
+    pub fn set_camera(&mut self, center_x: f64, center_y: f64, half_width: f64, half_height: f64) {
+        self.camera_x = center_x;
+        self.camera_y = center_y;
+        self.camera_half_width = half_width;
+        self.camera_half_height = half_height;
     }
 
     pub fn active_tween_count(&self) -> usize {
@@ -189,12 +208,18 @@ impl TriggerRuntime {
     pub fn advance_with_player(&mut self, player_x: f64, player_y: f64, dt_seconds: f64) {
         self.time += dt_seconds;
         let player_delta = [player_x - self.player_x, player_y - self.player_y];
+        let camera_delta = [
+            self.camera_x - self.previous_camera_x,
+            self.camera_y - self.previous_camera_y,
+        ];
+        self.previous_camera_x = self.camera_x;
+        self.previous_camera_y = self.camera_y;
         self.player_x = player_x;
         self.player_y = player_y;
         self.fire_due_spawns();
         self.fire_crossed_triggers();
         self.fire_touch_triggers();
-        self.advance_tweens(dt_seconds, player_delta);
+        self.advance_tweens(dt_seconds, player_delta, camera_delta);
         for pulse in &mut self.pulses {
             pulse.elapsed += dt_seconds;
         }
@@ -213,8 +238,23 @@ impl TriggerRuntime {
 
     fn area_reference(&self, spec: &AreaSpec) -> [f64; 2] {
         if spec.special < 0 {
-            // Screen-anchored special references require camera integration. Until then,
-            // player anchors (-1/-2) and screen anchors share the tracked player point.
+            if (-11..=-3).contains(&spec.special) {
+                let (ox, oy) = match spec.special {
+                    -4 => (-1.0, -1.0),
+                    -5 => (-1.0, 0.0),
+                    -6 => (-1.0, 1.0),
+                    -7 => (0.0, -1.0),
+                    -8 => (0.0, 1.0),
+                    -9 => (1.0, -1.0),
+                    -10 => (1.0, 0.0),
+                    -11 => (1.0, 1.0),
+                    _ => (0.0, 0.0),
+                };
+                return [
+                    self.camera_x + ox * self.camera_half_width,
+                    self.camera_y + oy * self.camera_half_height,
+                ];
+            }
             return [self.player_x, self.player_y];
         }
         let group = if spec.special != 0 {
@@ -671,7 +711,7 @@ impl TriggerRuntime {
         });
     }
 
-    fn advance_tweens(&mut self, dt_seconds: f64, player_delta: [f64; 2]) {
+    fn advance_tweens(&mut self, dt_seconds: f64, player_delta: [f64; 2], camera_delta: [f64; 2]) {
         let mut index = 0;
         while index < self.tweens.len() {
             let tween = &mut self.tweens[index];
@@ -722,8 +762,10 @@ impl TriggerRuntime {
                 }
                 TweenKind::Lock { mask, mods } => {
                     if tween.elapsed <= tween.duration {
-                        let dx = if mask & 1 != 0 { player_delta[0] } else { 0.0 };
-                        let dy = if mask & 2 != 0 { player_delta[1] } else { 0.0 };
+                        let dx = (if mask & 1 != 0 { player_delta[0] } else { 0.0 })
+                            + (if mask & 4 != 0 { camera_delta[0] } else { 0.0 });
+                        let dy = (if mask & 2 != 0 { player_delta[1] } else { 0.0 })
+                            + (if mask & 8 != 0 { camera_delta[1] } else { 0.0 });
                         let movement = [dx * mods[0], dy * mods[1]];
                         if movement != [0.0, 0.0] {
                             for target in &targets {
@@ -987,6 +1029,34 @@ mod tests {
         assert!((object.area_scale[0] - 1.5).abs() < 0.000001);
         assert!((object.area_scale[1] - 2.0).abs() < 0.000001);
         assert!((object.area_opacity - 0.75).abs() < 0.000001);
+    }
+
+    #[test]
+    fn camera_locked_move_applies_scaled_camera_delta() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,901,2,10,3,15,51,7,10,1,141,1,143,0.5;",
+        );
+        runtime.set_camera(9.0, 0.0, 284.8, 160.0);
+        runtime.advance(9.0, 0.0);
+        runtime.set_camera(11.0, 0.0, 284.8, 160.0);
+        runtime.advance(11.0, 0.5);
+        assert_eq!(runtime.scene.objects[0].move_offset, [1.0, 0.0]);
+        runtime.set_camera(12.0, 0.0, 284.8, 160.0);
+        runtime.advance(12.0, 0.5);
+        assert_eq!(runtime.scene.objects[0].move_offset, [1.5, 0.0]);
+    }
+
+    #[test]
+    fn area_screen_anchor_uses_reported_camera_viewport() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,100,3,0,57,7;1,3006,2,10,3,15,51,7,222,100,225,5,538,-3,241,1,237,10;",
+        );
+        runtime.set_camera(100.0, 0.0, 50.0, 50.0);
+        runtime.advance(11.0, 0.0);
+        assert_eq!(runtime.scene.objects[0].area_move, [10.0, 0.0]);
+        runtime.set_camera(150.0, 0.0, 50.0, 50.0);
+        runtime.advance(12.0, 0.0);
+        assert_eq!(runtime.scene.objects[0].area_move, [5.0, 0.0]);
     }
 
 }

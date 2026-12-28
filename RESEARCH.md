@@ -180,7 +180,7 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 ### Color and pulse trigger reconstruction
 
 - Color trigger `id899` uses target channel prop23 (with absent/zero/one resolving to channel 1), RGB props7–9, opacity gate prop36 plus opacity prop35, blend flag prop17, copy id prop50 and copy-opacity flag prop60. Trigger activation rewrites blending immediately and either replaces or linearly tweens the channel override over duration prop10; unlike object tweens, reconstructed ColorAction stepping ignores the easing selector. Copy actions fade toward the source channel's live color. Copy channels additionally support HSV adjustment strings in key10 of their kS38 entries, using additive hue and multiplicative/additive saturation/value transforms. Trigger prop49 carries trigger HSV data; color triggers can target player color1/2 through props15/16, falling back to GD default player colors until user customization is wired through.
-- Player/camera-lock move behavior uses flags58/59 for player axes and141/142 for camera axes, with per-axis modifiers143/144 (zero behaves as one). Player-axis movement is now represented as continuous per-tick delta during the trigger duration; camera-axis integration is still missing.
+- Player/camera-lock move behavior uses flags58/59 for player axes and141/142 for camera axes, with per-axis modifiers143/144 (zero behaves as one). Player and camera-axis movement are represented as continuous per-tick deltas during the trigger duration once the caller reports camera-center movement to the trigger runtime.
 
 Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB props7–9, fade-in/hold/fade-out props45–47 and exclusive flag86. The runtime foundation now represents the envelope and exclusive replacement semantics, and HSV/main/detail metadata are represented, but progress-scaled transforms and application to objects/channels are not yet implemented.
 
@@ -188,7 +188,7 @@ Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB
 
 - Area move/rotate/scale/fade/tint trigger ids3006–3010 and stop trigger3024 use target group prop51, center group71, special reference538, effect id225, length222, offsets220/252, front/back modifiers263/264, deadzone282, easing242/243 and optional outside easing248/249 gated by261. Direction prop262 maps1 horizontal,2 vertical and other values radial; props276 and283 control inside-out and double-arrow behavior.
 - Runtime area effects are recomputed every step rather than tweened once: transform strength is `1 - easedProgress`, fade opacity is `to + (from-to) * rawProgress`, scale interpolation is `1 + (targetScale-1) * strength`, and move/rotate add scaled contributions. Stop Area removes active effects by effect id.
-- The current implementation represents move/rotate/scale/fade state and player/center-group references. Screen-anchor references need camera integration, tint application needs renderer/color integration, and exact ordering remains oracle-unvalidated.
+- The current implementation represents move/rotate/scale/fade state and player/center-group references. Screen-anchor references use the runtime's reported camera center and half viewport; tint application needs renderer/color integration, and exact ordering remains oracle-unvalidated.
 
 ### Breakable brick collision
 
