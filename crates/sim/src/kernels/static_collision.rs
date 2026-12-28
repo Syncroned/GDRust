@@ -1,5 +1,7 @@
 use crate::PlayerState;
-use crate::world::{SolidBox, boxes_overlap, player_inner_box_scaled, player_outer_box_scaled};
+use crate::world::{
+    CollisionList, boxes_overlap, player_inner_box_scaled, player_outer_box_scaled,
+};
 
 /// Shared first-pass rectangular collision model used by the player-object collision probes.
 ///
@@ -8,16 +10,16 @@ use crate::world::{SolidBox, boxes_overlap, player_inner_box_scaled, player_oute
 /// in the oracle probes, including side and ceiling contact.
 pub fn collide_rectangular_objects(
     state: &mut PlayerState,
-    solids: &[SolidBox],
-    hazards: &[SolidBox],
+    solids: &CollisionList,
+    hazards: &CollisionList,
 ) {
     if state.dead || (solids.is_empty() && hazards.is_empty()) {
         return;
     }
 
     let outer = player_outer_box_scaled(state.x, state.y, state.scale);
-    for hazard in hazards {
-        if boxes_overlap(outer, *hazard) {
+    for hazard in hazards.overlapping(outer) {
+        if boxes_overlap(outer, hazard) {
             state.dead = true;
             return;
         }
@@ -25,8 +27,8 @@ pub fn collide_rectangular_objects(
 
     let inner = player_inner_box_scaled(state.x, state.y, state.scale);
     let mut landed = false;
-    for solid in solids {
-        if boxes_overlap(outer, *solid) && inner.bottom >= solid.top {
+    for solid in solids.overlapping(outer) {
+        if boxes_overlap(outer, solid) && inner.bottom >= solid.top {
             state.y = solid.top + 15.0 * state.scale;
             state.velocity_y = 0.0;
             state.on_ground = true;
@@ -39,8 +41,8 @@ pub fn collide_rectangular_objects(
     }
 
     let inner = player_inner_box_scaled(state.x, state.y, state.scale);
-    for solid in solids {
-        if boxes_overlap(inner, *solid) {
+    for solid in solids.overlapping(inner) {
+        if boxes_overlap(inner, solid) {
             state.dead = true;
             return;
         }

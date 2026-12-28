@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
-use crate::world::SolidBox;
+use crate::world::CollisionList;
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity swing-copter movement in empty floor/ceiling bounds.
@@ -8,8 +8,8 @@ pub struct SwingKernel {
     pub speed_units_per_second: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
-    pub solids: Vec<SolidBox>,
-    pub hazards: Vec<SolidBox>,
+    pub solids: CollisionList,
+    pub hazards: CollisionList,
 }
 
 impl Default for SwingKernel {
@@ -24,8 +24,8 @@ impl SwingKernel {
             speed_units_per_second: 311.5801048278809,
             floor_center_y: 105.0,
             ceiling_center_y: 375.0,
-            solids: Vec::new(),
-            hazards: Vec::new(),
+            solids: CollisionList::default(),
+            hazards: CollisionList::default(),
         }
     }
 }

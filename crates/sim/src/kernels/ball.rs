@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
-use crate::world::SolidBox;
+use crate::world::CollisionList;
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size ball movement in empty floor/ceiling bounds.
@@ -9,8 +9,8 @@ pub struct BallKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     press_consumed: bool,
-    pub solids: Vec<SolidBox>,
-    pub hazards: Vec<SolidBox>,
+    pub solids: CollisionList,
+    pub hazards: CollisionList,
 }
 
 impl Default for BallKernel {
@@ -26,8 +26,8 @@ impl BallKernel {
             floor_center_y: 105.0,
             ceiling_center_y: 315.0,
             press_consumed: false,
-            solids: Vec::new(),
-            hazards: Vec::new(),
+            solids: CollisionList::default(),
+            hazards: CollisionList::default(),
         }
     }
 }

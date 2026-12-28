@@ -2,7 +2,9 @@ use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
-use crate::world::{GravityPortal, JumpPad, JumpRing, PadKind, RingKind, SizePortal, SolidBox};
+use crate::world::{
+    CollisionList, GravityPortal, JumpPad, JumpRing, PadKind, RingKind, SizePortal, SolidBox,
+};
 use crate::{GameMode, PlayerSpeed};
 
 /// Static collision geometry extracted from a parsed level.
@@ -12,15 +14,15 @@ use crate::{GameMode, PlayerSpeed};
 /// exactly which parts of a level are not yet modeled.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StaticLevelCollision {
-    pub solids: Vec<SolidBox>,
-    pub hazards: Vec<SolidBox>,
+    pub solids: CollisionList,
+    pub hazards: CollisionList,
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
-    pub dash_stops: Vec<SolidBox>,
+    pub dash_stops: CollisionList,
     pub stats: StaticCollisionStats,
 }
 

@@ -31,16 +31,18 @@ Implemented:
 - Dependency structure suitable for GPU batching work.
 - `gdrt bench` command measuring parse time and fixed-step simulation throughput.
 
-## First VM baseline
+## VM regression baselines
 
-Date: 2026-12-28. Scene: local-only `gamemode-test.gmd` (115 objects), release build, no input, death-reset loop over 100,000 fixed steps. This is a hot-loop baseline, not frame pacing or rendering performance.
+Date: 2026-12-28. Release build, no input, death-reset loop over 10,000 fixed steps unless noted. These are hot-loop physics measurements, not frame pacing or rendering performance. External GMDs are local-only fixtures and are not redistributed.
 
-- Parse average: 0.229 ms.
-- Simulation throughput: 4,530,893 ticks/s.
-- Simulation cost: 220.7 ns/tick.
-- Death resets during loop: 877.
+| scene | objects | parse average | simulation cost | throughput | death resets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `gamemode-test.gmd` | 115 | 0.143 ms | 121.7 ns/tick | 8,219,791 ticks/s | 87 |
+| `rainbow-gun-layout.gmd` | 7,609 | 12.44 ms | 212.7 ns/tick | 4,700,872 ticks/s | 33 |
+| `rainbow-gun.gmd` | 52,529 | 150.75 ms | 487.0 ns/tick | 2,053,543 ticks/s | 41 |
+| `signal-drift.gmd` | 79,199 | 269.71 ms | 293.4 ns/tick | 3,408,314 ticks/s | 5 |
 
-The VM hardware is not the reference hardware; treat these as regression measurements only.
+Earlier first-pass result on `gamemode-test.gmd` before static-collision broad phasing: 0.229 ms parse average, 220.7 ns/tick, 4,530,893 ticks/s and 877 death resets over 100,000 ticks. The VM hardware is not the reference hardware; treat these as regression measurements only.
 
 Not implemented:
 
@@ -84,4 +86,5 @@ Metrics:
 
 ## Experiments log
 
-No optimization experiments yet.
+- 2026-12-28: Added a deterministic 100-unit uniform-grid broad phase around static rectangular solids and hazards. Query results are sorted into original object order before narrow-phase evaluation, preserving existing behavior. On the VM, `gamemode-test.gmd` improved from 220.7 ns/tick to 121.7 ns/tick, while 52k-79k-object external layouts became practical to simulate in the bench harness. Parsing remains the dominant large-level startup cost and is unoptimized.
+

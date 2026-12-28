@@ -1,5 +1,7 @@
 use crate::level::{ModePortal, SpeedPortal};
-use crate::world::{GravityPortal, SizePortal, SolidBox, boxes_overlap, player_outer_box_scaled};
+use crate::world::{
+    CollisionList, GravityPortal, SizePortal, boxes_overlap, player_outer_box_scaled,
+};
 use crate::{
     BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
     RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
@@ -24,7 +26,7 @@ pub struct GameplayKernel {
     pub speed_portals: Vec<SpeedPortal>,
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
-    pub dash_stops: Vec<SolidBox>,
+    pub dash_stops: CollisionList,
     active_mode: GameMode,
 }
 
@@ -49,7 +51,7 @@ impl GameplayKernel {
             speed_portals: Vec::new(),
             gravity_portals: Vec::new(),
             size_portals: Vec::new(),
-            dash_stops: Vec::new(),
+            dash_stops: CollisionList::default(),
             active_mode: GameMode::Cube,
         }
     }

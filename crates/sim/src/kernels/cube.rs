@@ -1,6 +1,6 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
 use crate::world::{
-    JumpPad, JumpRing, PadKind, RingKind, SolidBox, boxes_overlap, player_outer_box_scaled,
+    CollisionList, JumpPad, JumpRing, PadKind, RingKind, boxes_overlap, player_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
@@ -17,8 +17,8 @@ pub struct CubeKernel {
     pub jump_velocity_per_frame: f64,
     pub gravity_per_frame: f64,
     pub ground_y: f64,
-    pub solids: Vec<SolidBox>,
-    pub hazards: Vec<SolidBox>,
+    pub solids: CollisionList,
+    pub hazards: CollisionList,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
     pad_latches: Vec<bool>,
@@ -45,8 +45,8 @@ impl CubeKernel {
             jump_velocity_per_frame: speed.cube_jump_velocity(),
             gravity_per_frame: speed.cube_gravity(),
             ground_y: 105.0,
-            solids: Vec::new(),
-            hazards: Vec::new(),
+            solids: CollisionList::default(),
+            hazards: CollisionList::default(),
             pads: Vec::new(),
             rings: Vec::new(),
             pad_latches: Vec::new(),
@@ -243,6 +243,7 @@ impl PhysicsKernel for CubeKernel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::world::SolidBox;
     use serde::Deserialize;
 
     #[derive(Deserialize)]

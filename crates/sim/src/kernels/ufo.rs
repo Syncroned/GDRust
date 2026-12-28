@@ -1,5 +1,5 @@
 use crate::kernels::static_collision::collide_rectangular_objects;
-use crate::world::SolidBox;
+use crate::world::CollisionList;
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity UFO movement in empty floor/ceiling bounds.
@@ -9,8 +9,8 @@ pub struct UfoKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     previous_jump_held: bool,
-    pub solids: Vec<SolidBox>,
-    pub hazards: Vec<SolidBox>,
+    pub solids: CollisionList,
+    pub hazards: CollisionList,
 }
 
 impl Default for UfoKernel {
@@ -26,8 +26,8 @@ impl UfoKernel {
             floor_center_y: 105.0,
             ceiling_center_y: 375.0,
             previous_jump_held: false,
-            solids: Vec::new(),
-            hazards: Vec::new(),
+            solids: CollisionList::default(),
+            hazards: CollisionList::default(),
         }
     }
 }

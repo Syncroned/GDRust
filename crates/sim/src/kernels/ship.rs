@@ -1,4 +1,4 @@
-use crate::world::{SolidBox, boxes_overlap, player_inner_box, player_outer_box};
+use crate::world::{CollisionList, boxes_overlap, player_inner_box, player_outer_box};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity ship movement in empty floor/ceiling bounds.
@@ -7,8 +7,8 @@ pub struct ShipKernel {
     pub speed_units_per_second: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
-    pub solids: Vec<SolidBox>,
-    pub hazards: Vec<SolidBox>,
+    pub solids: CollisionList,
+    pub hazards: CollisionList,
     solid_contact_latched: bool,
 }
 
@@ -24,8 +24,8 @@ impl ShipKernel {
             speed_units_per_second: 311.5801048278809,
             floor_center_y: 105.0,
             ceiling_center_y: 375.0,
-            solids: Vec::new(),
-            hazards: Vec::new(),
+            solids: CollisionList::default(),
+            hazards: CollisionList::default(),
             solid_contact_latched: false,
         }
     }
@@ -75,17 +75,16 @@ impl ShipKernel {
             return;
         }
         let outer = player_outer_box(state.x, state.y);
-        for hazard in &self.hazards {
-            if boxes_overlap(outer, *hazard) {
+        for hazard in self.hazards.overlapping(outer) {
+            if boxes_overlap(outer, hazard) {
                 state.dead = true;
                 return;
             }
         }
         let inner = player_inner_box(state.x, state.y);
         let mut landed = false;
-        for solid in &self.solids {
-            if boxes_overlap(outer, *solid) && inner.bottom >= solid.top && state.velocity_y <= 0.0
-            {
+        for solid in self.solids.overlapping(outer) {
+            if boxes_overlap(outer, solid) && inner.bottom >= solid.top && state.velocity_y <= 0.0 {
                 state.y = solid.top + 15.0 * state.scale;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
@@ -98,8 +97,8 @@ impl ShipKernel {
             return;
         }
         let inner = player_inner_box(state.x, state.y);
-        for solid in &self.solids {
-            if boxes_overlap(inner, *solid) {
+        for solid in self.solids.overlapping(inner) {
+            if boxes_overlap(inner, solid) {
                 state.dead = true;
                 return;
             }
@@ -110,6 +109,7 @@ impl ShipKernel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::world::SolidBox;
     use serde::Deserialize;
 
     #[derive(Deserialize)]

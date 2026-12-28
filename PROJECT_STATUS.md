@@ -27,14 +27,17 @@ Implemented and test-covered:
 - Oracle-validated yellow/pink/gravity jump pads and rings, imported from real level object data (rings currently at 1e-5 trace tolerance).
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
+- Oracle-validated extended jump orbs, red pads, dash-orb hold/release behavior and dash-stop modifiers.
+- Oracle-validated mini-player solid collision and level-start mode/speed/mini/gravity application.
+- Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 
 Not implemented / not canonical yet:
 
-- Physics coverage is limited to normal-speed cube flat-ground motion plus narrow unrotated rectangular solid/hazard probes; general object collision and all other gameplay behavior remain unimplemented.
-- No collision system.
+- Collision remains a first-pass rectangular oracle model; slopes, circular hazards, platforms, ice, moving objects and much richer original collision semantics are missing.
+- Spider/teleport/toggle orbs, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing.
 - No trigger execution.
-- No camera implementation.
-- No object rendering or original asset pipeline.
+- Camera behavior is only a first horizontal follow approximation.
+- Object rendering is partial and lacks glow blending, exact color inheritance, child hierarchies, particles, camera effects and exact visual parity.
 - Real user-supplied `.gmd` comparison fixtures are available locally but intentionally excluded from the public repository; no redistributable real-level regression corpus exists yet.
 - No binary-derived reverse-engineering notebook entries verified against Geometry Dash 2.2.
 - No benchmark history.
@@ -64,10 +67,9 @@ Not implemented / not canonical yet:
 
 ## Verification status
 
-Latest local verification before initial public push:
+Latest verification after collision broad-phase work:
 
-- `cargo test -p gd_level --lib`: passing, 6 tests.
-- `cargo test -p gd_sim --lib`: passing, 26 tests.
-- Local external fixture ingestion: 115, 7609, 52529 and 79199 objects across four user-supplied GMDs.
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, 31 tests.
+- `cargo test --workspace --no-fail-fast`: passing.
+- `gdrt bench` throughput on local external fixtures: 8.22M ticks/s on 115 objects, 4.70M on 7,609, 2.05M on 52,529 and 3.41M on 79,199.
+- Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
