@@ -465,6 +465,11 @@ fn main() -> Result<()> {
             let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
             let camera_center_x = camera.x + 569.6 / (2.0 * camera_zoom);
             let camera_center_y = camera.y + 320.0 / (2.0 * camera_zoom);
+            let view_width = 569.6 / camera_zoom;
+            let view_height = 320.0 / camera_zoom;
+            let view_left = camera_center_x - view_width * 0.5;
+            let view_right = camera_center_x + view_width * 0.5;
+            let view_bottom = camera_center_y - view_height * 0.5;
             let mut render_objects = Vec::new();
             let mut text_objects = Vec::new();
             for object in &package.level.objects {
@@ -476,6 +481,21 @@ fn main() -> Result<()> {
                 let Some(visual) = visuals.get(&(id as u32)) else {
                     continue;
                 };
+                if let (Some(x), Some(y)) = (object.x(), object.y()) {
+                    let uniform_scale = object
+                        .get("32")
+                        .and_then(|value| value.parse::<f32>().ok())
+                        .unwrap_or(1.0)
+                        .abs();
+                    let cull_margin = 180.0 * uniform_scale.max(1.0) / camera_zoom;
+                    let half_width = 569.6 * 0.5 / camera_zoom + cull_margin;
+                    let half_height = 320.0 * 0.5 / camera_zoom + cull_margin;
+                    if (x - camera_center_x).abs() > half_width
+                        || (y + 90.0 - camera_center_y).abs() > half_height
+                    {
+                        continue;
+                    }
+                }
                 let parse_i32 = |key: &str, fallback: i32| {
                     object
                         .get(key)
@@ -680,16 +700,21 @@ fn main() -> Result<()> {
                     .get(&1000)
                     .map(|channel| channel.rgba)
                     .unwrap_or([1.0, 1.0, 1.0, 1.0]);
-                for index in -2..=1 {
+                let tile_size = view_height.max(256.0);
+                let parallax_left = view_left + camera_center_x * 0.9;
+                let first = (parallax_left / tile_size).floor() as i32 - 1;
+                let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
+                for index in first..=last {
                     background_layer_count += 1;
                     instances.insert(
                         0,
                         SpriteInstance {
                             texture: background_texture,
-                            center_x: index as f32 * 320.0 + 160.0,
-                            center_y: 195.0,
-                            width: 320.0,
-                            height: 320.0,
+                            center_x: index as f32 * tile_size + tile_size * 0.5
+                                - camera_center_x * 0.9,
+                            center_y: camera_center_y,
+                            width: tile_size,
+                            height: tile_size,
                             rotation_degrees: 0.0,
                             rotation_delta_degrees: 0.0,
                             flip_x: false,
@@ -704,10 +729,10 @@ fn main() -> Result<()> {
                 background_layer_count,
                 SpriteInstance {
                     texture: white_texture,
-                    center_x: 75.0,
-                    center_y: -17.5,
-                    width: 569.6,
-                    height: 215.0,
+                    center_x: camera_center_x,
+                    center_y: (90.0 + view_bottom) * 0.5,
+                    width: view_width,
+                    height: (90.0 - view_bottom).max(0.0),
                     rotation_degrees: 0.0,
                     rotation_delta_degrees: 0.0,
                     flip_x: false,
@@ -729,7 +754,9 @@ fn main() -> Result<()> {
                 .map(|image| image.to_rgba8());
             if let Some(ground_image) = ground_image {
                 let ground_texture = renderer.upload_sprite(&ground_image);
-                for index in -4..=2 {
+                let first = (view_left / 128.0).floor() as i32 - 1;
+                let last = (view_right / 128.0).ceil() as i32 + 1;
+                for index in first..=last {
                     instances.insert(
                         background_layer_count + 1,
                         SpriteInstance {
@@ -752,9 +779,9 @@ fn main() -> Result<()> {
                     background_layer_count + 1,
                     SpriteInstance {
                         texture: white_texture,
-                        center_x: 75.0,
+                        center_x: camera_center_x,
                         center_y: 26.0,
-                        width: 569.6,
+                        width: view_width,
                         height: 128.0,
                         rotation_degrees: 0.0,
                         rotation_delta_degrees: 0.0,
@@ -769,9 +796,9 @@ fn main() -> Result<()> {
                 background_layer_count + 2,
                 SpriteInstance {
                     texture: white_texture,
-                    center_x: 75.0,
+                    center_x: camera_center_x,
                     center_y: 90.0,
-                    width: 569.6,
+                    width: view_width,
                     height: 1.0,
                     rotation_degrees: 0.0,
                     rotation_delta_degrees: 0.0,
