@@ -1078,6 +1078,41 @@ mod tests {
     }
 
     #[test]
+    fn matches_scaled_rect_solid_collision_oracle() {
+        #[derive(serde::Deserialize)]
+        struct ScaledSolidTrace {
+            cases: Vec<ScaledSolidCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct ScaledSolidCase {
+            sx: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: ScaledSolidTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/scaled_rect_solid_collision.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.solids.push(crate::world::SolidBox::from_level_center(
+                60.0,
+                15.0,
+                62.0 * case.sx,
+                32.0,
+            ));
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!((state.x - sample.x).abs() < 0.000001, "sx {} tick {} x", case.sx, sample.tick);
+                assert_eq!(state.dead, sample.dead, "sx {} tick {} death", case.sx, sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn collision_block_is_nonphysical_in_oracle_trace() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/collision_block_nonphysical.json"

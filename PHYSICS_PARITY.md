@@ -136,3 +136,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Oracle-corrected Collision Block object1816: type39 collision blocks are nonphysical trigger-reference geometry, not solids; the cube passes through the oracle probe without death. They remain available to collision-trigger rectangle logic.
 
 - Oracle-validated rotated rectangular solid collision for object1568: arbitrary45-degree rotation keeps unrotated axis-aligned collision dimensions, while exact quarter rotations transpose width and height.
+
+- Oracle-validated positive object scaling for rectangular solids across uniform and non-uniform scale cases; horizontal collision dimensions scale exactly with key128.
