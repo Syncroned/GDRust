@@ -29,6 +29,7 @@ pub struct StaticLevelCollision {
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
     pub dual_portals: Vec<DualPortal>,
+    pub mirror_portals: Vec<MirrorPortal>,
     pub stats: StaticCollisionStats,
 }
 
@@ -48,6 +49,12 @@ pub struct SpeedPortal {
 pub struct DualPortal {
     pub collision: SolidBox,
     pub exit: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MirrorPortal {
+    pub collision: SolidBox,
+    pub mirrored: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,6 +87,7 @@ pub struct StaticCollisionStats {
     pub imported_dash_stops: usize,
     pub imported_teleport_portals: usize,
     pub imported_dual_portals: usize,
+    pub imported_mirror_portals: usize,
     pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -189,6 +197,8 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 46
                 || hitbox.object_type == 23
                 || hitbox.object_type == 24
+                || hitbox.object_type == 14
+                || hitbox.object_type == 15
                 || id == 1829
                 || id == 2064;
             if !supported_type {
@@ -315,6 +325,12 @@ impl StaticLevelCollision {
                     facing_down,
                 });
                 out.stats.imported_spider_pads += 1;
+            } else if hitbox.object_type == 14 || hitbox.object_type == 15 {
+                out.mirror_portals.push(MirrorPortal {
+                    collision: collision_box,
+                    mirrored: hitbox.object_type == 14,
+                });
+                out.stats.imported_mirror_portals += 1;
             } else if hitbox.object_type == 23 || hitbox.object_type == 24 {
                 out.dual_portals.push(DualPortal {
                     collision: collision_box,
@@ -488,6 +504,17 @@ mod tests {
         assert_eq!(collision.stats.imported_dual_portals, 2);
         assert!(!collision.dual_portals[0].exit);
         assert!(collision.dual_portals[1].exit);
+        assert_eq!(collision.stats.unsupported_objects, 0);
+    }
+
+
+    #[test]
+    fn imports_mirror_portals() {
+        let level = parse_level_data("kS38,1;1,45,2,60,3,15;1,46,2,120,3,15;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_mirror_portals, 2);
+        assert!(collision.mirror_portals[0].mirrored);
+        assert!(!collision.mirror_portals[1].mirrored);
         assert_eq!(collision.stats.unsupported_objects, 0);
     }
 

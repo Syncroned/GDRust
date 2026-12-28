@@ -13,6 +13,8 @@ pub struct CameraStateLike {
     pub offset_x: f32,
     pub offset_y: f32,
     pub rotation_degrees: f32,
+    /// Horizontal screen mirroring produced by mirror portals.
+    pub mirrored: bool,
 }
 
 use thiserror::Error;

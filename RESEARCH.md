@@ -273,3 +273,8 @@ Extended machine-oracle dual probes now cover independent ball, UFO, wave, robot
 ## Dual gravity-portal probe limitation
 
 Additional inverse-gravity portal probes were generated for primary-only, companion-only and shared placements. Selective placements produced no measurable effect in the translated harness, while the shared placement produced repeated velocity attenuation without changing either player's exposed gravity orientation. This is inconsistent with independent portal semantics and appears to reflect the oracle's shared dual input/state-copying path rather than canonical gameplay. These traces are retained as negative evidence, but GDRust does not yet implement or claim dual gravity-portal behavior from them.
+
+
+## Mirror-portal activation probes
+
+Contrary to the first negative probes, the translated harness exposes mirror state through `sim.mirrored()`. An orange mirror portal id45 activates when the player's outer rectangle first overlaps it: with a portal centered at x60 and the normal 44×92 hitbox, activation occurs on tick18 at player x23.3685. Horizontal world motion remains positive; mirroring is a screen/layer transform rather than reversed world integration. A following blue portal id46 centered at x110 deactivates mirroring on tick57 at player x74.0003. Because the player still overlaps the orange portal at that point, overlapping portal resolution depends on level object ordering: the later blue portal wins. GDRust now reproduces these state transitions and exposes horizontal screen mirroring in sprite projection.

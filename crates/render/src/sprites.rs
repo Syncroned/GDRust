@@ -360,7 +360,12 @@ fn push_sprite_vertices(
         let (rotation_sin, rotation_cos) = rotation.sin_cos();
         let rotated_x = (px - center_x) * rotation_cos - (py_up - center_y) * rotation_sin + center_x;
         let rotated_y = (px - center_x) * rotation_sin + (py_up - center_y) * rotation_cos + center_y;
-        let ndc_x = rotated_x / viewport_width as f32 * 2.0 - 1.0;
+        let screen_x = if camera.mirrored {
+            viewport_width as f32 - rotated_x
+        } else {
+            rotated_x
+        };
+        let ndc_x = screen_x / viewport_width as f32 * 2.0 - 1.0;
         let ndc_y = 1.0 - (viewport_height as f32 - rotated_y) / viewport_height as f32 * 2.0;
         vertices.push(Vertex {
             position: [ndc_x, ndc_y],

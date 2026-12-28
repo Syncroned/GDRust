@@ -1,4 +1,4 @@
-use crate::level::{DualPortal, ModePortal, SpeedPortal, TeleportPortal};
+use crate::level::{DualPortal, MirrorPortal, ModePortal, SpeedPortal, TeleportPortal};
 use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
@@ -29,6 +29,8 @@ pub struct GameplayKernel {
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
     pub dual_portals: Vec<DualPortal>,
+    pub mirror_portals: Vec<MirrorPortal>,
+    pub mirrored: bool,
     /// Independent movement kernels for the companion player. Gameplay-level object interaction
     /// remains primary-player-only until dual object collision is reverse-engineered further.
     pub secondary_cube: CubeKernel,
@@ -73,6 +75,8 @@ impl GameplayKernel {
             dash_stops: CollisionList::default(),
             teleport_portals: Vec::new(),
             dual_portals: Vec::new(),
+            mirror_portals: Vec::new(),
+            mirrored: false,
             secondary_cube: CubeKernel::normal_speed(),
             secondary_ship: ShipKernel::normal_speed(),
             secondary_ball: BallKernel::normal_speed(),
@@ -758,6 +762,11 @@ impl PhysicsKernel for GameplayKernel {
                 self.active_mode = portal.mode;
                 Self::enter_mode(state, portal.mode);
                 break;
+            }
+        }
+        for portal in &self.mirror_portals {
+            if boxes_overlap(outer, portal.collision) {
+                self.mirrored = portal.mirrored;
             }
         }
         self.update_dual_player(state, input, dt_seconds);
@@ -2567,6 +2576,29 @@ mod tests {
     fn matches_dual_block_oracles() {
         for case in ["block_primary", "block_companion", "block_neither"] {
             assert_dual_case(case, None, None, |_| false);
+        }
+    }
+
+
+    #[test]
+    fn mirror_portals_follow_oracle_activation_positions() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.mirror_portals.push(MirrorPortal {
+            collision: SolidBox::from_level_center(60.0, 15.0, 44.0, 92.0),
+            mirrored: true,
+        });
+        kernel.mirror_portals.push(MirrorPortal {
+            collision: SolidBox::from_level_center(110.0, 15.0, 44.0, 92.0),
+            mirrored: false,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for tick in 1..=72 {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            let expected = (18..57).contains(&tick);
+            assert_eq!(kernel.mirrored, expected, "tick {tick}");
         }
     }
 

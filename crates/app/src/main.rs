@@ -128,6 +128,7 @@ fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLeve
     kernel.dash_stops = collision.dash_stops.clone();
     kernel.teleport_portals = collision.teleport_portals.clone();
     kernel.dual_portals = collision.dual_portals.clone();
+    kernel.mirror_portals = collision.mirror_portals.clone();
 }
 
 fn start_mode(package: &LevelPackage) -> GameMode {
@@ -363,6 +364,7 @@ fn main() -> Result<()> {
                         "y": state.y,
                         "dead": state.dead,
                         "mode": state.mode,
+                        "mirrored": kernel.mirrored,
                     }
                 }))?
             );
@@ -569,6 +571,7 @@ fn main() -> Result<()> {
                     offset_x: 0.0,
                     offset_y: 0.0,
                     rotation_degrees: 0.0,
+                    mirrored: false,
                 },
                 {
                     let color = color_channels
