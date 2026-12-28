@@ -20,6 +20,7 @@ pub struct StaticLevelCollision {
     pub rings: Vec<JumpRing>,
     pub gravity_portals: Vec<GravityPortal>,
     pub size_portals: Vec<SizePortal>,
+    pub dash_stops: Vec<SolidBox>,
     pub stats: StaticCollisionStats,
 }
 
@@ -46,6 +47,7 @@ pub struct StaticCollisionStats {
     pub imported_rings: usize,
     pub imported_gravity_portals: usize,
     pub imported_size_portals: usize,
+    pub imported_dash_stops: usize,
     pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -127,7 +129,8 @@ impl StaticLevelCollision {
                 || pad_kind.is_some()
                 || ring_kind.is_some()
                 || gravity_inverse.is_some()
-                || size_mini.is_some();
+                || size_mini.is_some()
+                || id == 1829;
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -207,6 +210,9 @@ impl StaticLevelCollision {
                     collision: collision_box,
                 });
                 out.stats.imported_size_portals += 1;
+            } else if id == 1829 {
+                out.dash_stops.push(collision_box);
+                out.stats.imported_dash_stops += 1;
             }
         }
         out

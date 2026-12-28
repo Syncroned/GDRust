@@ -25,6 +25,7 @@ pub struct CubeKernel {
     pad_gravity_freeze_ticks: u32,
     pad_boost_velocity: f64,
     previous_jump_held: bool,
+    ring_input_consumed: bool,
 }
 
 impl Default for CubeKernel {
@@ -52,6 +53,7 @@ impl CubeKernel {
             pad_gravity_freeze_ticks: 0,
             pad_boost_velocity: 0.0,
             previous_jump_held: false,
+            ring_input_consumed: false,
         }
     }
 
@@ -143,6 +145,7 @@ impl CubeKernel {
                 }
             }
             state.on_ground = false;
+            self.ring_input_consumed = true;
             break;
         }
     }
@@ -162,6 +165,9 @@ impl PhysicsKernel for CubeKernel {
         if state.dashing && !input.jump_held {
             state.dashing = false;
         }
+        if !input.jump_held {
+            self.ring_input_consumed = false;
+        }
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
         let jump_velocity = if state.mini {
@@ -169,7 +175,7 @@ impl PhysicsKernel for CubeKernel {
         } else {
             self.jump_velocity_per_frame
         };
-        if input.jump_held && state.on_ground {
+        if input.jump_held && state.on_ground && !self.ring_input_consumed {
             state.velocity_y = if state.upside_down {
                 -jump_velocity
             } else {

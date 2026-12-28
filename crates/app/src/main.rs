@@ -235,6 +235,7 @@ fn main() -> Result<()> {
             kernel.swing.hazards = collision.hazards.clone();
             kernel.gravity_portals = collision.gravity_portals;
             kernel.size_portals = collision.size_portals;
+            kernel.dash_stops = collision.dash_stops;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -314,6 +315,7 @@ fn main() -> Result<()> {
             kernel.ship.hazards = collision.hazards;
             kernel.gravity_portals = collision.gravity_portals;
             kernel.size_portals = collision.size_portals;
+            kernel.dash_stops = collision.dash_stops;
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
