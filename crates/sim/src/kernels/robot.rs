@@ -1,0 +1,143 @@
+use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
+
+/// Normal-size robot movement in empty floor bounds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RobotKernel {
+    pub speed_units_per_second: f64,
+    pub floor_center_y: f64,
+    press_consumed: bool,
+    boost_ticks: u32,
+    jump_active: bool,
+}
+
+impl Default for RobotKernel {
+    fn default() -> Self {
+        Self::normal_speed()
+    }
+}
+
+impl RobotKernel {
+    pub fn normal_speed() -> Self {
+        Self {
+            speed_units_per_second: 311.5801048278809,
+            floor_center_y: 105.0,
+            press_consumed: false,
+            boost_ticks: 0,
+            jump_active: false,
+        }
+    }
+}
+
+impl PhysicsKernel for RobotKernel {
+    fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+        let dt_frames = dt_seconds * 60.0;
+        state.tick += 1;
+        state.mode = GameMode::Robot;
+        state.velocity_x = self.speed_units_per_second;
+
+        if input.jump_held && !self.press_consumed && state.on_ground {
+            state.velocity_y = 5.59;
+            state.on_ground = false;
+            self.press_consumed = true;
+            self.boost_ticks = 0;
+            self.jump_active = true;
+        } else if !state.on_ground && self.jump_active {
+            if input.jump_held && self.boost_ticks < 67 {
+                state.velocity_y = 5.59;
+                self.boost_ticks += 1;
+            } else {
+                state.velocity_y -= 0.194;
+            }
+        }
+        if !input.jump_held {
+            self.press_consumed = false;
+            self.boost_ticks = 67;
+        }
+        state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+
+        let dx = (self.speed_units_per_second * dt_seconds) as f32;
+        state.x = ((state.x as f32) + dx) as f64;
+        if !state.on_ground {
+            let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
+            state.y = ((state.y as f32) + dy) as f64;
+        }
+
+        if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
+            state.y = self.floor_center_y;
+            state.velocity_y = 0.0;
+            state.on_ground = true;
+            self.jump_active = false;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+
+    #[derive(Deserialize)]
+    struct OracleTrace {
+        samples: Vec<OracleSample>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleSample {
+        tick: u64,
+        x: f64,
+        y: f64,
+        vy: f64,
+        #[serde(rename = "onGround")]
+        on_ground: bool,
+    }
+
+    fn assert_matches(oracle_text: &str, hold: bool) {
+        let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
+        let mut kernel = RobotKernel::normal_speed();
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: hold,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_robot_free_empty_oracle() {
+        assert_matches(
+            include_str!("../../../../fixtures/traces/robot_free_empty.json"),
+            false,
+        );
+    }
+
+    #[test]
+    fn matches_robot_hold_empty_oracle() {
+        assert_matches(
+            include_str!("../../../../fixtures/traces/robot_hold_empty.json"),
+            true,
+        );
+    }
+}

@@ -20,7 +20,7 @@ Implemented and test-covered:
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
 - First horizontal follow-camera approximation for the reference viewport.
-- Oracle-validated normal wave, ship, and UFO movement in empty floor/ceiling bounds.
+- Oracle-validated normal movement for all 2.2 game modes in empty floor/ceiling bounds.
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
 
@@ -63,7 +63,7 @@ Not implemented / not canonical yet:
 Latest local verification before initial public push:
 
 - `cargo test -p gd_level --lib`: passing, 6 tests.
-- `cargo test -p gd_sim --lib`: passing, 14 tests.
+- `cargo test -p gd_sim --lib`: passing, 22 tests.
 - Local external fixture ingestion: 115, 7609, 52529 and 79199 objects across four user-supplied GMDs.
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, 17 tests.
+- `cargo test --workspace --no-fail-fast`: passing, 25 tests.

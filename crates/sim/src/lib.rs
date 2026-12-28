@@ -9,7 +9,10 @@ pub mod version;
 pub mod world;
 
 pub use camera::FollowCamera;
-pub use kernels::{CubeKernel, ShipKernel, UfoKernel, WaveKernel};
+pub use kernels::{
+    BallKernel, CubeKernel, RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel,
+    WaveKernel,
+};
 pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
 pub use version::{GameVersion, VersionedBehavior};

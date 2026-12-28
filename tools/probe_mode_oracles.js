@@ -18,7 +18,7 @@ function run(name, mode, { ticks = 240, hold = false } = {}) {
   return { source: 'gd-level-viewer/gdsim.js machine-translated executable slice', name, mode, hold, samples };
 }
 const out = path.join(__dirname, '../fixtures/traces');
-for (const mode of ['wave', 'ship', 'ufo']) {
+for (const mode of ['wave', 'ship', 'ufo', 'ball', 'robot', 'spider', 'swing']) {
   for (const hold of [false, true]) {
     const name = `${mode}_${hold ? 'hold' : 'free'}_empty`;
     fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify(run(name, mode, { hold }), null, 2));
