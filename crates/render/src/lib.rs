@@ -1,4 +1,16 @@
 use image::RgbaImage;
+use sprites::{SpriteInstance, SpriteRenderer, SpriteTextureId};
+
+pub mod assets;
+pub mod sprites;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraStateLike {
+    pub x: f32,
+    pub y: f32,
+    pub zoom: f32,
+}
+
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -9,6 +21,8 @@ pub enum RenderError {
     Device(String),
     #[error("GPU operation failed: {0}")]
     Gpu(String),
+    #[error("asset loading failed: {0}")]
+    Asset(String),
     #[error("image encoding failed: {0}")]
     Image(#[from] image::ImageError),
 }
@@ -25,6 +39,7 @@ pub struct HeadlessRenderer {
     width: u32,
     height: u32,
     format: wgpu::TextureFormat,
+    sprites: SpriteRenderer,
 }
 
 impl HeadlessRenderer {
@@ -54,6 +69,7 @@ impl HeadlessRenderer {
             .map_err(|error| RenderError::Device(error.to_string()))?;
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
         let (target, target_view) = create_target(&device, width, height, format);
+        let sprites = SpriteRenderer::new(&device, format);
         Ok(Self {
             device,
             queue,
@@ -62,6 +78,7 @@ impl HeadlessRenderer {
             width,
             height,
             format,
+            sprites,
         })
     }
 
@@ -175,6 +192,37 @@ impl HeadlessRenderer {
 
         RgbaImage::from_raw(self.width, self.height, pixels)
             .ok_or_else(|| RenderError::Gpu("readback image dimensions were invalid".into()))
+    }
+
+    pub fn upload_sprite(&mut self, image: &RgbaImage) -> SpriteTextureId {
+        self.sprites
+            .upload_texture(&self.device, &self.queue, image)
+    }
+
+    pub fn draw_sprites(
+        &mut self,
+        instances: &[SpriteInstance],
+        camera: CameraStateLike,
+        clear: [f64; 4],
+    ) -> Result<()> {
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("gd sprite encoder"),
+            });
+        self.sprites.draw(
+            &self.device,
+            &self.queue,
+            &mut encoder,
+            &self.target_view,
+            instances,
+            camera,
+            self.width,
+            self.height,
+            clear,
+        )?;
+        self.queue.submit(std::iter::once(encoder.finish()));
+        Ok(())
     }
 
     pub fn capture_png(

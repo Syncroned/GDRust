@@ -22,6 +22,7 @@ Implemented and test-covered:
 - First horizontal follow-camera approximation for the reference viewport.
 - Oracle-validated normal movement for all 2.2 game modes in empty floor/ceiling bounds.
 - Modular dispatcher kernel with imported mode/speed portals and an oracle-exact cube-to-ship transition probe.
+- Initial custom `wgpu` sprite renderer with external atlas loading and a static level rendering command.
 - Oracle-validated cube movement across all five player speeds.
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.

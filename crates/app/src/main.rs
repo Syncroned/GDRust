@@ -3,6 +3,9 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
+use gd_render::assets::{SpriteLibrary, load_object_visuals};
+use gd_render::sprites::SpriteInstance;
+use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_sim::{GameplayKernel, InputState, PhysicsKernel, PlayerState, StaticLevelCollision};
 
 #[derive(Parser)]
@@ -31,6 +34,20 @@ enum Command {
         hold: bool,
         #[arg(long)]
         trace: Option<PathBuf>,
+    },
+    /// Render a static level view using externally supplied Geometry Dash sprite assets.
+    RenderLevel {
+        path: PathBuf,
+        #[arg(long)]
+        assets: PathBuf,
+        #[arg(long)]
+        objects: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+        #[arg(long, default_value_t = 1139)]
+        width: u32,
+        #[arg(long, default_value_t = 640)]
+        height: u32,
     },
     /// Exercise the headless wgpu capture path and write a PNG.
     RenderProbe {
@@ -115,6 +132,107 @@ fn main() -> Result<()> {
                     "dead": state.dead,
                     "final": last,
                     "warning": "only unrotated solid/hazard hitboxes and mode/speed portals are currently imported; triggers, slopes, circular hazards and moving objects are not yet active"
+                }))?
+            );
+        }
+        Command::RenderLevel {
+            path,
+            assets,
+            objects,
+            output,
+            width,
+            height,
+        } => {
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            let visuals = load_object_visuals(&objects)
+                .with_context(|| format!("failed to load {}", objects.display()))?;
+            let library = SpriteLibrary::load_hd(&assets)
+                .with_context(|| format!("failed to load sprite sheets in {}", assets.display()))?;
+            let mut renderer = HeadlessRenderer::new(width, height)?;
+            let mut texture_cache = std::collections::HashMap::new();
+            let mut instances = Vec::new();
+            let mut missing_textures = std::collections::BTreeSet::new();
+            for object in &package.level.objects {
+                let (Some(id), Some(x), Some(level_y)) = (object.id(), object.x(), object.y())
+                else {
+                    continue;
+                };
+                let Some(visual) = visuals.get(&(id as u32)) else {
+                    continue;
+                };
+                let object_scale_x = object
+                    .get("128")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0);
+                let object_scale_y = object
+                    .get("129")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0);
+                let object_rotation = object
+                    .get("6")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(0.0);
+                let object_flip_x = object.get("4") == Some("1");
+                let object_flip_y = object.get("5") == Some("1");
+                for part in &visual.sprites {
+                    let texture = *texture_cache
+                        .entry(part.texture_name.clone())
+                        .or_insert_with(|| {
+                            library
+                                .frame(&part.texture_name)
+                                .map(|frame| renderer.upload_sprite(frame))
+                        });
+                    let Some(texture) = texture else {
+                        missing_textures.insert(part.texture_name.clone());
+                        continue;
+                    };
+                    let local_center_x = (part.x + part.w * 0.5) * object_scale_x;
+                    let local_center_y = (part.y + part.h * 0.5) * object_scale_y;
+                    instances.push(SpriteInstance {
+                        texture,
+                        center_x: x + local_center_x,
+                        center_y: level_y + 90.0 + local_center_y,
+                        width: part.w * object_scale_x.abs() * part.sx.abs(),
+                        height: part.h * object_scale_y.abs() * part.sy.abs(),
+                        rotation_degrees: object_rotation + part.rot,
+                        flip_x: object_flip_x ^ part.flip_x,
+                        flip_y: object_flip_y ^ part.flip_y,
+                    });
+                }
+            }
+            if let Some(player_frame) = library.frame("player_01_001.png") {
+                let player_texture = renderer.upload_sprite(player_frame);
+                instances.push(SpriteInstance {
+                    texture: player_texture,
+                    center_x: 0.0,
+                    center_y: 105.0,
+                    width: 30.0,
+                    height: 30.0,
+                    rotation_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                });
+            }
+            renderer.draw_sprites(
+                &instances,
+                CameraStateLike {
+                    x: -210.0,
+                    y: 35.0,
+                    zoom: 1.0,
+                },
+                [0.02, 0.03, 0.08, 1.0],
+            )?;
+            renderer.readback()?.save(&output)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "output": output,
+                    "objects": package.level.objects.len(),
+                    "sprite_instances": instances.len(),
+                    "library_frames": library.len(),
+                    "missing_textures": missing_textures,
+                    "warning": "initial sprite compositor: colors, glow blending, z ordering, children, rotated-origin composition and camera effects are incomplete"
                 }))?
             );
         }

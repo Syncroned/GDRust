@@ -1,0 +1,165 @@
+use image::{DynamicImage, RgbaImage};
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use crate::{RenderError, Result};
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ObjectVisuals {
+    pub texture_name: String,
+    #[serde(default)]
+    pub sprites: Vec<ObjectSprite>,
+    #[serde(default)]
+    pub default_z_layer: i32,
+    #[serde(default)]
+    pub default_z_order: i32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ObjectSprite {
+    pub texture_name: String,
+    pub role: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    #[serde(default)]
+    pub rot: f32,
+    #[serde(default = "one")]
+    pub sx: f32,
+    #[serde(default = "one")]
+    pub sy: f32,
+    #[serde(default)]
+    pub flip_x: bool,
+    #[serde(default)]
+    pub flip_y: bool,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+pub fn load_object_visuals(path: impl AsRef<Path>) -> Result<HashMap<u32, ObjectVisuals>> {
+    let text =
+        std::fs::read_to_string(path).map_err(|error| RenderError::Asset(error.to_string()))?;
+    serde_json::from_str(&text).map_err(|error| RenderError::Asset(error.to_string()))
+}
+
+#[derive(Debug)]
+pub struct SpriteLibrary {
+    frames: HashMap<String, RgbaImage>,
+}
+
+impl SpriteLibrary {
+    pub fn frame(&self, name: &str) -> Option<&RgbaImage> {
+        self.frames.get(name)
+    }
+
+    pub fn len(&self) -> usize {
+        self.frames.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.frames.is_empty()
+    }
+
+    pub fn load_hd(directory: impl AsRef<Path>) -> Result<Self> {
+        let directory = directory.as_ref();
+        let mut frames = HashMap::new();
+        for stem in [
+            "GJ_GameSheet-hd",
+            "GJ_GameSheet02-hd",
+            "GJ_GameSheet03-hd",
+            "GJ_GameSheet04-hd",
+            "GJ_GameSheetEditor-hd",
+            "player_01-hd",
+            "ship_01-hd",
+            "player_ball_01-hd",
+            "bird_01-hd",
+            "dart_01-hd",
+            "swing_01-hd",
+        ] {
+            let plist_path = directory.join(format!("{stem}.plist"));
+            let png_path = directory.join(format!("{stem}.png"));
+            if plist_path.exists() && png_path.exists() {
+                load_sheet(&plist_path, &png_path, &mut frames)?;
+            }
+        }
+        if frames.is_empty() {
+            return Err(RenderError::Asset(format!(
+                "no usable hd game sheets found in {}",
+                directory.display()
+            )));
+        }
+        Ok(Self { frames })
+    }
+}
+
+fn load_sheet(
+    plist_path: &Path,
+    png_path: &Path,
+    frames: &mut HashMap<String, RgbaImage>,
+) -> Result<()> {
+    let value = plist::Value::from_file(plist_path)
+        .map_err(|error| RenderError::Asset(format!("{}: {error}", plist_path.display())))?;
+    let sheet = image::open(png_path)
+        .map_err(|error| RenderError::Asset(format!("{}: {error}", png_path.display())))?
+        .to_rgba8();
+    let root = value
+        .as_dictionary()
+        .ok_or_else(|| RenderError::Asset("sprite sheet plist root is not a dictionary".into()))?;
+    let frame_dict = root
+        .get("frames")
+        .and_then(plist::Value::as_dictionary)
+        .ok_or_else(|| RenderError::Asset("sprite sheet plist has no frames dictionary".into()))?;
+    for (name, frame_value) in frame_dict {
+        let Some(frame) = frame_value.as_dictionary() else {
+            continue;
+        };
+        let Some(rect_text) = frame.get("textureRect").and_then(plist::Value::as_string) else {
+            continue;
+        };
+        let Some((x, y, w, h)) = parse_rect(rect_text) else {
+            continue;
+        };
+        if x < 0 || y < 0 || w <= 0 || h <= 0 {
+            continue;
+        }
+        let (x, y, w, h) = (x as u32, y as u32, w as u32, h as u32);
+        if x + w > sheet.width() || y + h > sheet.height() {
+            continue;
+        }
+        let cropped = image::imageops::crop_imm(&sheet, x, y, w, h).to_image();
+        let rotated = frame
+            .get("textureRotated")
+            .and_then(plist::Value::as_boolean)
+            .unwrap_or(false);
+        let upright = if rotated {
+            image::imageops::rotate90(&cropped)
+        } else {
+            cropped
+        };
+        frames.entry(name.clone()).or_insert(upright);
+    }
+    Ok(())
+}
+
+fn parse_rect(text: &str) -> Option<(i32, i32, i32, i32)> {
+    let numbers: Vec<i32> = text
+        .split(|character: char| !character.is_ascii_digit() && character != '-')
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse().ok())
+        .collect();
+    match numbers.as_slice() {
+        [x, y, w, h] => Some((*x, *y, *w, *h)),
+        _ => None,
+    }
+}
+
+pub fn sheet_path_exists(directory: impl AsRef<Path>) -> bool {
+    PathBuf::from(directory.as_ref()).exists()
+}
+
+#[allow(dead_code)]
+fn _assert_image_type(_: &DynamicImage) {}
