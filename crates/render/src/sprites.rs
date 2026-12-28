@@ -17,6 +17,8 @@ pub struct SpriteInstance {
     pub flip_x: bool,
     pub flip_y: bool,
     pub tint: [f32; 4],
+    /// GD additive glow blending (`GL_SRC_ALPHA, GL_ONE`) rather than normal alpha blending.
+    pub additive: bool,
 }
 
 #[repr(C)]
@@ -33,6 +35,7 @@ struct TextureEntry {
 
 pub struct SpriteRenderer {
     pipeline: wgpu::RenderPipeline,
+    additive_pipeline: wgpu::RenderPipeline,
     bind_group_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     textures: Vec<TextureEntry>,
@@ -98,43 +101,63 @@ fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
             bind_group_layouts: &[Some(&bind_group_layout)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("gd sprite pipeline"),
-            layout: Some(&pipeline_layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vertex_main"),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: size_of::<Vertex>() as wgpu::BufferAddress,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4],
-                })],
-            },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                strip_index_format: None,
-                front_face: wgpu::FrontFace::Ccw,
-                cull_mode: None,
-                unclipped_depth: false,
-                polygon_mode: wgpu::PolygonMode::Fill,
-                conservative: false,
-            },
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fragment_main"),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            multiview_mask: None,
-            cache: None,
-        });
+        let make_pipeline = |label: &str, additive: bool| {
+            let blend = if additive {
+                wgpu::BlendState {
+                    color: wgpu::BlendComponent {
+                        src_factor: wgpu::BlendFactor::SrcAlpha,
+                        dst_factor: wgpu::BlendFactor::One,
+                        operation: wgpu::BlendOperation::Add,
+                    },
+                    alpha: wgpu::BlendComponent {
+                        src_factor: wgpu::BlendFactor::SrcAlpha,
+                        dst_factor: wgpu::BlendFactor::One,
+                        operation: wgpu::BlendOperation::Add,
+                    },
+                }
+            } else {
+                wgpu::BlendState::ALPHA_BLENDING
+            };
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vertex_main"),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: size_of::<Vertex>() as wgpu::BufferAddress,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4],
+                    })],
+                },
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    strip_index_format: None,
+                    front_face: wgpu::FrontFace::Ccw,
+                    cull_mode: None,
+                    unclipped_depth: false,
+                    polygon_mode: wgpu::PolygonMode::Fill,
+                    conservative: false,
+                },
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some("fragment_main"),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend: Some(blend),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let pipeline = make_pipeline("gd sprite pipeline", false);
+        let additive_pipeline = make_pipeline("gd additive sprite pipeline", true);
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("gd sprite sampler"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
@@ -147,6 +170,7 @@ fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
         });
         Self {
             pipeline,
+            additive_pipeline,
             bind_group_layout,
             sampler,
             textures: Vec::new(),
@@ -264,17 +288,25 @@ fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.pipeline);
             pass.set_vertex_buffer(0, vertex_buffer.slice(..));
             let mut vertex_offset = 0usize;
             let mut index = 0usize;
             while index < instances.len() {
                 let texture = instances[index].texture;
+                let additive = instances[index].additive;
                 let mut end = index + 1;
-                while end < instances.len() && instances[end].texture == texture {
+                while end < instances.len()
+                    && instances[end].texture == texture
+                    && instances[end].additive == additive
+                {
                     end += 1;
                 }
                 if let Some(entry) = self.textures.get(texture) {
+                    pass.set_pipeline(if additive {
+                        &self.additive_pipeline
+                    } else {
+                        &self.pipeline
+                    });
                     pass.set_bind_group(0, &entry.bind_group, &[]);
                     let start_vertex = vertex_offset as u32;
                     let count = ((end - index) * 6) as u32;

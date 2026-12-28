@@ -466,6 +466,7 @@ fn main() -> Result<()> {
                             secondary_channel,
                             &color_channels,
                         ),
+                        additive: part.role == "glow",
                     });
                 }
             }
@@ -486,6 +487,7 @@ fn main() -> Result<()> {
                         .get(&1001)
                         .copied()
                         .unwrap_or([0.0, 0.4, 1.0, 1.0]),
+                    additive: false,
                 },
             );
             if let Some(player_frame) = library.frame("player_01_001.png") {
@@ -500,6 +502,7 @@ fn main() -> Result<()> {
                     flip_x: false,
                     flip_y: false,
                     tint: [1.0, 1.0, 1.0, 1.0],
+                    additive: false,
                 });
             }
             renderer.draw_sprites(
