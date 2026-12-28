@@ -140,3 +140,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Oracle-validated positive object scaling for rectangular solids across uniform and non-uniform scale cases; horizontal collision dimensions scale exactly with key128.
 
 - Oracle-validated circular hazard scaling: explicit radii scale by the larger absolute object-axis scale, including non-uniform scale combinations.
+
+- Wide-slope capped-entry behavior is now oracle-matched through tick109: aspect-dependent airborne cadence, millisecond-rounded slope-fall velocity, cap hysteresis and uncapped descent match the wide fixture; exact endpoint exit remains unresolved.

@@ -341,3 +341,5 @@ Trigger1347 copies the movement of center group71 into target group51 for its du
 - Spawn triggers propagate group remaps through nested spawn chains unless reset key581 is set, add explicit key442 remaps, sort spawn-order key115 when key441 is enabled, and process zero-delay spawns on the same tick.
 
 - Stop trigger1616 affects running object tweens whose source trigger belongs to its target group: mode580=0 removes them,1 pauses elapsed time,2 resumes.
+
+- Wide-slope follow-up: capped-entry airborne cadence scales with the slope aspect ratio (one airborne tick for 30x30, two for 60x30), slope-fall velocity is rounded to three decimals, and uncapping has roughly half-a-unit target hysteresis. These reproduce the oracle through tick109, but endpoint exit is still not solved.

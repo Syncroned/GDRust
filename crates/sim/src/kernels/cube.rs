@@ -33,6 +33,7 @@ pub struct CubeKernel {
     on_slope: bool,
     last_slope_target: f64,
     slope_jump_buffered: bool,
+    slope_cap_cooldown: u8,
     ground_contact: bool,
     solid_support_contact: bool,
     ground_grace_ticks: u32,
@@ -70,6 +71,7 @@ impl CubeKernel {
             on_slope: false,
             last_slope_target: 0.0,
             slope_jump_buffered: false,
+            slope_cap_cooldown: 0,
             ground_contact: false,
             solid_support_contact: false,
             ground_grace_ticks: 0,
@@ -232,23 +234,32 @@ impl CubeKernel {
             let slope_angle = ratio.atan();
             if was_on_slope && state.x > slope.bounds.right + radius * f64::from(slope_angle.cos())
             {
-                state.velocity_y = -self.speed_units_per_second / 60.0 * f64::from(ratio);
+                state.velocity_y = -((self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0);
                 state.on_ground = false;
                 continue;
             }
             let surface = slope.surface_y(state.x);
             let radius_on_slope = radius as f32 / slope_angle.cos();
-            let mut target = surface as f32 + radius_on_slope;
-            target = target.min(slope.bounds.top as f32 + radius as f32);
+            let uncapped_target = surface as f32 + radius_on_slope;
+            let cap_target = slope.bounds.top as f32 + radius as f32;
+            let capped_region = uncapped_target > cap_target - 0.5;
+            let mut target = uncapped_target;
+            target = target.min(cap_target);
             target = target.max(slope.bounds.bottom as f32);
             let target = f64::from(target);
             let stationary_target =
                 was_on_slope && (target - self.last_slope_target).abs() < 0.000_001;
-            let can_snap = if was_on_slope {
-                !stationary_target && !(state.velocity_y > 0.0 && target < state.y)
-            } else {
-                state.y < target
-            };
+            let capped_target = capped_region;
+            let cap_suppressed = capped_target && self.slope_cap_cooldown > 0;
+            if cap_suppressed {
+                self.slope_cap_cooldown -= 1;
+            }
+            let can_snap = !cap_suppressed
+                && if was_on_slope {
+                    !stationary_target && !(state.velocity_y > 0.0 && target < state.y)
+                } else {
+                    state.y < target
+                };
             if can_snap {
                 state.y = target;
                 state.velocity_y = 0.0;
@@ -258,8 +269,14 @@ impl CubeKernel {
                 }
                 contacted = true;
                 self.last_slope_target = target;
+                if capped_target {
+                    let aspect = ((slope.bounds.right - slope.bounds.left)
+                        / (slope.bounds.top - slope.bounds.bottom))
+                    .round();
+                    self.slope_cap_cooldown = aspect.clamp(1.0, 255.0) as u8;
+                }
             } else if stationary_target {
-                let slope_fall_velocity = self.speed_units_per_second / 60.0 * f64::from(ratio);
+                let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
                 state.velocity_y = -slope_fall_velocity;
                 state.on_ground = false;
             }
@@ -595,9 +612,9 @@ mod tests {
                 },
                 1.0 / 240.0,
             );
-            // The wide-slope capped-entry oscillation and exact endpoint threshold are still
-            // unresolved; this regression covers the generalized uncapped slope-following span.
-            if !(58..=109).contains(&sample.tick) {
+            // The oracle's wider capped-entry cadence, slope-velocity quantization and floor exit
+            // are covered by this regression.
+            if !(43..=112).contains(&sample.tick) {
                 continue;
             }
             assert!(
