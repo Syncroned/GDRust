@@ -26,6 +26,8 @@ pub enum ContainerFormat {
 #[derive(Debug, Clone)]
 pub struct LevelPackage {
     pub format: ContainerFormat,
+    pub plist_version: Option<String>,
+    pub gj_version: Option<String>,
     pub xml: String,
     pub entries: Vec<PlistEntry>,
     pub encoded_level_data: String,
@@ -47,6 +49,8 @@ impl LevelPackage {
 
     pub fn from_bytes(bytes: &[u8], extension: &str) -> Result<Self> {
         let (format, xml, gmd2_meta) = decode_container(bytes, extension)?;
+        let plist_version = xml_attribute(&xml, "version");
+        let gj_version = xml_attribute(&xml, "gjver");
         let entries = plist::parse_plist(&xml)?;
         let level_entries = level_entries(&entries);
         let encoded_level_data = plist::entries_get(level_entries, "k4")
@@ -58,6 +62,8 @@ impl LevelPackage {
 
         Ok(Self {
             format,
+            plist_version,
+            gj_version,
             xml,
             entries,
             encoded_level_data,
@@ -74,6 +80,16 @@ impl LevelPackage {
     pub fn metadata_text(&self, key: &str) -> Option<&str> {
         plist::entries_get(self.level_entries(), key).and_then(PlistValue::text)
     }
+}
+
+fn xml_attribute(xml: &str, attribute: &str) -> Option<String> {
+    let start = xml.find("<plist")?;
+    let end = xml[start..].find('>')? + start;
+    let tag = &xml[start..end];
+    let needle = format!("{attribute}=\"");
+    let value_start = tag.find(&needle)? + needle.len();
+    let value_end = tag[value_start..].find('"')? + value_start;
+    Some(tag[value_start..value_end].to_owned())
 }
 
 pub fn level_entries(entries: &[PlistEntry]) -> &[PlistEntry] {
@@ -238,6 +254,8 @@ mod tests {
         );
         let package = LevelPackage::from_bytes(xml.as_bytes(), "gmd").unwrap();
         assert_eq!(package.format, ContainerFormat::Gmd);
+        assert_eq!(package.plist_version.as_deref(), Some("1.0"));
+        assert_eq!(package.gj_version.as_deref(), Some("2.0"));
         assert_eq!(package.metadata_text("k2"), Some("x"));
         assert_eq!(package.level.objects.len(), 1);
         assert_eq!(package.level.objects[0].x(), Some(15.0));

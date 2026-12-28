@@ -7,6 +7,8 @@ use crate::package::LevelPackage;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LevelInspection {
     pub format: String,
+    pub plist_version: Option<String>,
+    pub gj_version: Option<String>,
     pub metadata_keys: Vec<String>,
     pub header_keys: Vec<String>,
     pub object_count: usize,
@@ -46,6 +48,8 @@ pub fn inspect_package(package: &LevelPackage) -> LevelInspection {
 
     LevelInspection {
         format: format!("{:?}", package.format),
+        plist_version: package.plist_version.clone(),
+        gj_version: package.gj_version.clone(),
         metadata_keys: package
             .level_entries()
             .iter()
