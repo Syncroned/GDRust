@@ -1,0 +1,137 @@
+use crate::checkpoint::{PracticeCheckpointStore, SimulationSnapshot};
+use crate::{
+    CameraState, FollowCamera, GameplayKernel, InputState, PhysicsKernel, PlayerState,
+    TriggerRuntime,
+};
+
+/// Stateful level-attempt orchestration on top of the physics and trigger kernels.
+///
+/// The runtime owns respawn/checkpoint restoration ordering. Physics remains fixed-step and
+/// deterministic; callers choose when to place or remove practice checkpoints.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LevelRuntime {
+    pub player: PlayerState,
+    pub kernel: GameplayKernel,
+    pub camera: CameraState,
+    pub trigger_runtime: TriggerRuntime,
+    pub checkpoints: PracticeCheckpointStore,
+    initial_snapshot: SimulationSnapshot,
+    previous_jump_held: bool,
+}
+
+impl LevelRuntime {
+    pub fn new(
+        player: PlayerState,
+        kernel: GameplayKernel,
+        trigger_runtime: TriggerRuntime,
+    ) -> Self {
+        let camera = CameraState::default();
+        let initial_snapshot =
+            SimulationSnapshot::capture_with_triggers(&player, &kernel, &camera, &trigger_runtime);
+        Self {
+            player,
+            kernel,
+            camera,
+            trigger_runtime,
+            checkpoints: PracticeCheckpointStore::default(),
+            initial_snapshot,
+            previous_jump_held: false,
+        }
+    }
+
+    pub fn step(&mut self, input: InputState, dt_seconds: f64) {
+        let jump_pressed = input.jump_held && !self.previous_jump_held;
+        self.kernel.step(&mut self.player, input, dt_seconds);
+        FollowCamera::default().update(&self.player, &mut self.camera);
+        self.trigger_runtime.advance_with_player_input(
+            self.player.x,
+            self.player.y,
+            dt_seconds,
+            jump_pressed,
+            input.jump_held,
+        );
+        self.previous_jump_held = input.jump_held;
+    }
+
+    pub fn place_checkpoint(&mut self) {
+        self.checkpoints.place(SimulationSnapshot::capture_with_triggers(
+            &self.player,
+            &self.kernel,
+            &self.camera,
+            &self.trigger_runtime,
+        ));
+    }
+
+    pub fn remove_latest_checkpoint(&mut self) -> bool {
+        self.checkpoints.remove_latest().is_some()
+    }
+
+    /// Restore the newest practice checkpoint, or restart the attempt when none exists.
+    pub fn respawn(&mut self) {
+        if !self.checkpoints.restore_latest_with_triggers(
+            &mut self.player,
+            &mut self.kernel,
+            &mut self.camera,
+            &mut self.trigger_runtime,
+        ) {
+            self.initial_snapshot.restore_with_triggers(
+                &mut self.player,
+                &mut self.kernel,
+                &mut self.camera,
+                &mut self.trigger_runtime,
+            );
+        }
+        self.player.dead = false;
+        self.previous_jump_held = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gd_level::parse_level_data;
+
+    use super::*;
+    use crate::TriggerScene;
+
+    fn runtime() -> LevelRuntime {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,0,3,15,57,7;1,901,2,-10,3,0,51,7,28,100;",
+        ));
+        LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        )
+    }
+
+    #[test]
+    fn checkpoint_respawn_restores_player_and_trigger_state() {
+        let mut runtime = runtime();
+        runtime.place_checkpoint();
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.player.x > 0.0);
+        assert_eq!(runtime.trigger_runtime.scene.objects[0].move_offset, [100.0, 0.0]);
+        runtime.player.dead = true;
+        runtime.respawn();
+        assert!(!runtime.player.dead);
+        assert_eq!(runtime.player.x, 0.0);
+        assert_eq!(runtime.trigger_runtime.scene.objects[0].move_offset, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn removing_checkpoint_makes_respawn_restart_attempt() {
+        let mut runtime = runtime();
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        runtime.place_checkpoint();
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.remove_latest_checkpoint());
+        runtime.player.dead = true;
+        runtime.respawn();
+        assert_eq!(runtime.player.x, 0.0);
+        assert_eq!(runtime.trigger_runtime.time, 0.0);
+    }
+}

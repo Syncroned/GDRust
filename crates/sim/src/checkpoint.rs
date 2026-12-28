@@ -1,15 +1,16 @@
-use crate::{CameraState, GameplayKernel, PlayerState};
+use crate::{CameraState, GameplayKernel, PlayerState, TriggerRuntime};
 
 /// Complete snapshot of the currently represented deterministic player simulation.
 ///
 /// Geometry Dash practice checkpoints also restore interactive object and trigger state. The
-/// cloned gameplay kernel preserves the input/collision latches represented by GDRust, while
-/// dynamic scene objects remain a separate trigger-runtime responsibility.
+/// cloned gameplay kernel preserves the input/collision latches represented by GDRust. Snapshots
+/// can additionally include the trigger runtime so dynamic scene state is restored with the player.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SimulationSnapshot {
     pub player: PlayerState,
     pub kernel: GameplayKernel,
     pub camera: CameraState,
+    pub trigger_runtime: Option<TriggerRuntime>,
 }
 
 impl SimulationSnapshot {
@@ -18,7 +19,19 @@ impl SimulationSnapshot {
             player: player.clone(),
             kernel: kernel.clone(),
             camera: camera.clone(),
+            trigger_runtime: None,
         }
+    }
+
+    pub fn capture_with_triggers(
+        player: &PlayerState,
+        kernel: &GameplayKernel,
+        camera: &CameraState,
+        trigger_runtime: &TriggerRuntime,
+    ) -> Self {
+        let mut snapshot = Self::capture(player, kernel, camera);
+        snapshot.trigger_runtime = Some(trigger_runtime.clone());
+        snapshot
     }
 
     pub fn restore(
@@ -30,6 +43,19 @@ impl SimulationSnapshot {
         *player = self.player.clone();
         *kernel = self.kernel.clone();
         *camera = self.camera.clone();
+    }
+
+    pub fn restore_with_triggers(
+        &self,
+        player: &mut PlayerState,
+        kernel: &mut GameplayKernel,
+        camera: &mut CameraState,
+        trigger_runtime: &mut TriggerRuntime,
+    ) {
+        self.restore(player, kernel, camera);
+        if let Some(snapshot_runtime) = &self.trigger_runtime {
+            *trigger_runtime = snapshot_runtime.clone();
+        }
     }
 }
 
@@ -71,6 +97,20 @@ impl PracticeCheckpointStore {
             return false;
         };
         snapshot.restore(player, kernel, camera);
+        true
+    }
+
+    pub fn restore_latest_with_triggers(
+        &self,
+        player: &mut PlayerState,
+        kernel: &mut GameplayKernel,
+        camera: &mut CameraState,
+        trigger_runtime: &mut TriggerRuntime,
+    ) -> bool {
+        let Some(snapshot) = self.snapshots.last() else {
+            return false;
+        };
+        snapshot.restore_with_triggers(player, kernel, camera, trigger_runtime);
         true
     }
 }
