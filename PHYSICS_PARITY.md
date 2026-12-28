@@ -134,3 +134,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Toggle Orb object1594 collision import and runtime group activation are implemented from reconstruction: overlapping with consumed jump input applies key51/key56 group state through the trigger runtime. Exact activation timing remains oracle-unvalidated.
 
 - Oracle-corrected Collision Block object1816: type39 collision blocks are nonphysical trigger-reference geometry, not solids; the cube passes through the oracle probe without death. They remain available to collision-trigger rectangle logic.
+
+- Oracle-validated rotated rectangular solid collision for object1568: arbitrary45-degree rotation keeps unrotated axis-aligned collision dimensions, while exact quarter rotations transpose width and height.

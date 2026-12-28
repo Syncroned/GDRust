@@ -1042,6 +1042,42 @@ mod tests {
     }
 
     #[test]
+    fn matches_rotated_rect_solid_collision_oracle() {
+        #[derive(serde::Deserialize)]
+        struct RotatedSolidTrace {
+            cases: Vec<RotatedSolidCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct RotatedSolidCase {
+            rot: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: RotatedSolidTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/rotated_rect_solid_collision.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let quarter_turn = (case.rot / 90.0).round() as i32;
+            let transpose = (case.rot % 90.0) == 0.0 && quarter_turn % 2 != 0;
+            let width = if transpose { 32.0 } else { 62.0 };
+            let height = if transpose { 62.0 } else { 32.0 };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.solids.push(crate::world::SolidBox::from_level_center(
+                60.0, 15.0, width, height,
+            ));
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!((state.x - sample.x).abs() < 0.000001, "rot {} tick {} x", case.rot, sample.tick);
+                assert_eq!(state.dead, sample.dead, "rot {} tick {} death", case.rot, sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn collision_block_is_nonphysical_in_oracle_trace() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/collision_block_nonphysical.json"

@@ -287,7 +287,7 @@ impl StaticLevelCollision {
             let (base_width, base_height) = (hitbox.base_width, hitbox.base_height);
             let mut width = base_width * hitbox.multiplier_x * scale_x.abs();
             let mut height = base_height * hitbox.multiplier_y * scale_y.abs();
-            if quarter_turns.rem_euclid(2) == 1 {
+            if quarter_rotation && quarter_turns.rem_euclid(2) == 1 {
                 std::mem::swap(&mut width, &mut height);
             }
             let collision_box =
