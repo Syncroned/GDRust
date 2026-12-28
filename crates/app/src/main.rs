@@ -276,7 +276,7 @@ fn main() -> Result<()> {
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
                     "final": last,
-                    "warning": "only supported solid/hazard hitboxes, portals, pads/rings and spider interaction objects are currently imported; triggers, slopes and moving objects are not yet active"
+                    "warning": "only supported solid/hazard hitboxes, portals, pads/rings and spider interaction objects are currently imported; triggers, moving objects and rotated/ceiling slope variants are not yet active"
                 }))?
             );
         }
