@@ -175,7 +175,7 @@ pub struct TriggerRuntime {
     touch_input_held: bool,
     collision_inside: Vec<bool>,
     disabled_groups: HashSet<i32>,
-    spawn_queue: Vec<(f64, i32)>,
+    spawn_queue: Vec<(f64, i32, HashMap<i32, i32>, bool)>,
     tweens: Vec<Tween>,
     camera_tweens: Vec<CameraTween>,
     camera_rotation_target: f64,
@@ -498,8 +498,8 @@ impl TriggerRuntime {
         let mut index = 0;
         while index < self.spawn_queue.len() {
             if self.spawn_queue[index].0 <= self.time {
-                let (_, group) = self.spawn_queue.remove(index);
-                self.spawn_group(group);
+                let (_, group, remap, ordered) = self.spawn_queue.remove(index);
+                self.spawn_group_ordered_with_remap(group, &remap, ordered);
             } else {
                 index += 1;
             }
@@ -580,7 +580,20 @@ impl TriggerRuntime {
     }
 
     fn spawn_group(&mut self, group: i32) {
-        let indices: Vec<usize> = self
+        self.spawn_group_with_remap(group, &HashMap::new());
+    }
+
+    fn spawn_group_with_remap(&mut self, group: i32, remap: &HashMap<i32, i32>) {
+        self.spawn_group_ordered_with_remap(group, remap, false);
+    }
+
+    fn spawn_group_ordered_with_remap(
+        &mut self,
+        group: i32,
+        remap: &HashMap<i32, i32>,
+        ordered: bool,
+    ) {
+        let mut indices: Vec<usize> = self
             .scene
             .triggers
             .iter()
@@ -592,10 +605,20 @@ impl TriggerRuntime {
             })
             .map(|(index, _)| index)
             .collect();
+        if ordered {
+            indices.sort_by(|a, b| {
+                let left = &self.scene.triggers[*a];
+                let right = &self.scene.triggers[*b];
+                left.spawn_order
+                    .partial_cmp(&right.spawn_order)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| left.x.partial_cmp(&right.x).unwrap_or(std::cmp::Ordering::Equal))
+            });
+        }
         for index in indices {
             if self.scene.triggers[index].multi || !self.fired[index] {
                 self.fired[index] = true;
-                self.activate(index);
+                self.activate_with_remap(index, remap);
             }
         }
     }
@@ -849,7 +872,19 @@ impl TriggerRuntime {
     }
 
     fn activate(&mut self, trigger_index: usize) {
-        let trigger = self.scene.triggers[trigger_index].clone();
+        self.activate_with_remap(trigger_index, &HashMap::new());
+    }
+
+    fn remap_group(group: i32, remap: &HashMap<i32, i32>) -> i32 {
+        remap.get(&group).copied().unwrap_or(group)
+    }
+
+    fn activate_with_remap(&mut self, trigger_index: usize, remap: &HashMap<i32, i32>) {
+        let mut trigger = self.scene.triggers[trigger_index].clone();
+        trigger.target_group = Self::remap_group(trigger.target_group, remap);
+        trigger.move_target_group = Self::remap_group(trigger.move_target_group, remap);
+        trigger.move_center_group = Self::remap_group(trigger.move_center_group, remap);
+        trigger.collision_false_group = Self::remap_group(trigger.collision_false_group, remap);
         match trigger.kind {
             TriggerKind::Move => {
                 if trigger.lock_mask != 0 && trigger.duration > 0.0 {
@@ -1210,10 +1245,11 @@ impl TriggerRuntime {
                     trigger.collision_false_group
                 };
                 if group != 0 {
+                    let group = Self::remap_group(group, remap);
                     if trigger.spawn_delay > 0.0 {
-                        self.spawn_queue.push((self.time + trigger.spawn_delay, group));
+                        self.spawn_queue.push((self.time + trigger.spawn_delay, group, remap.clone(), false));
                     } else {
-                        self.spawn_group(group);
+                        self.spawn_group_with_remap(group, remap);
                     }
                 }
             }
@@ -1267,7 +1303,8 @@ impl TriggerRuntime {
                         state.1 = self.time;
                         let group = flat[index];
                         if group != 0 {
-                            self.spawn_group(group);
+                            let group = Self::remap_group(group, remap);
+                            self.spawn_group_with_remap(group, remap);
                         }
                     }
                 }
@@ -1435,11 +1472,22 @@ impl TriggerRuntime {
             | TriggerKind::InstantCollision
             | TriggerKind::PlayerTouchToggle => {}
             TriggerKind::Spawn => {
+                let mut next_remap = if trigger.spawn_reset_remap {
+                    HashMap::new()
+                } else {
+                    remap.clone()
+                };
+                for (from, to) in &trigger.spawn_remaps {
+                    next_remap.insert(
+                        Self::remap_group(*from, remap),
+                        Self::remap_group(*to as i32, remap),
+                    );
+                }
                 if trigger.spawn_delay > 0.0 {
                     self.spawn_queue
-                        .push((self.time + trigger.spawn_delay, trigger.target_group));
+                        .push((self.time + trigger.spawn_delay, trigger.target_group, next_remap, trigger.spawn_ordered));
                 } else {
-                    self.spawn_group(trigger.target_group);
+                    self.spawn_group_ordered_with_remap(trigger.target_group, &next_remap, trigger.spawn_ordered);
                 }
             }
         }
@@ -1917,6 +1965,16 @@ mod tests {
         );
         runtime.advance(2.5, 0.0);
         assert_eq!(runtime.scene.objects[0].move_offset, [30.0, 0.0]);
+    }
+
+    #[test]
+    fn spawn_trigger_remaps_child_target_groups() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,1,2,30,3,0,57,10;1,1268,2,0,3,0,51,9,442,7.10;1,901,2,1,3,0,51,7,57,9,62,1,28,10,29,0,10,0;",
+        );
+        runtime.advance_with_player(0.5, 0.0, 1.0 / 240.0);
+        assert_eq!(runtime.scene.objects[0].move_offset[0], 0.0);
+        assert_eq!(runtime.scene.objects[1].move_offset[0], 10.0);
     }
 
     #[test]

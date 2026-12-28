@@ -171,6 +171,10 @@ pub struct TriggerObject {
     pub camera_rotate_additive: bool,
     pub activate_group: bool,
     pub spawn_delay: f64,
+    pub spawn_ordered: bool,
+    pub spawn_reset_remap: bool,
+    pub spawn_remaps: Vec<(i32, f64)>,
+    pub spawn_order: f64,
     pub radius: f64,
     pub touch_hold: bool,
     pub touch_toggle_mode: i32,
@@ -620,6 +624,10 @@ impl TriggerScene {
                     camera_rotate_additive: bool_property(object, "70"),
                     activate_group: bool_property(object, "56"),
                     spawn_delay: numeric_property(object, "63").unwrap_or(0.0),
+                    spawn_ordered: bool_property(object, "441"),
+                    spawn_reset_remap: bool_property(object, "581"),
+                    spawn_remaps: parse_number_pairs(object.get("442")),
+                    spawn_order: numeric_property(object, "115").unwrap_or(0.0),
                     radius: 15.0
                         * numeric_property(object, "32").unwrap_or(1.0).abs()
                             .max(numeric_property(object, "128").unwrap_or(1.0).abs())
