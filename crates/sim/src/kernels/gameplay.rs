@@ -52,6 +52,11 @@ impl GameplayKernel {
         }
     }
 
+    pub fn set_start_mode(&mut self, state: &mut PlayerState, mode: GameMode) {
+        self.active_mode = mode;
+        Self::enter_mode(state, mode);
+    }
+
     pub fn set_speed(&mut self, speed: PlayerSpeed) {
         self.cube.set_speed(speed);
         let units = speed.units_per_second();

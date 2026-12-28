@@ -6,7 +6,10 @@ use gd_level::{LevelPackage, inspect_package};
 use gd_render::assets::{SpriteLibrary, load_object_visuals};
 use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
-use gd_sim::{GameplayKernel, InputState, PhysicsKernel, PlayerState, StaticLevelCollision};
+use gd_sim::{
+    GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
+    StaticLevelCollision,
+};
 
 #[derive(Parser)]
 #[command(name = "gdrt", about = "Geometry Dash runtime development tooling")]
@@ -59,6 +62,39 @@ enum Command {
         #[arg(long, default_value_t = 180)]
         height: u32,
     },
+}
+
+fn header_value<'a>(package: &'a LevelPackage, key: &str) -> Option<&'a str> {
+    package
+        .level
+        .header
+        .fields
+        .iter()
+        .find(|field| field.key == key)
+        .map(|field| field.value.as_str())
+}
+
+fn start_mode(package: &LevelPackage) -> GameMode {
+    match header_value(package, "kA2").and_then(|value| value.parse::<u8>().ok()) {
+        Some(1) => GameMode::Ship,
+        Some(2) => GameMode::Ball,
+        Some(3) => GameMode::Ufo,
+        Some(4) => GameMode::Wave,
+        Some(5) => GameMode::Robot,
+        Some(6) => GameMode::Spider,
+        Some(7) => GameMode::Swing,
+        _ => GameMode::Cube,
+    }
+}
+
+fn start_speed(package: &LevelPackage) -> PlayerSpeed {
+    match header_value(package, "kA4").and_then(|value| value.parse::<u8>().ok()) {
+        Some(1) => PlayerSpeed::Slow,
+        Some(2) => PlayerSpeed::Fast,
+        Some(3) => PlayerSpeed::Faster,
+        Some(4) => PlayerSpeed::Fastest,
+        _ => PlayerSpeed::Normal,
+    }
 }
 
 fn level_color_channels(package: &LevelPackage) -> std::collections::HashMap<i32, [f32; 4]> {
@@ -168,6 +204,7 @@ fn main() -> Result<()> {
             let collision = StaticLevelCollision::from_level(&package.level);
             let stats = collision.stats.clone();
             let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_speed(start_speed(&package));
             kernel.cube.solids = collision.solids.clone();
             kernel.cube.hazards = collision.hazards.clone();
             kernel.mode_portals = collision.mode_portals;
@@ -182,6 +219,10 @@ fn main() -> Result<()> {
                 y: 105.0,
                 ..PlayerState::default()
             };
+            kernel.set_start_mode(&mut state, start_mode(&package));
+            state.mini = header_value(&package, "kA3") == Some("1");
+            state.scale = if state.mini { 0.6 } else { 1.0 };
+            state.upside_down = header_value(&package, "kA11") == Some("1");
             let mut samples = Vec::new();
             for tick in 1..=ticks {
                 kernel.step(
