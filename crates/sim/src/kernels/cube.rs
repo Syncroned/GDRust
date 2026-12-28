@@ -419,6 +419,54 @@ mod tests {
         }
     }
 
+    #[test]
+    fn matches_wide_slope_downhill_contact_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_slope_wide_downhill.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 60.0, 30.0),
+        });
+        let mut state = PlayerState::default();
+        for sample in oracle
+            .samples
+            .iter()
+            .skip(1)
+            .filter(|sample| sample.tick <= 109)
+        {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: false,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            // The wide-slope capped-entry oscillation and exact endpoint threshold are still
+            // unresolved; this regression covers the generalized uncapped slope-following span.
+            if !(58..=109).contains(&sample.tick) {
+                continue;
+            }
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                sample.tick,
+                sample.y,
+                state.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_01,
+                "tick {} vy expected {} got {}",
+                sample.tick,
+                sample.vy,
+                state.velocity_y
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
     fn assert_matches_oracle(
         oracle_text: &str,
         kernel: CubeKernel,

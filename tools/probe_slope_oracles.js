@@ -21,3 +21,4 @@ const base = { id: 289, x: 100, y: 15, rot: 0, sx: 1, sy: 1, fx: false, fy: fals
 fs.writeFileSync(path.join(out, 'cube_slope45_downhill.json'), JSON.stringify(run('cube_slope45_downhill', base), null, 2));
 fs.writeFileSync(path.join(out, 'cube_slope45_downhill_hold.json'), JSON.stringify(run('cube_slope45_downhill_hold', base, () => true), null, 2));
 fs.writeFileSync(path.join(out, 'cube_slope45_downhill_jump.json'), JSON.stringify(run('cube_slope45_downhill_jump', base, tick => tick >= 56 && tick <= 100), null, 2));
+fs.writeFileSync(path.join(out, 'cube_slope_wide_downhill.json'), JSON.stringify(run('cube_slope_wide_downhill', { ...base, id: 291, bw: 60, bh: 30 }), null, 2));
