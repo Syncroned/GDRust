@@ -28,6 +28,7 @@ pub struct StaticLevelCollision {
     pub spider_orbs: CollisionList<OrientedCollisionObject>,
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
+    pub dual_portals: Vec<DualPortal>,
     pub stats: StaticCollisionStats,
 }
 
@@ -41,6 +42,12 @@ pub struct ModePortal {
 pub struct SpeedPortal {
     pub collision: SolidBox,
     pub speed: PlayerSpeed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DualPortal {
+    pub collision: SolidBox,
+    pub exit: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,6 +79,7 @@ pub struct StaticCollisionStats {
     pub imported_spider_orbs: usize,
     pub imported_dash_stops: usize,
     pub imported_teleport_portals: usize,
+    pub imported_dual_portals: usize,
     pub arbitrary_angle_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -179,6 +187,8 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 44
                 || hitbox.object_type == 28
                 || hitbox.object_type == 46
+                || hitbox.object_type == 23
+                || hitbox.object_type == 24
                 || id == 1829
                 || id == 2064;
             if !supported_type {
@@ -305,6 +315,12 @@ impl StaticLevelCollision {
                     facing_down,
                 });
                 out.stats.imported_spider_pads += 1;
+            } else if hitbox.object_type == 23 || hitbox.object_type == 24 {
+                out.dual_portals.push(DualPortal {
+                    collision: collision_box,
+                    exit: hitbox.object_type == 24,
+                });
+                out.stats.imported_dual_portals += 1;
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
                 let bool_property = |key: &str| object.get(key) == Some("1");
                 let number_property = |key: &str| {
@@ -462,6 +478,16 @@ mod tests {
         let level = parse_level_data("kS38,1;1,1816,2,178,3,30;");
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.solids.len(), 1);
+        assert_eq!(collision.stats.unsupported_objects, 0);
+    }
+
+    #[test]
+    fn imports_dual_portals() {
+        let level = parse_level_data("kS38,1;1,286,2,60,3,15;1,287,2,120,3,15;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_dual_portals, 2);
+        assert!(!collision.dual_portals[0].exit);
+        assert!(collision.dual_portals[1].exit);
         assert_eq!(collision.stats.unsupported_objects, 0);
     }
 

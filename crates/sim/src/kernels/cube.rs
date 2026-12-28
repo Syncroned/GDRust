@@ -303,6 +303,14 @@ impl PhysicsKernel for CubeKernel {
             self.ground_grace_ticks = 0;
             self.previous_upside_down = state.upside_down;
         }
+        if state.dual_active {
+            let radius = 15.0 * state.scale;
+            if (state.y - (90.0 + radius)).abs() < 0.000_001
+                || (state.y - (360.0 - radius)).abs() < 0.000_001
+            {
+                self.ground_contact = false;
+            }
+        }
         if state.dashing && !input.jump_held {
             state.dashing = false;
         }
@@ -379,17 +387,32 @@ impl PhysicsKernel for CubeKernel {
             state.y = ((state.y as f32) + dy) as f64;
         }
 
-        let ground_center_y = if state.mini {
-            self.ground_y - 6.0
-        } else {
-            self.ground_y
-        };
+        let radius = 15.0 * state.scale;
+        let ground_center_y = 90.0 + radius;
+        let ceiling_center_y = 360.0 - radius;
         let mut support_contact = false;
+        let mut boundary_support = false;
         if state.velocity_y <= 0.0 && state.y <= ground_center_y {
             state.y = ground_center_y;
-            state.velocity_y = 0.0;
+            if !state.dual_active {
+                state.velocity_y = 0.0;
+            }
             if !state.upside_down {
                 support_contact = true;
+                boundary_support = true;
+                state.on_ground = true;
+            } else {
+                state.on_ground = false;
+            }
+        } else if state.dual_active
+            && state.upside_down
+            && state.velocity_y >= 0.0
+            && state.y >= ceiling_center_y
+        {
+            state.y = ceiling_center_y;
+            if state.upside_down {
+                support_contact = true;
+                boundary_support = true;
                 state.on_ground = true;
             } else {
                 state.on_ground = false;
@@ -405,7 +428,7 @@ impl PhysicsKernel for CubeKernel {
             support_contact = false;
         }
         support_contact |= self.on_slope;
-        self.ground_contact = support_contact;
+        self.ground_contact = support_contact && !(state.dual_active && boundary_support);
         self.solid_support_contact = static_support && support_contact;
         if support_contact {
             self.ground_grace_ticks = 10;

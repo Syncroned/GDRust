@@ -110,14 +110,23 @@ fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLeve
     kernel.cube.slopes = collision.slopes.clone();
     kernel.cube.pads = collision.pads.clone();
     kernel.cube.rings = collision.rings.clone();
+    kernel.secondary_cube = kernel.cube.clone();
     kernel.spider.spider_pads = collision.spider_pads.clone();
     kernel.spider.spider_orbs = collision.spider_orbs.clone();
+    kernel.secondary_ship = kernel.ship.clone();
+    kernel.secondary_ball = kernel.ball.clone();
+    kernel.secondary_ufo = kernel.ufo.clone();
+    kernel.secondary_wave = kernel.wave.clone();
+    kernel.secondary_robot = kernel.robot.clone();
+    kernel.secondary_spider = kernel.spider.clone();
+    kernel.secondary_swing = kernel.swing.clone();
     kernel.mode_portals = collision.mode_portals.clone();
     kernel.speed_portals = collision.speed_portals.clone();
     kernel.gravity_portals = collision.gravity_portals.clone();
     kernel.size_portals = collision.size_portals.clone();
     kernel.dash_stops = collision.dash_stops.clone();
     kernel.teleport_portals = collision.teleport_portals.clone();
+    kernel.dual_portals = collision.dual_portals.clone();
 }
 
 fn start_mode(package: &LevelPackage) -> GameMode {

@@ -1,4 +1,4 @@
-use crate::level::{ModePortal, SpeedPortal, TeleportPortal};
+use crate::level::{DualPortal, ModePortal, SpeedPortal, TeleportPortal};
 use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
@@ -28,8 +28,21 @@ pub struct GameplayKernel {
     pub size_portals: Vec<SizePortal>,
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
+    pub dual_portals: Vec<DualPortal>,
+    /// Independent movement kernels for the companion player. Gameplay-level object interaction
+    /// remains primary-player-only until dual object collision is reverse-engineered further.
+    pub secondary_cube: CubeKernel,
+    pub secondary_ship: ShipKernel,
+    pub secondary_ball: BallKernel,
+    pub secondary_ufo: UfoKernel,
+    pub secondary_wave: WaveKernel,
+    pub secondary_robot: RobotKernel,
+    pub secondary_spider: SpiderKernel,
+    pub secondary_swing: SwingKernel,
     teleport_latches: Vec<bool>,
+    dual_latches: Vec<bool>,
     active_mode: GameMode,
+    secondary_active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
     noncube_ring_input_consumed: bool,
     previous_jump_held: bool,
@@ -59,8 +72,19 @@ impl GameplayKernel {
             size_portals: Vec::new(),
             dash_stops: CollisionList::default(),
             teleport_portals: Vec::new(),
+            dual_portals: Vec::new(),
+            secondary_cube: CubeKernel::normal_speed(),
+            secondary_ship: ShipKernel::normal_speed(),
+            secondary_ball: BallKernel::normal_speed(),
+            secondary_ufo: UfoKernel::normal_speed(),
+            secondary_wave: WaveKernel::normal_speed(),
+            secondary_robot: RobotKernel::normal_speed(),
+            secondary_spider: SpiderKernel::normal_speed(),
+            secondary_swing: SwingKernel::normal_speed(),
             teleport_latches: Vec::new(),
+            dual_latches: Vec::new(),
             active_mode: GameMode::Cube,
+            secondary_active_mode: GameMode::Cube,
             noncube_pad_latches: Vec::new(),
             noncube_ring_input_consumed: false,
             previous_jump_held: false,
@@ -75,18 +99,30 @@ impl GameplayKernel {
 
     pub fn set_speed(&mut self, speed: PlayerSpeed) {
         self.cube.set_speed(speed);
+        self.secondary_cube.set_speed(speed);
         let units = speed.units_per_second();
         self.ship.speed_units_per_second = units;
+        self.secondary_ship.speed_units_per_second = units;
         self.ball.speed_units_per_second = units;
+        self.secondary_ball.speed_units_per_second = units;
         self.ball.flip_velocity = speed.ball_flip_velocity();
+        self.secondary_ball.flip_velocity = speed.ball_flip_velocity();
         self.ufo.speed_units_per_second = units;
+        self.secondary_ufo.speed_units_per_second = units;
         self.wave.speed_units_per_second = units;
+        self.secondary_wave.speed_units_per_second = units;
         self.wave.wave_frame_velocity = speed.wave_velocity();
+        self.secondary_wave.wave_frame_velocity = speed.wave_velocity();
         self.robot.speed_units_per_second = units;
+        self.secondary_robot.speed_units_per_second = units;
         self.robot.jump_velocity = speed.robot_jump_velocity();
+        self.secondary_robot.jump_velocity = speed.robot_jump_velocity();
         self.robot.gravity_per_frame = speed.robot_gravity();
+        self.secondary_robot.gravity_per_frame = speed.robot_gravity();
         self.spider.speed_units_per_second = units;
+        self.secondary_spider.speed_units_per_second = units;
         self.swing.speed_units_per_second = units;
+        self.secondary_swing.speed_units_per_second = units;
     }
 
     /// Mode-dependent `getBumpMod`/`propellPlayer` impulse scale reconstructed from 2.2
@@ -512,11 +548,15 @@ impl GameplayKernel {
     }
 }
 
-impl PhysicsKernel for GameplayKernel {
-    fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
-        state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
-        self.pre_mode_upside_down = state.upside_down;
-        match self.active_mode {
+impl GameplayKernel {
+    fn step_mode_movement(
+        &mut self,
+        mode: GameMode,
+        state: &mut PlayerState,
+        input: InputState,
+        dt_seconds: f64,
+    ) {
+        match mode {
             GameMode::Cube => self.cube.step(state, input, dt_seconds),
             GameMode::Ship => self.ship.step(state, input, dt_seconds),
             GameMode::Ball => self.ball.step(state, input, dt_seconds),
@@ -526,10 +566,95 @@ impl PhysicsKernel for GameplayKernel {
             GameMode::Spider => self.spider.step(state, input, dt_seconds),
             GameMode::Swing => self.swing.step(state, input, dt_seconds),
         }
+    }
 
-        if state.dead {
+    fn update_dual_player(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+        if self.dual_portals.is_empty() {
             return;
         }
+        if self.dual_latches.len() != self.dual_portals.len() {
+            self.dual_latches.resize(self.dual_portals.len(), false);
+        }
+        let primary_outer =
+            player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        if state.dual_player.is_none() {
+            for index in 0..self.dual_portals.len() {
+                let portal = self.dual_portals[index];
+                let overlapping = !portal.exit && boxes_overlap(primary_outer, portal.collision);
+                if overlapping && !self.dual_latches[index] {
+                    self.dual_latches[index] = true;
+                    let mut dual = state.clone();
+                    dual.dual_player = None;
+                    dual.dual_active = true;
+                    dual.upside_down = !state.upside_down;
+                    dual.gravity_sign = -dual.gravity_sign;
+                    dual.on_ground = false;
+                    state.dual_player = Some(Box::new(dual));
+                    self.secondary_active_mode = self.active_mode;
+                    break;
+                }
+                self.dual_latches[index] = overlapping;
+            }
+        }
+
+        let Some(mut dual) = state.dual_player.take() else {
+            return;
+        };
+        dual.dual_active = true;
+        let secondary_input = InputState {
+            jump_held: input.jump_held || input.player2_jump_held,
+            player2_jump_held: false,
+        };
+        match self.secondary_active_mode {
+            GameMode::Cube => self.secondary_cube.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Ship => self.secondary_ship.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Ball => self.secondary_ball.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Ufo => self.secondary_ufo.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Wave => self.secondary_wave.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Robot => self.secondary_robot.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Spider => self.secondary_spider.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Swing => self.secondary_swing.step(&mut dual, secondary_input, dt_seconds),
+        }
+        dual.tick = state.tick;
+        if dual.dead {
+            state.dead = true;
+        }
+
+        let mut primary_exit = false;
+        let mut secondary_exit = false;
+        let secondary_outer = player_mode_outer_box_scaled(
+            dual.x,
+            dual.y,
+            dual.scale,
+            self.secondary_active_mode,
+        );
+        for portal in self.dual_portals.iter().filter(|portal| portal.exit) {
+            primary_exit |= boxes_overlap(primary_outer, portal.collision);
+            secondary_exit |= boxes_overlap(secondary_outer, portal.collision);
+        }
+        if secondary_exit {
+            let mut survivor = dual;
+            survivor.dual_player = None;
+            survivor.dual_active = false;
+            survivor.tick = state.tick;
+            self.active_mode = self.secondary_active_mode;
+            *state = *survivor;
+        } else if primary_exit {
+            state.dual_active = false;
+        } else {
+            state.dual_player = Some(dual);
+            state.dual_active = true;
+        }
+    }
+}
+
+impl PhysicsKernel for GameplayKernel {
+    fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+        state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
+        state.dual_active = state.dual_player.is_some();
+        self.pre_mode_upside_down = state.upside_down;
+        self.step_mode_movement(self.active_mode, state, input, dt_seconds);
+
         self.collide_noncube_rings(state, input);
         self.collide_flying_rings(state, input);
         self.collide_noncube_pads(state);
@@ -591,6 +716,7 @@ impl PhysicsKernel for GameplayKernel {
                 break;
             }
         }
+        self.update_dual_player(state, input, dt_seconds);
         self.previous_jump_held = input.jump_held;
     }
 }
@@ -2159,6 +2285,131 @@ mod tests {
             assert_eq!(state.upside_down, sample.upside_down, "tick {}", sample.tick);
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
+    }
+
+    #[derive(Deserialize)]
+    struct DualOracleTrace {
+        cases: std::collections::HashMap<String, Vec<DualOracleSample>>,
+    }
+
+    #[derive(Deserialize)]
+    struct DualOracleSample {
+        tick: u64,
+        player1: DualOraclePlayer,
+        dual: bool,
+        player2: Option<DualOraclePlayer>,
+    }
+
+    #[derive(Deserialize)]
+    struct DualOraclePlayer {
+        x: f64,
+        y: f64,
+        vy: f64,
+        #[serde(rename = "upsideDown")]
+        upside_down: bool,
+        #[serde(rename = "onGround")]
+        on_ground: bool,
+        dead: bool,
+    }
+
+    fn assert_dual_player(
+        actual: &PlayerState,
+        expected: &DualOraclePlayer,
+        tick: u64,
+        label: &str,
+    ) {
+        for (field, actual, expected) in [
+            ("x", actual.x, expected.x),
+            ("y", actual.y, expected.y),
+            ("vy", actual.velocity_y, expected.vy),
+        ] {
+            assert!(
+                (actual - expected).abs() < 0.000_01,
+                "tick {tick} {label} {field}: actual {actual:?}, oracle {expected:?}"
+            );
+        }
+        assert_eq!(actual.upside_down, expected.upside_down, "tick {tick} {label} upside");
+        assert_eq!(actual.on_ground, expected.on_ground, "tick {tick} {label} ground");
+    }
+
+    fn assert_dual_case(case: &str, exit: Option<(f64, f64)>, hazard: Option<(f64, f64)>, input_at: impl Fn(u64) -> bool) {
+        let oracle: DualOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_dual_portals.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.dual_portals.push(crate::level::DualPortal {
+            collision: SolidBox::from_level_center(60.0, 15.0, 41.0, 91.0),
+            exit: false,
+        });
+        if let Some((x, y)) = exit {
+            kernel.dual_portals.push(crate::level::DualPortal {
+                collision: SolidBox::from_level_center(x, y, 41.0, 91.0),
+                exit: true,
+            });
+        }
+        if let Some((x, y)) = hazard {
+            let hazard = crate::world::HazardObject::Circle(crate::world::CircularHazard::from_level_center(x, y, 12.0));
+            kernel.cube.hazards.push(hazard);
+            kernel.secondary_cube.hazards.push(hazard);
+        }
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in &oracle.cases[case] {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: input_at(sample.tick),
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            assert_eq!(state.dual_player.is_some(), sample.dual, "tick {} dual", sample.tick);
+            assert_eq!(state.dead, sample.player1.dead, "tick {} p1 dead", sample.tick);
+            assert_dual_player(&state, &sample.player1, sample.tick, "p1");
+            match (state.dual_player.as_deref(), sample.player2.as_ref()) {
+                (Some(actual), Some(expected)) => assert_dual_player(actual, expected, sample.tick, "p2"),
+                (None, None) => {}
+                (actual, expected) => panic!(
+                    "tick {} player2 presence mismatch: actual {:?}, expected {:?}",
+                    sample.tick,
+                    actual.is_some(),
+                    expected.is_some()
+                ),
+            }
+        }
+    }
+
+    #[test]
+    fn matches_dual_activation_oracle() {
+        assert_dual_case("activation", None, None, |_| false);
+    }
+
+    #[test]
+    fn matches_dual_input_hold_oracle() {
+        assert_dual_case("input_hold", None, None, |tick| (30..=39).contains(&tick));
+    }
+
+    #[test]
+    fn matches_dual_primary_exit_oracle() {
+        assert_dual_case("exit_primary", Some((120.0, -20.0)), None, |_| false);
+    }
+
+    #[test]
+    fn matches_dual_secondary_exit_oracle() {
+        assert_dual_case("exit_secondary", Some((120.0, 100.0)), None, |_| false);
+    }
+
+    #[test]
+    fn matches_dual_primary_death_oracle() {
+        assert_dual_case("death_primary", None, Some((100.0, 15.0)), |_| false);
+    }
+
+    #[test]
+    fn matches_dual_companion_death_oracle() {
+        assert_dual_case("death_companion", None, Some((100.0, 100.0)), |_| false);
     }
 
 }

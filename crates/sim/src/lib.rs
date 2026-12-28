@@ -139,6 +139,13 @@ pub struct PlayerState {
     pub pad_gravity_suppressed: bool,
     pub on_ground: bool,
     pub dead: bool,
+    /// Whether the flat floor/ceiling boundary is in dual-play mode. In the translated 2.2
+    /// executable this boundary clamps position but preserves accumulated vertical velocity while
+    /// a second player is active.
+    pub dual_active: bool,
+    /// Oracle-backed dual-mode companion state. This is observational state for the initial
+    /// dual implementation; nested dual players are impossible in Geometry Dash.
+    pub dual_player: Option<Box<PlayerState>>,
 }
 
 impl Default for PlayerState {
@@ -160,6 +167,8 @@ impl Default for PlayerState {
             pad_gravity_suppressed: false,
             on_ground: false,
             dead: false,
+            dual_active: false,
+            dual_player: None,
         }
     }
 }

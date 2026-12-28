@@ -1,0 +1,49 @@
+// Generates executable-oracle traces for foundational cube dual-portal behavior.
+// Run with: node tools/probe_dual_oracles.js > fixtures/traces/cube_dual_portals.json
+global.window = {};
+const fs = require('fs');
+eval(fs.readFileSync(__dirname + '/../../gd-level-viewer/gdsim.js', 'utf8'));
+
+function snapshot(state) {
+  if (!state) return null;
+  return {
+    x: state.x,
+    y: state.y,
+    vy: state.vy,
+    mode: state.mode,
+    upsideDown: state.upsideDown,
+    onGround: state.onGround,
+    scale: state.scale,
+    dead: state.dead ?? false,
+  };
+}
+
+function runCase(specs, ticks, pressRanges = []) {
+  const sim = window.GDSIM.create();
+  sim.load(specs);
+  sim.start({ x: 0, y: 15, speed: 0.9, maxHeight: 2790, winW: 569.6, winH: 320 });
+  const samples = [];
+  for (let tick = 1; tick <= ticks; tick++) {
+    const held = pressRanges.some(([start, end]) => tick >= start && tick <= end);
+    if (held) sim.push(); else sim.release();
+    sim.step(0.25);
+    samples.push({
+      tick,
+      player1: snapshot(sim.state()),
+      dual: sim.dual(),
+      player2: snapshot(sim.dual() ? sim.state2() : null),
+    });
+  }
+  return samples;
+}
+
+const entry = { id: 286, x: 60, y: 15, bw: 41, bh: 91, mv: false };
+const cases = {
+  activation: runCase([entry], 160),
+  input_hold: runCase([entry], 70, [[30, 39]]),
+  exit_primary: runCase([entry, { id: 287, x: 120, y: -20, bw: 41, bh: 91, mv: false }], 100),
+  exit_secondary: runCase([entry, { id: 287, x: 120, y: 100, bw: 41, bh: 91, mv: false }], 100),
+  death_primary: runCase([entry, { id: 98, x: 100, y: 15, bw: 40, bh: 40, mv: false }], 90),
+  death_companion: runCase([entry, { id: 98, x: 100, y: 100, bw: 40, bh: 40, mv: false }], 90),
+};
+console.log(JSON.stringify({ cases }, null, 2));
