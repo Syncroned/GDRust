@@ -27,6 +27,7 @@ Partially implemented and oracle-probed:
 - Rotated rectangular collision quantization for exact quarter turns and arbitrary angles.
 - Mode and speed portal activation.
 - Gravity and size portal activation, including mini scale behavior.
+- Green gravity modulator per-tick gravity toggling and vertical-velocity halving; the isolated oracle trace currently matches within 3e-4 because exact floating-point/rounding ordering remains unresolved.
 - Yellow, pink, gravity, green, black and red jump orb impulses, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
 - Initial ship solid-platform collision.
@@ -57,6 +58,8 @@ Not implemented:
 | Vertical integration precision | Oracle divergence isolated f32-sequenced multiplication: `f32(f32(vy * dt_frames) * 0.9)` | medium-high | implemented |
 | Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs | medium | matches within 1e-5 in isolated probes |
 | Circular hazard collision | Oracle traces `cube_saw_center_death.json` and `cube_saw_offset_death.json`; GDPlayer decompilation of `objectIntersectsCircle` | medium-high | matches within 1e-6 for isolated saw probes; importer derives explicit/shared radii |
+| Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
+
 
 
 ## Differential testing plan

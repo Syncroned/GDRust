@@ -273,6 +273,8 @@ pub struct JumpRing {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GravityPortal {
     pub inverse: bool,
+    /// 2.2's green gravity modulator toggles gravity on every overlapping physics tick.
+    pub toggle: bool,
     pub collision: SolidBox,
 }
 

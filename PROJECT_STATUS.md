@@ -31,6 +31,7 @@ Implemented and test-covered:
 - Oracle-validated mini-player solid collision and level-start mode/speed/mini/gravity application.
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
+- Oracle-probed green gravity modulator behavior, including per-tick gravity toggling and velocity halving.
 
 Not implemented / not canonical yet:
 

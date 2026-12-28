@@ -80,6 +80,12 @@ GDPlayer's decompilation of `GJBaseGameLayer::objectIntersectsCircle` shows an i
 
 Confidence: medium-high for the oracle's behavior; direct 2.2 binary verification remains pending.
 
+### Green gravity modulator
+
+Object 2926 overlaps the player for multiple physics ticks and toggles gravity on each overlapping tick rather than latching once. `PlayerObject::flipGravity` halves vertical velocity when gravity changes. The oracle consequently oscillates gravity state every tick and converges toward small alternating vertical velocities. Residual sub-0.0003 accumulated position error remains under investigation and is likely floating-point/update-ordering related.
+
+Confidence: medium for oracle behavior; direct 2.2 binary verification remains pending.
+
 ## Open research questions
 
 1. Which exact Geometry Dash build generated `gdsim.js`, and does it match 2.2091?

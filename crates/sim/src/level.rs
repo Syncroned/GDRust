@@ -132,6 +132,7 @@ impl StaticLevelCollision {
                 || pad_kind.is_some()
                 || ring_kind.is_some()
                 || gravity_inverse.is_some()
+                || hitbox.object_type == 42
                 || size_mini.is_some()
                 || id == 1829;
             if !supported_type {
@@ -212,9 +213,17 @@ impl StaticLevelCollision {
                     collision: collision_box,
                 });
                 out.stats.imported_rings += 1;
+            } else if hitbox.object_type == 42 {
+                out.gravity_portals.push(GravityPortal {
+                    inverse: false,
+                    toggle: true,
+                    collision: collision_box,
+                });
+                out.stats.imported_gravity_portals += 1;
             } else if let Some(inverse) = gravity_inverse {
                 out.gravity_portals.push(GravityPortal {
                     inverse,
+                    toggle: false,
                     collision: collision_box,
                 });
                 out.stats.imported_gravity_portals += 1;
@@ -252,6 +261,14 @@ mod tests {
             }
             HazardObject::Rect(_) => panic!("sawblade must import as a circular hazard"),
         }
+    }
+
+    #[test]
+    fn imports_green_gravity_modulator_as_toggle_portal() {
+        let level = parse_level_data("kS38,1;1,2926,2,45,3,15;");
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_gravity_portals, 1);
+        assert!(collision.gravity_portals[0].toggle);
     }
 
     #[test]

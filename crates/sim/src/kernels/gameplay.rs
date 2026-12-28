@@ -120,10 +120,16 @@ impl PhysicsKernel for GameplayKernel {
             state.dashing = false;
         }
         for portal in &self.gravity_portals {
-            if boxes_overlap(outer, portal.collision)
-                && state.upside_down != portal.inverse
-                && !state.dead
-            {
+            if !boxes_overlap(outer, portal.collision) || state.dead {
+                continue;
+            }
+            if portal.toggle {
+                state.velocity_y *= 0.5;
+                state.upside_down = !state.upside_down;
+                state.on_ground = false;
+                break;
+            }
+            if state.upside_down != portal.inverse {
                 state.upside_down = portal.inverse;
                 state.velocity_y = 0.0;
                 state.on_ground = false;
@@ -404,11 +410,13 @@ mod tests {
             let mut kernel = GameplayKernel::normal_speed();
             kernel.gravity_portals.push(GravityPortal {
                 inverse: true,
+                toggle: false,
                 collision: SolidBox::from_level_center(100.0, 15.0, 25.0, 75.0),
             });
             if !inverse_only {
                 kernel.gravity_portals.push(GravityPortal {
                     inverse: false,
+                    toggle: false,
                     collision: SolidBox::from_level_center(250.0, 15.0, 25.0, 75.0),
                 });
             }
@@ -441,6 +449,47 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn matches_green_gravity_modulator_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_green_gravity_modulator.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.gravity_portals.push(GravityPortal {
+            inverse: false,
+            toggle: true,
+            collision: SolidBox::from_level_center(45.0, 15.0, 30.0, 30.0),
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_3,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(
+                state.upside_down, sample.upside_down,
+                "tick {}",
+                sample.tick
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
     #[test]
     fn matches_mini_size_portal_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
