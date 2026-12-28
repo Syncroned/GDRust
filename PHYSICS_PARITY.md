@@ -1,0 +1,71 @@
+# Physics Parity
+
+Last updated: 2026-12-28
+
+## Canonical target
+
+Geometry Dash 2.2 physics are the primary correctness target. Older-version differences are regression/compatibility information only.
+
+## Current implementation status
+
+Implemented:
+
+- Deterministic simulation/rendering separation at the architecture level.
+- Configurable fixed-step scheduler, currently defaulting to 240 Hz as a research hypothesis.
+- Input/state trace data structures.
+- Differential comparison reports covering position, velocity, rotation, gravity, game mode, ground/death state and camera state.
+
+Not implemented:
+
+- Complete cube physics. Current coverage is only empty-flat-ground normal-speed cube motion.
+- Collision resolution.
+- Slopes.
+- Orbs/pads.
+- Portals.
+- Game-mode transitions.
+- Dual mode.
+- Platformer movement.
+- Checkpoints/respawning.
+- Trigger timing interactions.
+
+`NullPhysicsKernel` remains a non-canonical scaffold for scheduling tests only. `CubeKernel` is the first evidence-backed physics implementation, currently limited to flat-ground cube behavior at normal speed.
+
+## Evidence log
+
+| Behavior | Evidence | Confidence | Status |
+| --- | --- | --- | --- |
+| Physics substeps at 240 Hz | `gd-level-viewer/gdsim.js` wrapper comments: one step is `1/240 s`, `dtF = 0.25` in 1/60 units | medium | needs 2.2 binary verification |
+| Camera separate from fixed physics | `gdsim.js` wrapper comments and update ordering | medium | needs 2.2 binary verification |
+| Normal-speed cube flat-ground motion | 240-tick translated executable trace in `fixtures/traces/cube_hold_normal.json` | medium | Rust matches x/y/vy/ground state exactly within 1e-6 for the trace |
+| Normal cube jump/gravity values | Empirical translated executable trace: jump velocity 11.18/frame, gravity 0.864/frame, vertical position factor 0.9 | medium | implemented only for flat ground |
+| Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
+
+## Differential testing plan
+
+Reference and Rust runs must record equivalent data at each simulation boundary:
+
+- Tick and input state.
+- X/Y position.
+- X/Y velocity.
+- Rotation.
+- Gravity direction.
+- Game mode.
+- Grounded/death state.
+- Portal and trigger state.
+- Camera position, zoom and rotation.
+
+Comparison output must identify:
+
+- First divergence.
+- Absolute and relative differences.
+- Maximum deviation.
+- Accumulated deviation.
+- Input history leading to divergence.
+
+## Current discrepancies
+
+Only one narrow parity claim exists: empty-flat-ground normal-speed cube motion matches the translated executable oracle trace for 240 ticks. This is not yet a claim of parity in real levels, collisions, objects or other modes.
+
+## Numerical policy
+
+Do not normalize, clamp or re-represent values unless the transformation is proven behavior-preserving. `f32`/`f64` placement must be reverse-engineered rather than chosen for convenience.

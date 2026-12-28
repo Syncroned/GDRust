@@ -1,0 +1,200 @@
+use serde::{Deserialize, Serialize};
+
+pub mod kernels;
+pub mod trace;
+pub mod version;
+
+pub use kernels::CubeKernel;
+pub use trace::{InputEvent, InputKind, StateSample, Trace};
+pub use version::{GameVersion, VersionedBehavior};
+
+/// Geometry Dash game modes relevant to the 2.2 runtime.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GameMode {
+    #[default]
+    Cube,
+    Ship,
+    Ball,
+    Ufo,
+    Wave,
+    Robot,
+    Spider,
+    Swing,
+}
+
+/// Snapshot of player state at a simulation boundary.
+///
+/// The field set is deliberately observational rather than architectural: it matches what the
+/// differential harness must compare, not a preferred internal physics representation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlayerState {
+    pub tick: u64,
+    pub x: f64,
+    pub y: f64,
+    pub velocity_x: f64,
+    pub velocity_y: f64,
+    pub rotation: f32,
+    pub gravity_sign: i8,
+    pub mode: GameMode,
+    pub upside_down: bool,
+    pub mini: bool,
+    pub on_ground: bool,
+    pub dead: bool,
+}
+
+impl Default for PlayerState {
+    fn default() -> Self {
+        Self {
+            tick: 0,
+            x: 0.0,
+            y: 0.0,
+            velocity_x: 0.0,
+            velocity_y: 0.0,
+            rotation: 0.0,
+            gravity_sign: 1,
+            mode: GameMode::Cube,
+            upside_down: false,
+            mini: false,
+            on_ground: false,
+            dead: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CameraState {
+    pub x: f32,
+    pub y: f32,
+    pub zoom: f32,
+    pub rotation: f32,
+}
+
+impl Default for CameraState {
+    fn default() -> Self {
+        Self {
+            x: 0.0,
+            y: 0.0,
+            zoom: 1.0,
+            rotation: 0.0,
+        }
+    }
+}
+
+/// Deterministic fixed-step scheduler. Rendering code supplies a frame delta; simulation steps are
+/// emitted only at exact simulation boundaries. The canonical 2.2 rate is currently modeled as
+/// 240 Hz from translated executable evidence and remains subject to binary verification.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FixedStepSchedule {
+    pub ticks_per_second: f64,
+    pub accumulator_seconds: f64,
+    pub tick: u64,
+}
+
+impl Default for FixedStepSchedule {
+    fn default() -> Self {
+        Self::new(240.0)
+    }
+}
+
+impl FixedStepSchedule {
+    pub fn new(ticks_per_second: f64) -> Self {
+        Self {
+            ticks_per_second,
+            accumulator_seconds: 0.0,
+            tick: 0,
+        }
+    }
+
+    pub fn step_seconds(&self) -> f64 {
+        1.0 / self.ticks_per_second
+    }
+
+    pub fn advance(&mut self, frame_seconds: f64, max_steps: usize) -> Vec<u64> {
+        self.accumulator_seconds += frame_seconds;
+        let step = self.step_seconds();
+        let mut ticks = Vec::new();
+        while self.accumulator_seconds + f64::EPSILON >= step && ticks.len() < max_steps {
+            self.accumulator_seconds -= step;
+            self.tick += 1;
+            ticks.push(self.tick);
+        }
+        ticks
+    }
+}
+
+/// A physics kernel must be deterministic and independent of rendering. This trait is the seam
+/// where reverse-engineered 2.2 behavior is inserted without coupling parsing, rendering, or tests.
+pub trait PhysicsKernel {
+    fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64);
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InputState {
+    pub jump_held: bool,
+    pub player2_jump_held: bool,
+}
+
+/// Non-canonical scaffold kernel. It deliberately does not approximate Geometry Dash movement;
+/// it only exercises deterministic scheduling and tracing until the verified 2.2 kernel replaces it.
+pub struct NullPhysicsKernel;
+
+impl PhysicsKernel for NullPhysicsKernel {
+    fn step(&mut self, state: &mut PlayerState, _input: InputState, _dt_seconds: f64) {
+        state.tick += 1;
+    }
+}
+
+pub struct Simulation<K: PhysicsKernel> {
+    pub state: PlayerState,
+    pub camera: CameraState,
+    pub kernel: K,
+    pub ticks_per_second: f64,
+}
+
+impl<K: PhysicsKernel> Simulation<K> {
+    pub fn new(kernel: K, ticks_per_second: f64) -> Self {
+        Self {
+            state: PlayerState::default(),
+            camera: CameraState::default(),
+            kernel,
+            ticks_per_second,
+        }
+    }
+
+    pub fn step(&mut self, input: InputState) {
+        self.kernel
+            .step(&mut self.state, input, 1.0 / self.ticks_per_second);
+    }
+
+    pub fn sample(&self) -> StateSample {
+        StateSample {
+            tick: self.state.tick,
+            x: self.state.x,
+            y: self.state.y,
+            velocity_x: self.state.velocity_x,
+            velocity_y: self.state.velocity_y,
+            rotation: self.state.rotation,
+            gravity_sign: self.state.gravity_sign,
+            mode: self.state.mode,
+            on_ground: self.state.on_ground,
+            dead: self.state.dead,
+            camera_x: self.camera.x,
+            camera_y: self.camera.y,
+            camera_zoom: self.camera.zoom,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scheduler_is_frame_rate_independent() {
+        let mut schedule = FixedStepSchedule::new(240.0);
+        let a = schedule.advance(1.0 / 60.0, 20);
+        assert_eq!(a.len(), 4);
+        let b = schedule.advance(1.0 / 240.0, 20);
+        assert_eq!(b.len(), 1);
+    }
+}

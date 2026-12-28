@@ -1,0 +1,13 @@
+[package]
+name = "gd_render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+image.workspace = true
+pollster.workspace = true
+thiserror.workspace = true
+wgpu.workspace = true

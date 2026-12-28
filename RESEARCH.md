@@ -1,0 +1,93 @@
+# Research Notebook
+
+Last updated: 2026-12-28
+
+## Canonical policy
+
+Geometry Dash 2.2 is the definitive reference implementation. Older versions are compatibility targets only. Differences must be documented and isolated behind explicit version-aware seams; they must not weaken or complicate the canonical 2.2 runtime.
+
+## Available research artifacts on this VM
+
+| Artifact | Location | Status | Use |
+| --- | --- | --- | --- |
+| Geode bindings | `../bindings` | cloned | Class/function names, member layout hints, version-specific addresses through 2.2091 |
+| zword source | `../zword` | cloned, not yet built | Binary decompilation and cross-reference workflow |
+| Silicate `slc` format | `../slc` | cloned | Replay/input format reference |
+| Rust `slc` implementation | `../slc_oxide` | cloned | Replay parsing reference |
+| Halogen | `../halogen` | cloned | Rust Broma parsing reference |
+| GMD-API | `../GMD-API` | cloned | Container behavior for `.gmd`, `.lvl`, `.gmd2` |
+| gdlib | `../gdlib` | cloned | Rust level/savefile parsing reference and object property tables |
+| gd-level-viewer | `../gd-level-viewer` | cloned | Level parsing/rendering reference; contains `gdsim.js` machine-translated executable behavior |
+| gdfile_converter | `../gdfile_converter` | cloned | Container format notes and conversion behavior |
+
+## Important availability findings
+
+- Silicate's official site states that Silicate is no longer source-available as of 2026-10-25. The mission assumption that Silicate source is directly available must therefore be treated as blocked unless a lawful source archive is supplied.
+- No Geometry Dash executable was present anywhere under `/home/ubuntu` at initial reconnaissance.
+- No `.gmd`, `.gdlvl`, `.gmd2` or `.lvl` fixture was present anywhere under `/home/ubuntu` at initial reconnaissance.
+- The user directed work to use only this VM, so the Windows game installation must not be accessed through local-machine tooling.
+
+## Evidence extracted so far
+
+### Container formats
+
+Verified from GMD-API and converter documentation:
+
+- `.gmd` is normally plain XML using GD's shortened plist tags.
+- `.lvl` is compressed plist data.
+- `.gmd2` is a ZIP package containing `level.data`, optional `level.meta`, and optionally a song.
+- `.gdlvl` is the official newer export format: URL-safe base64 of gzip-compressed plist XML.
+- Embedded level data in `k4` is base64-encoded compressed data and decodes to the semicolon-separated object string.
+- Historical files may use gzip, zlib or raw deflate compression. Auto-detection is required.
+
+Confidence: high for container structure; real-file regression coverage is still missing.
+
+### Object string structure
+
+Verified from GMD-API, gdlib and gd-level-viewer:
+
+- Decoded level data is `<header>;<object>;<object>...`.
+- Header fields are comma-separated alternating keys and values.
+- Object properties are comma-separated alternating keys and values.
+- Object order is significant and must be preserved.
+- Unknown keys/properties must be preserved.
+
+Confidence: high.
+
+### Simulation timing
+
+Evidence from `gd-level-viewer/gdsim.js` comments and wrapper logic:
+
+- Its translated executable wrapper describes one physics step as `1/240 s`.
+- It passes `dtF = 0.25` in the game's `1/60 s` units.
+- Camera update is separated from fixed physics stepping.
+
+Confidence: medium. This is evidence from a machine translation of executable behavior, but it has not yet been independently verified against a Geometry Dash 2.2 binary in this session.
+
+### Physics executable translation
+
+`gd-level-viewer/gdsim.js` contains a large machine translation of Geometry Dash executable routines, including player update, collision, object activation, camera routines and memory-layout offsets. This is currently the richest local behavioral oracle.
+
+Cautions:
+
+- The translation's provenance and exact game version must be established before treating it as canonical 2.2 evidence.
+- It must not be copied wholesale into the Rust implementation.
+- It can guide targeted hypotheses, constants, state layout and update ordering, each of which must be validated independently.
+
+## Open research questions
+
+1. Which exact Geometry Dash build generated `gdsim.js`, and does it match 2.2091?
+2. What are the exact speed values for every speed portal in 2.2?
+3. What is the exact input sampling and ordering relative to physics substeps?
+4. Which state variables use `f32`, `f64` or integer fixed-point-like behavior?
+5. How does the original game order object activation, collision and trigger execution within a step?
+6. How do 2.2 camera triggers interact with easing, zoom, rotation, edge limits and platformer mode?
+7. Which behavior changed between 2.2 subversions, especially 2.200 through 2.2091?
+
+## Reverse-engineering workflow plan
+
+1. Build zword on the VM.
+2. Establish a binary import directory outside Git for licensed executables if supplied through VM-side attachments or files.
+3. Map function names/addresses from Geode bindings into zword queries.
+4. Record each conclusion with evidence, confidence and version scope.
+5. Validate conclusions through executable comparison where possible; otherwise mark them as inferred.
