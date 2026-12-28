@@ -137,6 +137,7 @@ pub struct TriggerRuntime {
     fired: Vec<bool>,
     touch_toggle_state: Vec<bool>,
     touch_input_held: bool,
+    collision_inside: Vec<bool>,
     disabled_groups: HashSet<i32>,
     spawn_queue: Vec<(f64, i32)>,
     tweens: Vec<Tween>,
@@ -161,12 +162,14 @@ impl TriggerRuntime {
     pub fn new(scene: TriggerScene) -> Self {
         let fired = vec![false; scene.triggers.len()];
         let touch_toggle_state = vec![true; scene.triggers.len()];
+        let collision_inside = vec![false; scene.triggers.len()];
         Self {
             scene,
             group_opacity: HashMap::new(),
             fired,
             touch_toggle_state,
             touch_input_held: false,
+            collision_inside,
             disabled_groups: HashSet::new(),
             spawn_queue: Vec::new(),
             tweens: Vec::new(),
@@ -284,6 +287,7 @@ impl TriggerRuntime {
         if jump_pressed || jump_released {
             self.update_touch_toggles(jump_pressed, jump_held);
         }
+        self.step_collision_triggers();
         self.touch_input_held = jump_held;
         self.advance_tweens(dt_seconds, player_delta, camera_delta);
         self.advance_camera_tweens(dt_seconds);
@@ -451,7 +455,13 @@ impl TriggerRuntime {
             let trigger = &self.scene.triggers[index];
             if trigger.spawn_only
                 || trigger.touch
-                || matches!(trigger.kind, TriggerKind::TouchToggle)
+                || matches!(
+                    trigger.kind,
+                    TriggerKind::TouchToggle
+                        | TriggerKind::Collision
+                        | TriggerKind::InstantCollision
+                        | TriggerKind::PlayerTouchToggle
+                )
                 || self.trigger_disabled(trigger)
             {
                 continue;
@@ -570,6 +580,119 @@ impl TriggerRuntime {
             self.touch_toggle_state[index] = active;
             let group = trigger.target_group;
             self.set_group_active(group, active);
+        }
+    }
+
+    fn runtime_rect(&self, object_index: usize) -> [f64; 4] {
+        let object = &self.scene.objects[object_index];
+        let x = object.x + object.move_offset[0];
+        let y = object.y + object.move_offset[1];
+        let half_width = 15.0 * object.base_scale[0].abs();
+        let half_height = 15.0 * object.base_scale[1].abs();
+        [
+            x - half_width,
+            y - half_height,
+            x + half_width,
+            y + half_height,
+        ]
+    }
+
+    fn player_rect(&self) -> [f64; 4] {
+        [
+            self.player_x - 15.0,
+            self.player_y - 15.0,
+            self.player_x + 15.0,
+            self.player_y + 15.0,
+        ]
+    }
+
+    fn rects_overlap(a: [f64; 4], b: [f64; 4]) -> bool {
+        a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
+    }
+
+    fn collision_block_indices(&self, block_id: i32) -> Vec<usize> {
+        self.scene
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, object)| object.collision_block_id == block_id)
+            .map(|(index, _)| index)
+            .collect()
+    }
+
+    fn collision_hit(
+        &self,
+        trigger: &TriggerObject,
+        player: [f64; 4],
+        player_collision: bool,
+    ) -> bool {
+        let blocks_a = self.collision_block_indices(trigger.collision_block_a);
+        if player_collision {
+            return blocks_a.into_iter().any(|index| {
+                Self::rects_overlap(self.runtime_rect(index), player)
+            });
+        }
+        let blocks_b = self.collision_block_indices(trigger.collision_block_b);
+        blocks_a.into_iter().any(|a| {
+            let rect_a = self.runtime_rect(a);
+            blocks_b.iter().copied().any(|b| {
+                Self::rects_overlap(rect_a, self.runtime_rect(b))
+            })
+        })
+    }
+
+    fn step_collision_triggers(&mut self) {
+        let player = self.player_rect();
+        for index in 0..self.scene.triggers.len() {
+            let trigger = self.scene.triggers[index].clone();
+            if self.trigger_disabled(&trigger) {
+                continue;
+            }
+            match trigger.kind {
+                TriggerKind::Collision => {
+                    if trigger.x > self.player_x {
+                        continue;
+                    }
+                    let hit = self.collision_hit(
+                        &trigger,
+                        player,
+                        trigger.collision_player || trigger.collision_player_continuous,
+                    );
+                    let was_inside = std::mem::replace(&mut self.collision_inside[index], hit);
+                    if hit != was_inside && hit != trigger.collision_exit {
+                        self.set_group_active(trigger.target_group, trigger.activate_group);
+                    }
+                }
+                TriggerKind::InstantCollision => {
+                    if trigger.x > self.player_x || self.fired[index] {
+                        continue;
+                    }
+                    self.fired[index] = true;
+                    let hit = self.collision_hit(&trigger, player, trigger.collision_player);
+                    let group = if hit {
+                        trigger.target_group
+                    } else {
+                        trigger.collision_false_group
+                    };
+                    self.set_group_active(group, true);
+                }
+                TriggerKind::PlayerTouchToggle => {
+                    let object_index = self
+                        .scene
+                        .objects
+                        .iter()
+                        .position(|object| object.ordinal == trigger.ordinal);
+                    let Some(object_index) = object_index else {
+                        continue;
+                    };
+                    let hit = Self::rects_overlap(self.runtime_rect(object_index), player);
+                    let was_inside = std::mem::replace(&mut self.collision_inside[index], hit);
+                    if hit && !was_inside {
+                        self.set_group_active(trigger.target_group, trigger.activate_group);
+                    }
+                }
+                _ => {}
+            }
         }
     }
 
@@ -818,7 +941,10 @@ impl TriggerRuntime {
             TriggerKind::Toggle => {
                 self.set_group_active(trigger.target_group, trigger.activate_group);
             }
-            TriggerKind::TouchToggle => {}
+            TriggerKind::TouchToggle
+            | TriggerKind::Collision
+            | TriggerKind::InstantCollision
+            | TriggerKind::PlayerTouchToggle => {}
             TriggerKind::Spawn => {
                 self.spawn_queue.push((
                     self.time + trigger.spawn_delay.max(0.0),
@@ -1166,6 +1292,28 @@ mod tests {
         runtime.advance_with_player_input(12.0, 0.0, 0.0, true, true);
         assert!(runtime.scene.objects[0].active);
         runtime.advance_with_player_input(13.0, 0.0, 0.0, false, false);
+        assert!(!runtime.scene.objects[0].active);
+    }
+
+    #[test]
+    fn collision_trigger_fires_on_player_block_overlap_entry() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,1816,2,100,3,15,80,3;1,1815,2,50,3,15,51,7,80,3,138,1;",
+        );
+        runtime.advance_with_player(60.0, 15.0, 0.0);
+        assert!(runtime.scene.objects[0].active);
+        runtime.advance_with_player(100.0, 15.0, 0.0);
+        assert!(!runtime.scene.objects[0].active);
+    }
+
+    #[test]
+    fn player_touch_toggle_block_fires_once_per_overlap_entry() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,3643,2,100,3,15,51,7;",
+        );
+        runtime.advance_with_player(100.0, 15.0, 0.0);
+        assert!(!runtime.scene.objects[0].active);
+        runtime.advance_with_player(101.0, 15.0, 0.0);
         assert!(!runtime.scene.objects[0].active);
     }
 

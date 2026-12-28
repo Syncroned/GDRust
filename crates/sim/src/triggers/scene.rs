@@ -24,6 +24,9 @@ pub enum TriggerKind {
     Toggle,
     Spawn,
     TouchToggle,
+    Collision,
+    InstantCollision,
+    PlayerTouchToggle,
 }
 
 
@@ -148,6 +151,12 @@ pub struct TriggerObject {
     pub touch_hold: bool,
     pub touch_toggle_mode: i32,
     pub touch_player: i32,
+    pub collision_block_a: i32,
+    pub collision_block_b: i32,
+    pub collision_exit: bool,
+    pub collision_player: bool,
+    pub collision_player_continuous: bool,
+    pub collision_false_group: i32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -170,6 +179,8 @@ pub struct SceneObject {
     pub area_rotation: f64,
     pub area_scale: [f64; 2],
     pub area_opacity: f64,
+    pub base_scale: [f64; 2],
+    pub collision_block_id: i32,
 }
 
 impl SceneObject {
@@ -225,6 +236,9 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         1049 => Some(TriggerKind::Toggle),
         1268 => Some(TriggerKind::Spawn),
         1595 => Some(TriggerKind::TouchToggle),
+        1815 => Some(TriggerKind::Collision),
+        3609 => Some(TriggerKind::InstantCollision),
+        3643 => Some(TriggerKind::PlayerTouchToggle),
         _ => None,
     }
 }
@@ -358,6 +372,17 @@ impl TriggerScene {
                 area_rotation: 0.0,
                 area_scale: [1.0, 1.0],
                 area_opacity: 1.0,
+                base_scale: [
+                    numeric_property(object, "128").unwrap_or(1.0)
+                        * numeric_property(object, "32").unwrap_or(1.0),
+                    numeric_property(object, "129").unwrap_or(1.0)
+                        * numeric_property(object, "32").unwrap_or(1.0),
+                ],
+                collision_block_id: if id == 1816 {
+                    numeric_property(object, "80").unwrap_or(0.0) as i32
+                } else {
+                    0
+                },
             });
             if let Some(kind) = trigger_kind(id) {
                 triggers.push(TriggerObject {
@@ -459,6 +484,13 @@ impl TriggerScene {
                     touch_hold: bool_property(object, "81"),
                     touch_toggle_mode: numeric_property(object, "82").unwrap_or(0.0) as i32,
                     touch_player: numeric_property(object, "198").unwrap_or(0.0) as i32,
+                    collision_block_a: numeric_property(object, "80").unwrap_or(0.0) as i32,
+                    collision_block_b: numeric_property(object, "95").unwrap_or(0.0) as i32,
+                    collision_exit: bool_property(object, "93"),
+                    collision_player: bool_property(object, "138")
+                        || bool_property(object, "200"),
+                    collision_player_continuous: bool_property(object, "201"),
+                    collision_false_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
                 });
             }
         }
