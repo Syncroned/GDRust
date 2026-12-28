@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::easing::ease;
+use super::color::{transform_color, HsvAdjust};
 use super::scene::{ColorChannelState, TriggerKind, TriggerObject, TriggerScene};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -39,6 +40,10 @@ pub struct PulseEffect {
     pub target: i32,
     pub is_group: bool,
     pub rgb: [f64; 3],
+    pub hsv: Option<HsvAdjust>,
+    pub hsv_scaled: bool,
+    pub main_only: bool,
+    pub detail_only: bool,
     pub elapsed: f64,
     pub fade_in: f64,
     pub hold: f64,
@@ -117,6 +122,12 @@ impl TriggerRuntime {
     }
 
     fn resolve_color_channel(&self, channel: i32, depth: usize) -> ColorChannelState {
+        if channel == 1010 {
+            return ColorChannelState {
+                rgb: [0.0, 0.0, 0.0],
+                ..ColorChannelState::default()
+            };
+        }
         let state = self
             .scene
             .color_channels
@@ -124,19 +135,30 @@ impl TriggerRuntime {
             .copied()
             .unwrap_or_default();
         if state.copy_id == 0 || depth >= 16 {
-            return state;
+            return ColorChannelState {
+                rgb: state
+                    .hsv
+                    .map_or(state.rgb, |adjust| transform_color(state.rgb, adjust)),
+                blend: state.blend || (1005..=1007).contains(&channel),
+                ..state
+            };
         }
         let source = self.resolve_color_channel(state.copy_id, depth + 1);
+        let rgb = state
+            .copy_hsv
+            .map_or(source.rgb, |adjust| transform_color(source.rgb, adjust));
         ColorChannelState {
-            rgb: source.rgb,
+            rgb,
             opacity: if state.copy_opacity {
                 source.opacity
             } else {
                 state.opacity
             },
-            blend: state.blend,
+            blend: state.blend || (1005..=1007).contains(&channel),
             copy_id: state.copy_id,
             copy_opacity: state.copy_opacity,
+            copy_hsv: state.copy_hsv,
+            hsv: state.hsv,
         }
     }
 
@@ -367,12 +389,17 @@ impl TriggerRuntime {
                     !matches!(&tween.kind, TweenKind::Color { channel, .. } if *channel == trigger.color_channel)
                 });
                 let from_state = self.color_channel(trigger.color_channel);
-                let to = [
+                let mut to = [
                     trigger.color_rgb[0],
                     trigger.color_rgb[1],
                     trigger.color_rgb[2],
                     trigger.color_opacity,
                 ];
+                if trigger.player_color == 1 {
+                    to[..3].copy_from_slice(&[175.0 / 255.0, 1.0, 0.0]);
+                } else if trigger.player_color == 2 {
+                    to[..3].copy_from_slice(&[0.0, 1.0, 1.0]);
+                }
                 if trigger.duration <= 0.0 {
                     self.scene.color_channels.insert(
                         trigger.color_channel,
@@ -382,6 +409,8 @@ impl TriggerRuntime {
                             blend: trigger.color_blend,
                             copy_id: trigger.color_copy_id,
                             copy_opacity: trigger.color_copy_opacity,
+                            copy_hsv: None,
+                            hsv: trigger.color_hsv,
                         },
                     );
                 } else {
@@ -393,6 +422,8 @@ impl TriggerRuntime {
                             blend: trigger.color_blend,
                             copy_id: trigger.color_copy_id,
                             copy_opacity: trigger.color_copy_opacity,
+                            copy_hsv: None,
+                            hsv: trigger.color_hsv,
                         },
                     );
                     self.tweens.push(Tween {
@@ -424,6 +455,10 @@ impl TriggerRuntime {
                     target: trigger.target_group,
                     is_group: trigger.pulse_is_group,
                     rgb: trigger.color_rgb,
+                    hsv: trigger.pulse_hsv,
+                    hsv_scaled: trigger.pulse_hsv_scaled,
+                    main_only: trigger.pulse_main_only,
+                    detail_only: trigger.pulse_detail_only,
                     elapsed: 0.0,
                     fade_in: trigger.pulse_fade_in.max(0.0),
                     hold: trigger.pulse_hold.max(0.0),
@@ -747,6 +782,28 @@ mod tests {
         assert_eq!(runtime.scene.objects[0].move_offset, [1.5, 0.0]);
         runtime.advance(14.0, 0.5);
         assert_eq!(runtime.scene.objects[0].move_offset, [1.5, 0.0]);
+    }
+
+    #[test]
+    fn copy_channels_apply_static_copy_hsv_transforms() {
+        let runtime = runtime(
+            "kS38,1_255_2_0_3_0_6_1_7_1|9_1_10_0a0.65a0.15a0a1_6_2;1,1,2,0,3,15;",
+        );
+        let channel = runtime.color_channel(2);
+        assert!((channel.rgb[0] - 1.0).abs() < 0.000001);
+        assert!((channel.rgb[1] - 0.35).abs() < 0.000001);
+    }
+
+    #[test]
+    fn color_trigger_can_target_default_player_colors() {
+        let mut runtime = runtime(
+            "kA6,0;1,899,2,10,3,15,23,1,15,1;",
+        );
+        runtime.advance(11.0, 0.0);
+        let channel = runtime.color_channel(1);
+        assert!((channel.rgb[0] - 175.0 / 255.0).abs() < 0.000001);
+        assert_eq!(channel.rgb[1], 1.0);
+        assert_eq!(channel.rgb[2], 0.0);
     }
 
 }

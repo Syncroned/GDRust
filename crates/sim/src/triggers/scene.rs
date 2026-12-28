@@ -1,3 +1,5 @@
+use super::color::HsvAdjust;
+
 use std::collections::HashMap;
 
 use gd_level::{LevelData, LevelObject};
@@ -22,6 +24,8 @@ pub struct ColorChannelState {
     pub blend: bool,
     pub copy_id: i32,
     pub copy_opacity: bool,
+    pub copy_hsv: Option<HsvAdjust>,
+    pub hsv: Option<HsvAdjust>,
 }
 
 impl Default for ColorChannelState {
@@ -32,6 +36,8 @@ impl Default for ColorChannelState {
             blend: false,
             copy_id: 0,
             copy_opacity: false,
+            copy_hsv: None,
+            hsv: None,
         }
     }
 }
@@ -65,11 +71,17 @@ pub struct TriggerObject {
     pub color_blend: bool,
     pub color_copy_id: i32,
     pub color_copy_opacity: bool,
+    pub color_hsv: Option<HsvAdjust>,
+    pub player_color: i32,
     pub pulse_is_group: bool,
     pub pulse_fade_in: f64,
     pub pulse_hold: f64,
     pub pulse_fade_out: f64,
     pub pulse_exclusive: bool,
+    pub pulse_hsv: Option<HsvAdjust>,
+    pub pulse_hsv_scaled: bool,
+    pub pulse_main_only: bool,
+    pub pulse_detail_only: bool,
     pub activate_group: bool,
     pub spawn_delay: f64,
     pub radius: f64,
@@ -163,6 +175,7 @@ impl TriggerScene {
                         "6" => channel = value.parse::<i32>().ok(),
                         "7" => state.opacity = value.parse().unwrap_or(1.0),
                         "9" => state.copy_id = value.parse().unwrap_or(0),
+                        "10" => state.copy_hsv = HsvAdjust::parse(value),
                         "17" => state.copy_opacity = *value == "1",
                         _ => {}
                     }
@@ -253,11 +266,29 @@ impl TriggerScene {
                     color_blend: bool_property(object, "17"),
                     color_copy_id: numeric_property(object, "50").unwrap_or(0.0) as i32,
                     color_copy_opacity: bool_property(object, "60"),
+                    color_hsv: object.get("49").and_then(HsvAdjust::parse),
+                    player_color: if bool_property(object, "15") {
+                        1
+                    } else if bool_property(object, "16") {
+                        2
+                    } else {
+                        0
+                    },
                     pulse_is_group: bool_property(object, "52"),
                     pulse_fade_in: numeric_property(object, "45").unwrap_or(0.0),
                     pulse_hold: numeric_property(object, "46").unwrap_or(0.0),
                     pulse_fade_out: numeric_property(object, "47").unwrap_or(0.0),
                     pulse_exclusive: bool_property(object, "86"),
+                    pulse_hsv: if bool_property(object, "48") {
+                        object.get("49").and_then(HsvAdjust::parse)
+                    } else {
+                        None
+                    },
+                    pulse_hsv_scaled: numeric_property(object, "210")
+                        .map(|value| value != 0.0)
+                        .unwrap_or(true),
+                    pulse_main_only: bool_property(object, "65"),
+                    pulse_detail_only: bool_property(object, "66"),
                     activate_group: bool_property(object, "56"),
                     spawn_delay: numeric_property(object, "63").unwrap_or(0.0),
                     radius: 15.0
