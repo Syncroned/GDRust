@@ -78,7 +78,7 @@ mod tests {
             ..PlayerState::default()
         };
         advance_visual_rotation(&mut state, 1.0 / 240.0);
-        let expected = (311.5801048278809_f32 / 60.0 * 0.25 / 15.0) * 180.0 / std::f32::consts::PI;
+        let expected = (state.velocity_x as f32 / 60.0 * 0.25 / 15.0) * 180.0 / std::f32::consts::PI;
         assert!((state.rotation - expected).abs() < 0.0001);
     }
 }
