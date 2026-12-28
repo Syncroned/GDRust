@@ -26,7 +26,7 @@ Partially implemented and oracle-probed:
 - Rotated rectangular collision quantization for exact quarter turns and arbitrary angles.
 - Mode and speed portal activation.
 - Gravity and size portal activation, including mini scale behavior.
-- Yellow, pink, gravity, green, black and red jump orb impulses.
+- Yellow, pink, gravity, green, black and red jump orb impulses, plus basic green/pink dash-orb hold/release behavior.
 - Yellow, pink and gravity jump pads.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.
@@ -34,7 +34,7 @@ Partially implemented and oracle-probed:
 Not implemented:
 
 - Complete collision resolution: slopes, circular hazards, platforms, ice, moving objects and all special hitboxes.
-- Most orb types, including dash, spider, teleport and toggle orbs.
+- Spider, teleport and toggle orb behavior; dash interaction with slopes, objects and mode-specific cases.
 - General object collision for non-cube modes.
 - Dual mode.
 - Platformer movement.

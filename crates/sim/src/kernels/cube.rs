@@ -133,6 +133,14 @@ impl CubeKernel {
                 RingKind::Red => {
                     state.velocity_y = if state.upside_down { -15.428 } else { 15.428 };
                 }
+                RingKind::Dash => {
+                    state.dashing = true;
+                }
+                RingKind::GravityDash => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y *= 0.5;
+                    state.dashing = true;
+                }
             }
             state.on_ground = false;
             break;
@@ -189,6 +197,10 @@ impl PhysicsKernel for CubeKernel {
         state.mode = GameMode::Cube;
         state.velocity_x = self.speed_units_per_second;
 
+        if state.dashing && !input.jump_held {
+            state.dashing = false;
+        }
+
         let fresh_press = input.jump_held && !self.previous_jump_held;
         let jump_velocity = if state.mini {
             self.jump_velocity_per_frame * 0.8
@@ -209,12 +221,15 @@ impl PhysicsKernel for CubeKernel {
                     -self.gravity_per_frame * dt_frames
                 };
             }
-        } else if !state.on_ground {
+        } else if !state.on_ground && !state.dashing {
             state.velocity_y += if state.upside_down {
                 self.gravity_per_frame * dt_frames
             } else {
                 -self.gravity_per_frame * dt_frames
             };
+        }
+        if state.dashing {
+            state.velocity_y = 0.0;
         }
         let reset_pad_velocity = !state.on_ground && self.pad_gravity_freeze_ticks > 0;
         if reset_pad_velocity {
@@ -230,7 +245,7 @@ impl PhysicsKernel for CubeKernel {
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
 
-        if !state.on_ground {
+        if !state.on_ground && !state.dashing {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
         }
@@ -460,6 +475,32 @@ mod tests {
                 collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
             });
             assert_matches_oracle_tolerance(oracle, kernel, |tick| tick == 34, 0.000_01);
+        }
+    }
+
+    #[test]
+    fn matches_translated_executable_dash_orbs() {
+        for (oracle, kind) in [
+            (
+                include_str!("../../../../fixtures/traces/cube_green_dash_orb.json"),
+                RingKind::Dash,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/cube_pink_dash_orb.json"),
+                RingKind::GravityDash,
+            ),
+        ] {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.rings.push(JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(45.0, 75.0, 36.0, 36.0),
+            });
+            assert_matches_oracle_tolerance(
+                oracle,
+                kernel,
+                |tick| (34..50).contains(&tick),
+                0.000_01,
+            );
         }
     }
 

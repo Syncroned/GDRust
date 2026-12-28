@@ -91,6 +91,7 @@ pub struct PlayerState {
     pub upside_down: bool,
     pub mini: bool,
     pub scale: f64,
+    pub dashing: bool,
     pub on_ground: bool,
     pub dead: bool,
 }
@@ -109,6 +110,7 @@ impl Default for PlayerState {
             upside_down: false,
             mini: false,
             scale: 1.0,
+            dashing: false,
             on_ground: false,
             dead: false,
         }

@@ -74,6 +74,8 @@ pub enum RingKind {
     Green,
     Black,
     Red,
+    Dash,
+    GravityDash,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

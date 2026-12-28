@@ -106,6 +106,8 @@ impl StaticLevelCollision {
                 29 => Some(RingKind::Green),
                 32 => Some(RingKind::Black),
                 35 => Some(RingKind::Red),
+                37 => Some(RingKind::Dash),
+                38 => Some(RingKind::GravityDash),
                 _ => None,
             };
             let gravity_inverse = match hitbox.object_type {
