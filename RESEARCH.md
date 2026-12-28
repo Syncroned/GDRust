@@ -179,7 +179,7 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 
 ### Spider pad orientation and inverse gravity
 
-- A new inverse-gravity oracle probe shows that an unrotated spider pad does not blindly toggle gravity. It imposes the pad's target orientation: a normally grounded spider becomes inverse, while an already inverse spider remains inverse. Repeated overlap reactivates the pad each tick, pinning the teleport velocity at 1.0 until the player leaves the pad hitbox; the next tick then exposes normal ceiling ground contact.
+- A new inverse-gravity oracle probe shows that an unrotated spider pad does not blindly toggle gravity. It imposes the pad's target orientation: a normally grounded spider becomes inverse, while an already inverse spider remains inverse. Repeated overlap reactivates the pad each tick, pinning the teleport velocity at 1.0 until the player leaves the pad hitbox; the next tick then exposes normal ceiling ground contact. A separate airborne inverse spider-orb probe confirms the same orientation-imposing behavior for input-activated orbs.
 - The same probe validates that ordinary inverse gravity portals halve vertical velocity when flipping gravity rather than zeroing it. Rotated spider pad/orb orientation still cannot be oracle-probed reliably because the object-spec harness does not fully rebuild transformed object state, so rotation handling is decompilation-backed only.
 
 ### Trigger runtime reconstruction

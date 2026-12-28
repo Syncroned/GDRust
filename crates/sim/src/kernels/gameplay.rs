@@ -748,6 +748,62 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn matches_inverse_spider_orb_airborne_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/spider_inverse_orb_airborne.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.gravity_portals.push(crate::world::GravityPortal {
+            inverse: true,
+            toggle: false,
+            collision: SolidBox::from_level_center(30.0, 15.0, 25.0, 75.0),
+        });
+        kernel.mode_portals.push(ModePortal {
+            collision: SolidBox::from_level_center(60.0, 15.0, 34.0, 86.0),
+            mode: GameMode::Spider,
+        });
+        kernel
+            .spider
+            .spider_orbs
+            .push(crate::world::OrientedCollisionObject {
+                collision: SolidBox::from_level_center(50.0, 35.0, 36.0, 36.0),
+                facing_down: false,
+            });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: sample.tick == 30,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+            assert_eq!(state.upside_down, sample.upside_down, "tick {}", sample.tick);
+        }
+    }
+
     #[test]
     fn matches_wave_block_death_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(

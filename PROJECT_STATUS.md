@@ -33,7 +33,7 @@ Implemented and test-covered:
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
 - Oracle-probed green gravity modulator behavior, including per-tick gravity toggling and velocity halving.
-- Oracle-validated normal-gravity and inverse-gravity spider pad teleport behavior plus airborne spider-orb input teleport, including orientation-imposed gravity targets and the spider-specific 27x27 outer interaction rectangle.
+- Oracle-validated normal-gravity and inverse-gravity spider pad teleport behavior plus airborne spider-orb input teleport, including normal and inverse orientation-imposed gravity targets and the spider-specific 27x27 outer interaction rectangle.
 - Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence.
 - Decompilation-backed flying-mode ring coefficients and teleport portal/orb target resolution, both explicitly marked oracle-unvalidated.
 - Initial modular trigger scene/runtime foundation for crossing, touch, spawn-delay, group-toggle, move, rotate, scale and alpha triggers, including the reconstructed GD easing table; it is unit-tested but not yet oracle-validated or coupled to rendering/collision.
