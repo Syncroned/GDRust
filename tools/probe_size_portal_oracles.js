@@ -35,3 +35,19 @@ fs.writeFileSync(path.join(out, 'cube_normal_size_portal.json'), JSON.stringify(
   }
   fs.writeFileSync(path.join(out, 'cube_size_portal_roundtrip.json'), JSON.stringify({ source: 'gd-level-viewer/gdsim.js machine-translated executable slice', name: 'cube_size_portal_roundtrip', samples }, null, 2));
 }
+
+{
+  const sim = window.GDSIM.create();
+  sim.load([
+    { id: 101, x: 20, y: 15, rot: 0, sx: 1, sy: 1, fx: false, fy: false, bw: 31, bh: 90, mv: false },
+    { id: 1, x: 200, y: 15, rot: 0, sx: 1, sy: 1, fx: false, fy: false, bw: 30, bh: 30, mv: false },
+  ]);
+  sim.start({ x: 0, y: 15, speed: 0.9, maxHeight: 2790, winW: 569.6, winH: 320 });
+  sim.push();
+  const samples = [{ tick: 0, ...sim.state(), camera: sim.camera() }];
+  for (let tick = 1; tick <= 220; tick++) {
+    sim.step(0.25);
+    samples.push({ tick, ...sim.state(), camera: sim.camera() });
+  }
+  fs.writeFileSync(path.join(out, 'cube_mini_size_portal_block.json'), JSON.stringify({ source: 'gd-level-viewer/gdsim.js machine-translated executable slice', name: 'cube_mini_size_portal_block', samples }, null, 2));
+}

@@ -352,4 +352,50 @@ mod tests {
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
+    #[test]
+    fn matches_mini_size_portal_block_landing_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_mini_size_portal_block.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.size_portals.push(SizePortal {
+            mini: true,
+            collision: SolidBox::from_level_center(20.0, 15.0, 31.0, 90.0),
+        });
+        kernel
+            .cube
+            .solids
+            .push(SolidBox::from_level_center(200.0, 15.0, 30.0, 30.0));
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: sample.tick >= 2,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+                ("scale", state.scale, sample.scale),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
 }
