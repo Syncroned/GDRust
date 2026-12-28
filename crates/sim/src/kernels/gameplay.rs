@@ -29,6 +29,7 @@ pub struct GameplayKernel {
     pub dash_stops: CollisionList,
     active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
+    noncube_ring_input_consumed: bool,
 }
 
 impl Default for GameplayKernel {
@@ -55,6 +56,7 @@ impl GameplayKernel {
             dash_stops: CollisionList::default(),
             active_mode: GameMode::Cube,
             noncube_pad_latches: Vec::new(),
+            noncube_ring_input_consumed: false,
         }
     }
 
@@ -192,6 +194,71 @@ impl GameplayKernel {
         }
     }
 
+
+    /// Ordinary rings remain active for grounded modes. Robot-specific coefficients are
+    /// reconstructed from `PlayerObject::ringJump` and validated by second-press airborne
+    /// oracle probes where the robot input cannot be consumed by a normal jump.
+    fn collide_noncube_rings(&mut self, state: &mut PlayerState, input: InputState) {
+        if !input.jump_held {
+            self.noncube_ring_input_consumed = false;
+        }
+        if self.active_mode != GameMode::Robot
+            || state.dead
+            || self.cube.rings.is_empty()
+            || !input.jump_held
+            || self.noncube_ring_input_consumed
+        {
+            return;
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for ring in &self.cube.rings {
+            if !boxes_overlap(outer, ring.collision) {
+                continue;
+            }
+            use crate::world::RingKind;
+            let mini = state.scale != 1.0;
+            match ring.kind {
+                RingKind::Yellow => {
+                    let magnitude = if mini { 8.0496 } else { 10.062 };
+                    state.velocity_y = if state.upside_down { -magnitude } else { magnitude };
+                }
+                RingKind::Pink => {
+                    let magnitude = if mini { 6.44 } else { 8.05 };
+                    state.velocity_y = if state.upside_down { -magnitude } else { magnitude };
+                }
+                RingKind::Gravity => {
+                    state.upside_down = !state.upside_down;
+                    let magnitude = if mini { 3.577 } else { 4.472 };
+                    state.velocity_y = if state.upside_down { magnitude } else { -magnitude };
+                }
+                RingKind::Green => {
+                    state.upside_down = !state.upside_down;
+                    let magnitude = if mini { 8.944 } else { 11.18 };
+                    state.velocity_y = if state.upside_down { -magnitude } else { magnitude };
+                }
+                RingKind::Black => {
+                    state.velocity_y = if state.upside_down { 15.0 } else { -15.0 };
+                }
+                RingKind::Red => {
+                    let magnitude = if mini { 11.448 } else { 14.31 };
+                    state.velocity_y = if state.upside_down { -magnitude } else { magnitude };
+                }
+                RingKind::Dash => state.dashing = true,
+                RingKind::GravityDash => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y *= 0.5;
+                    state.dashing = true;
+                }
+            }
+            state.on_ground = false;
+            self.noncube_ring_input_consumed = true;
+            if self.active_mode == GameMode::Robot {
+                self.robot.press_consumed = true;
+            }
+            break;
+        }
+    }
+
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
         state.mode = mode;
         state.on_ground = matches!(mode, GameMode::Cube | GameMode::Ball | GameMode::Robot);
@@ -215,6 +282,7 @@ impl PhysicsKernel for GameplayKernel {
         if state.dead {
             return;
         }
+        self.collide_noncube_rings(state, input);
         self.collide_noncube_pads(state);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let speed = self
@@ -1015,6 +1083,87 @@ mod tests {
                     state.upside_down, sample.upside_down,
                     "{} tick {} upsideDown",
                     case.ring, sample.tick
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn matches_robot_ring_oracles() {
+        #[derive(Deserialize)]
+        struct RingOracleTrace {
+            cases: Vec<RingOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct RingOracleCase {
+            ring: String,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: RingOracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/robot_rings.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let kind = match case.ring.as_str() {
+                "yellow" => crate::world::RingKind::Yellow,
+                "pink" => crate::world::RingKind::Pink,
+                "gravity" => crate::world::RingKind::Gravity,
+                "green" => crate::world::RingKind::Green,
+                "black" => crate::world::RingKind::Black,
+                "red" => crate::world::RingKind::Red,
+                other => panic!("unknown ring {other}"),
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.mode_portals.push(ModePortal {
+                collision: SolidBox::from_level_center(20.0, 15.0, 34.0, 86.0),
+                mode: GameMode::Robot,
+            });
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(110.0, 45.0, 36.0, 36.0),
+            });
+            let mut state = PlayerState::default();
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..40).contains(&sample.tick) || sample.tick >= 65,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_05),
+                    ("vy", state.velocity_y, sample.vy, 0.000_001),
+                    ("scale", state.scale, sample.scale, 0.000_001),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} tick {} onGround",
+                    case.ring, sample.tick
+                );
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} tick {} upsideDown",
+                    case.ring, sample.tick
+                );
+                assert_eq!(
+                    state.mode,
+                    oracle_mode(&sample.mode),
+                    "{} tick {} mode",
+                    case.ring,
+                    sample.tick
                 );
             }
         }

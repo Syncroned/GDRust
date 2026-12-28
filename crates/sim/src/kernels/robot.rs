@@ -9,7 +9,7 @@ pub struct RobotKernel {
     pub jump_velocity: f64,
     pub gravity_per_frame: f64,
     pub floor_center_y: f64,
-    press_consumed: bool,
+    pub press_consumed: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
     boost_ticks: u32,
@@ -93,7 +93,7 @@ impl PhysicsKernel for RobotKernel {
         if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
             state.y = self.floor_center_y;
             state.velocity_y = 0.0;
-            state.on_ground = true;
+            state.on_ground = !state.upside_down;
             self.jump_active = false;
         }
     }

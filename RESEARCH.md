@@ -141,6 +141,13 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Oracle input probes must use `sim.push()`/`sim.release()` around fixed `sim.step(0.25)` calls. The step argument is timestep, not input state; treating it as input produces invalid spider probes.
 - Reverse-gravity/ceiling-mounted spider pad behavior has not yet been validated; simple upside-down placement probes did not activate and may require correct orientation semantics.
 
+### Robot jump rings
+
+- Ordinary rings do activate in robot gameplay, but probe design must avoid the input being consumed by a normal grounded robot jump. The validated setup uses an initial jump, release, then a second airborne press while overlapping the ring.
+- Robot-specific impulses match `PlayerObject::ringJump`: yellow is 10.062 (0.9x the base 11.18) and red is 14.31 (1.28x base). Pink, gravity, green and black retain the cube impulses in normal-scale isolated probes.
+- Ring activation consumes the press for normal robot jumping until release. Without that suppression, black-orb probes incorrectly jump again immediately after landing while the same input remains held.
+- Upside-down robots that fall onto the normal floor clamp to the floor and zero velocity but do not become grounded; positive reverse gravity then separates them again. This is required by the green-ring oracle trace.
+
 ### Mini jump-orb scaling
 
 - After a mini-size portal, ordinary cube orb impulses shrink: yellow/green 8.944, pink 6.44 and red 12.343 in the translated executable oracle. Gravity-ring post-flip output is 3.5775 on the activation tick but subsequent integration is consistent with an internal 3.577 velocity; this sub-6e-4 rounding/ordering discrepancy is documented rather than hidden by coordinate correction.
