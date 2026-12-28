@@ -17,6 +17,7 @@ pub struct LevelRuntime {
     pub checkpoints: PracticeCheckpointStore,
     initial_snapshot: SimulationSnapshot,
     previous_jump_held: bool,
+    death_elapsed: f64,
 }
 
 impl LevelRuntime {
@@ -37,10 +38,19 @@ impl LevelRuntime {
             checkpoints: PracticeCheckpointStore::default(),
             initial_snapshot,
             previous_jump_held: false,
+            death_elapsed: 0.0,
         }
     }
 
     pub fn step(&mut self, input: InputState, dt_seconds: f64) {
+        if self.player.dead {
+            self.death_elapsed += dt_seconds;
+            if self.death_elapsed >= 1.0 - 0.000_000_001 {
+                self.respawn();
+            }
+            self.previous_jump_held = input.jump_held;
+            return;
+        }
         let jump_pressed = input.jump_held && !self.previous_jump_held;
         self.kernel.step(&mut self.player, input, dt_seconds);
         let toggle_orbs = std::mem::take(&mut self.kernel.toggle_orb_activations);
@@ -90,6 +100,7 @@ impl LevelRuntime {
         }
         self.player.dead = false;
         self.previous_jump_held = false;
+        self.death_elapsed = 0.0;
     }
 }
 
@@ -223,4 +234,16 @@ mod tests {
         assert_eq!(runtime.player.x, 0.0);
         assert_eq!(runtime.trigger_runtime.time, 0.0);
     }
+    #[test]
+    fn death_respawns_after_one_second() {
+        let mut runtime = runtime();
+        runtime.player.dead = true;
+        for _ in 0..239 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+            assert!(runtime.player.dead);
+        }
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(!runtime.player.dead);
+    }
+
 }
