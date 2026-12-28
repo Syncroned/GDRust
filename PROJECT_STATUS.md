@@ -21,7 +21,8 @@ Implemented and test-covered:
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
 - First horizontal follow-camera approximation for the reference viewport.
 - Oracle-validated normal movement for all 2.2 game modes in empty floor/ceiling bounds.
-- Modular dispatcher kernel with imported mode portals and an oracle-exact cube-to-ship transition probe.
+- Modular dispatcher kernel with imported mode/speed portals and an oracle-exact cube-to-ship transition probe.
+- Oracle-validated cube movement across all five player speeds.
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
 
@@ -64,7 +65,7 @@ Not implemented / not canonical yet:
 Latest local verification before initial public push:
 
 - `cargo test -p gd_level --lib`: passing, 6 tests.
-- `cargo test -p gd_sim --lib`: passing, 23 tests.
+- `cargo test -p gd_sim --lib`: passing, 24 tests.
 - Local external fixture ingestion: 115, 7609, 52529 and 79199 objects across four user-supplied GMDs.
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, 26 tests.
+- `cargo test --workspace --no-fail-fast`: passing, 27 tests.

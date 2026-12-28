@@ -1,8 +1,8 @@
-use crate::level::ModePortal;
+use crate::level::{ModePortal, SpeedPortal};
 use crate::world::{boxes_overlap, player_outer_box};
 use crate::{
-    BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerState, RobotKernel,
-    ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
+    BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
+    RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
 };
 
 /// Dispatching kernel for mode-specific player movement and mode-portal transitions.
@@ -21,6 +21,7 @@ pub struct GameplayKernel {
     pub spider: SpiderKernel,
     pub swing: SwingKernel,
     pub mode_portals: Vec<ModePortal>,
+    pub speed_portals: Vec<SpeedPortal>,
     active_mode: GameMode,
 }
 
@@ -42,8 +43,21 @@ impl GameplayKernel {
             spider: SpiderKernel::normal_speed(),
             swing: SwingKernel::normal_speed(),
             mode_portals: Vec::new(),
+            speed_portals: Vec::new(),
             active_mode: GameMode::Cube,
         }
+    }
+
+    pub fn set_speed(&mut self, speed: PlayerSpeed) {
+        self.cube.set_speed(speed);
+        let units = speed.units_per_second();
+        self.ship.speed_units_per_second = units;
+        self.ball.speed_units_per_second = units;
+        self.ufo.speed_units_per_second = units;
+        self.wave.speed_units_per_second = units;
+        self.robot.speed_units_per_second = units;
+        self.spider.speed_units_per_second = units;
+        self.swing.speed_units_per_second = units;
     }
 
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
@@ -72,6 +86,14 @@ impl PhysicsKernel for GameplayKernel {
             return;
         }
         let outer = player_outer_box(state.x, state.y);
+        let speed = self
+            .speed_portals
+            .iter()
+            .find(|portal| boxes_overlap(outer, portal.collision))
+            .map(|portal| portal.speed);
+        if let Some(speed) = speed {
+            self.set_speed(speed);
+        }
         for portal in &self.mode_portals {
             if portal.mode != self.active_mode && boxes_overlap(outer, portal.collision) {
                 self.active_mode = portal.mode;

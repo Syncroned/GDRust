@@ -1,5 +1,5 @@
 use crate::world::{SolidBox, boxes_overlap, player_inner_box, player_outer_box};
-use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
+use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
 
 /// Empirically validated 2.2 cube kernel for the empty-flat-ground case.
 ///
@@ -27,15 +27,25 @@ impl Default for CubeKernel {
 
 impl CubeKernel {
     pub fn normal_speed() -> Self {
+        Self::with_speed(PlayerSpeed::Normal)
+    }
+
+    pub fn with_speed(speed: PlayerSpeed) -> Self {
         Self {
-            speed_units_per_second: 311.5801048278809,
-            jump_velocity_per_frame: 11.18,
-            gravity_per_frame: 0.864,
+            speed_units_per_second: speed.units_per_second(),
+            jump_velocity_per_frame: speed.cube_jump_velocity(),
+            gravity_per_frame: speed.cube_gravity(),
             ground_y: 105.0,
             solids: Vec::new(),
             hazards: Vec::new(),
             previous_jump_held: false,
         }
+    }
+
+    pub fn set_speed(&mut self, speed: PlayerSpeed) {
+        self.speed_units_per_second = speed.units_per_second();
+        self.jump_velocity_per_frame = speed.cube_jump_velocity();
+        self.gravity_per_frame = speed.cube_gravity();
     }
 }
 
@@ -243,6 +253,30 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_spike_death.json"),
             kernel,
             |_| false,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_speed_traces() {
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_hold_slow.json"),
+            CubeKernel::with_speed(PlayerSpeed::Slow),
+            |tick| tick >= 2,
+        );
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_hold_fast.json"),
+            CubeKernel::with_speed(PlayerSpeed::Fast),
+            |tick| tick >= 2,
+        );
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_hold_faster.json"),
+            CubeKernel::with_speed(PlayerSpeed::Faster),
+            |tick| tick >= 2,
+        );
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_hold_fastest.json"),
+            CubeKernel::with_speed(PlayerSpeed::Fastest),
+            |tick| tick >= 2,
         );
     }
 }

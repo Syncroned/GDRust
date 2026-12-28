@@ -1,9 +1,9 @@
 use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
-use crate::GameMode;
 use crate::objectdb::object_hitbox;
 use crate::world::SolidBox;
+use crate::{GameMode, PlayerSpeed};
 
 /// Static collision geometry extracted from a parsed level.
 ///
@@ -15,6 +15,7 @@ pub struct StaticLevelCollision {
     pub solids: Vec<SolidBox>,
     pub hazards: Vec<SolidBox>,
     pub mode_portals: Vec<ModePortal>,
+    pub speed_portals: Vec<SpeedPortal>,
     pub stats: StaticCollisionStats,
 }
 
@@ -24,12 +25,19 @@ pub struct ModePortal {
     pub mode: GameMode,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpeedPortal {
+    pub collision: SolidBox,
+    pub speed: PlayerSpeed,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StaticCollisionStats {
     pub object_count: usize,
     pub imported_solids: usize,
     pub imported_hazards: usize,
     pub imported_mode_portals: usize,
+    pub imported_speed_portals: usize,
     pub skipped_rotated_solids: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
@@ -64,8 +72,18 @@ impl StaticLevelCollision {
                 41 => Some(GameMode::Swing),
                 _ => None,
             };
-            let supported_type =
-                hitbox.object_type == 0 || hitbox.object_type == 2 || portal_mode.is_some();
+            let portal_speed = match id {
+                200 => Some(PlayerSpeed::Slow),
+                201 => Some(PlayerSpeed::Normal),
+                202 => Some(PlayerSpeed::Fast),
+                203 => Some(PlayerSpeed::Faster),
+                1334 => Some(PlayerSpeed::Fastest),
+                _ => None,
+            };
+            let supported_type = hitbox.object_type == 0
+                || hitbox.object_type == 2
+                || portal_mode.is_some()
+                || portal_speed.is_some();
             if !supported_type {
                 out.stats.unsupported_objects += 1;
                 continue;
@@ -111,6 +129,12 @@ impl StaticLevelCollision {
                     mode,
                 });
                 out.stats.imported_mode_portals += 1;
+            } else if let Some(speed) = portal_speed {
+                out.speed_portals.push(SpeedPortal {
+                    collision: collision_box,
+                    speed,
+                });
+                out.stats.imported_speed_portals += 1;
             }
         }
         out

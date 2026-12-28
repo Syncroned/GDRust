@@ -17,6 +17,49 @@ pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
 pub use version::{GameVersion, VersionedBehavior};
 
+/// Player speed multipliers and their empirically calibrated effective horizontal speeds.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerSpeed {
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+    Faster,
+    Fastest,
+}
+
+impl PlayerSpeed {
+    pub fn units_per_second(self) -> f64 {
+        match self {
+            Self::Slow => 251.16007804870605,
+            Self::Normal => 311.5801048278809,
+            Self::Fast => 387.420129776001,
+            Self::Faster => 468.00012588500977,
+            Self::Fastest => 576.0001945495605,
+        }
+    }
+
+    pub fn cube_jump_velocity(self) -> f64 {
+        match self {
+            Self::Slow => 10.6200001,
+            Self::Normal => 11.18,
+            Self::Fast => 11.420000076293945,
+            Self::Faster => 11.229999542236328,
+            Self::Fastest => 11.229999542236328,
+        }
+    }
+
+    pub fn cube_gravity(self) -> f64 {
+        match self {
+            Self::Slow => 0.848,
+            Self::Normal => 0.864,
+            Self::Fast => 0.86,
+            Self::Faster => 0.864,
+            Self::Fastest => 0.864,
+        }
+    }
+}
+
 /// Geometry Dash game modes relevant to the 2.2 runtime.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GameMode {
