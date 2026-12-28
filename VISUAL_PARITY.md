@@ -56,3 +56,5 @@ The renderer can produce recognizable static object compositions for local compa
 - Mode-specific visual player rotation is reconstructed and advanced independently from collision hitboxes.
 
 - Static level rendering now uses level-selected tiled background/ground textures, ground line coloring, black below-ground fill, and center-based internal camera projection.
+
+- `render-level` supports optional fixed-step pre-simulation, rendering the resulting mode icon, visual rotation, mini scale, gravity flip, and follow-camera position.

@@ -86,3 +86,6 @@ Latest verification after camera-trigger/rendering work:
 
 
 Recent runtime integration: the trigger runtime now advances inside `gdrt simulate` alongside fixed-step gameplay and reports resulting trigger/camera/group state, but trigger transforms are still not coupled back into collision or live rendering.
+
+
+Renderer integration now supports fixed-step pre-simulation before capture, including follow-camera conversion and mode-specific visual player rotation. Robot/spider animated icons and vehicle rider composition remain incomplete.

@@ -8,7 +8,7 @@ use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_sim::{
-    GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
+    FollowCamera, GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
     StaticLevelCollision, TriggerRuntime, TriggerScene,
 };
 
@@ -62,6 +62,12 @@ enum Command {
         width: u32,
         #[arg(long, default_value_t = 640)]
         height: u32,
+        /// Simulate this many fixed-step gameplay ticks before rendering.
+        #[arg(long, default_value_t = 0)]
+        ticks: u64,
+        /// Hold primary input during the optional pre-render simulation.
+        #[arg(long)]
+        hold: bool,
     },
     /// Exercise the headless wgpu capture path and write a PNG.
     RenderProbe {
@@ -271,6 +277,8 @@ fn main() -> Result<()> {
             state.scale = if state.mini { 0.6 } else { 1.0 };
             state.upside_down = header_value(&package, "kA11") == Some("1");
             let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
+            let mut camera = gd_sim::CameraState::default();
+            let follow_camera = FollowCamera::default();
             let mut samples = Vec::new();
             for tick in 1..=ticks {
                 let jump_held = hold && tick >= 2;
@@ -282,6 +290,7 @@ fn main() -> Result<()> {
                     },
                     1.0 / 240.0,
                 );
+                follow_camera.update(&state, &mut camera);
                 trigger_runtime.advance_with_player_input(
                     state.x,
                     state.y,
@@ -305,6 +314,7 @@ fn main() -> Result<()> {
                     "collision": stats,
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
+                    "camera": camera,
                     "final": last,
                     "triggers": {
                         "active_tweens": trigger_runtime.active_tween_count(),
@@ -397,6 +407,8 @@ fn main() -> Result<()> {
             output,
             width,
             height,
+            ticks,
+            hold,
         } => {
             let package = LevelPackage::open(&path)
                 .with_context(|| format!("failed to load {}", path.display()))?;
@@ -408,6 +420,36 @@ fn main() -> Result<()> {
             let mut texture_cache = std::collections::HashMap::new();
             let mut missing_textures = std::collections::BTreeSet::new();
             let color_channels = level_color_channels(&package);
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_speed(start_speed(&package));
+            configure_gameplay_kernel(&mut kernel, &collision);
+            let mut player_state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut player_state, start_mode(&package));
+            player_state.mini = header_value(&package, "kA3") == Some("1");
+            player_state.scale = if player_state.mini { 0.6 } else { 1.0 };
+            player_state.upside_down = header_value(&package, "kA11") == Some("1");
+            let mut camera = gd_sim::CameraState::default();
+            let follow_camera = FollowCamera::default();
+            for tick in 1..=ticks {
+                kernel.step(
+                    &mut player_state,
+                    InputState {
+                        jump_held: hold && tick >= 2,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                follow_camera.update(&player_state, &mut camera);
+                if player_state.dead {
+                    break;
+                }
+            }
+            let camera_center_x = camera.x + 569.6 * 0.5;
+            let camera_center_y = camera.y + 160.0;
             let mut render_objects = Vec::new();
             for object in &package.level.objects {
                 let Some(id) = object.id() else { continue };
@@ -668,33 +710,44 @@ fn main() -> Result<()> {
                     additive: false,
                 },
             );
-            if let Some(player_frame) = library.frame("player_01_001.png") {
+            let player_frame_name = match player_state.mode {
+                GameMode::Ship => "ship_01_001.png",
+                GameMode::Ball => "player_ball_01_001.png",
+                GameMode::Ufo => "bird_01_001.png",
+                GameMode::Wave => "dart_01_001.png",
+                GameMode::Swing => "swing_01_001.png",
+                GameMode::Cube | GameMode::Robot | GameMode::Spider => "player_01_001.png",
+            };
+            if let Some(player_frame) = library.frame(player_frame_name) {
                 let player_texture = renderer.upload_sprite(player_frame);
                 let player_layer = (player_insertion + 1).min(instances.len());
+                let player_scale = if player_state.mini { 0.6 } else { 1.0 };
                 instances.insert(player_layer, SpriteInstance {
                     texture: player_texture,
-                    center_x: 0.0,
-                    center_y: 105.0,
-                    width: 30.0,
-                    height: 30.0,
-                    rotation_degrees: 0.0,
+                    center_x: player_state.x as f32,
+                    center_y: player_state.y as f32,
+                    width: player_frame.width() as f32 * 0.5 * player_scale,
+                    height: player_frame.height() as f32 * 0.5 * player_scale,
+                    rotation_degrees: player_state.rotation,
                     flip_x: false,
-                    flip_y: false,
+                    flip_y: player_state.upside_down,
                     // Reconstructed profile colours used by the reference viewer (game colours 13/24).
                     tint: [185.0 / 255.0, 0.0, 1.0, 1.0],
                     additive: false,
                 });
-                if let Some(detail_frame) = library.frame("player_01_2_001.png") {
+                if player_state.mode == GameMode::Cube
+                    && let Some(detail_frame) = library.frame("player_01_2_001.png")
+                {
                     let detail_texture = renderer.upload_sprite(detail_frame);
                     instances.insert((player_layer + 1).min(instances.len()), SpriteInstance {
                         texture: detail_texture,
-                        center_x: 0.0,
-                        center_y: 105.0,
-                        width: 6.5,
-                        height: 6.5,
-                        rotation_degrees: 0.0,
+                        center_x: player_state.x as f32,
+                        center_y: player_state.y as f32,
+                        width: 6.5 * player_scale,
+                        height: 6.5 * player_scale,
+                        rotation_degrees: player_state.rotation,
                         flip_x: false,
-                        flip_y: false,
+                        flip_y: player_state.upside_down,
                         tint: [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],
                         additive: false,
                     });
@@ -703,8 +756,8 @@ fn main() -> Result<()> {
             renderer.draw_sprites(
                 &instances,
                 CameraStateLike {
-                    x: 75.0,
-                    y: 195.0,
+                    x: camera_center_x,
+                    y: camera_center_y,
                     zoom: 1.0,
                     offset_x: 0.0,
                     offset_y: 0.0,
@@ -730,6 +783,15 @@ fn main() -> Result<()> {
                 serde_json::to_string_pretty(&serde_json::json!({
                     "output": output,
                     "objects": package.level.objects.len(),
+                    "simulated_ticks": ticks.min(player_state.tick),
+                    "player": {
+                        "x": player_state.x,
+                        "y": player_state.y,
+                        "mode": player_state.mode,
+                        "rotation": player_state.rotation,
+                        "dead": player_state.dead
+                    },
+                    "camera_bottom_left": camera,
                     "sprite_instances": instances.len(),
                     "library_frames": library.len(),
                     "missing_textures": missing_textures,
