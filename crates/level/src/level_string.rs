@@ -51,9 +51,9 @@ impl LevelObject {
         self.get(key).and_then(|value| value.parse().ok())
     }
 
-    /// Initial visual rotation. Geometry Dash 2.2 objects may carry split rotation keys
-    /// 131/132; when either is present, key 131 is the initial rotation and key 6 is only
-    /// the fallback for objects that have a target rotation in key 132 but no key 131.
+    /// X-axis visual rotation. Geometry Dash 2.2 objects may carry warp rotation keys
+    /// 131/132; when either is present, key 131 is the x-axis angle and key 6 is only
+    /// the fallback for objects that specify only a y-axis angle in key 132.
     pub fn rotation_degrees(&self) -> f32 {
         let split_rotation = self.get("131").is_some() || self.get("132").is_some();
         if split_rotation {
@@ -65,8 +65,9 @@ impl LevelObject {
         }
     }
 
-    /// Difference between split target rotation key 132 and initial rotation key 131.
-    /// Ordinary objects without split rotation keys have no delta.
+    /// Difference between the y-axis angle key 132 and x-axis angle key 131. Zero is
+    /// ordinary rotation; a nonzero value is the 2.2 warp/shear angle. Objects without
+    /// split rotation keys have no delta.
     pub fn rotation_delta_degrees(&self) -> f32 {
         if self.get("131").is_none() && self.get("132").is_none() {
             return 0.0;
@@ -75,11 +76,11 @@ impl LevelObject {
             .numeric("131")
             .or_else(|| self.numeric("6"))
             .unwrap_or(0.0);
-        let target = self
+        let y_axis = self
             .numeric("132")
             .or_else(|| self.numeric("6"))
             .unwrap_or(0.0);
-        target - initial
+        y_axis - initial
     }
 
     pub fn serialize(&self) -> String {

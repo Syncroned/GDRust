@@ -14,6 +14,9 @@ pub struct SpriteInstance {
     pub width: f32,
     pub height: f32,
     pub rotation_degrees: f32,
+    /// Difference between the object's y-axis angle and x-axis angle. Zero is ordinary
+    /// rotation; nonzero values produce the Geometry Dash 2.2 warp/shear transform.
+    pub rotation_delta_degrees: f32,
     pub flip_x: bool,
     pub flip_y: bool,
     pub tint: [f32; 4],
@@ -330,8 +333,12 @@ fn push_sprite_vertices(
     scale_x: f32,
     scale_y: f32,
 ) {
-    let angle = -instance.rotation_degrees.to_radians();
-    let (sin, cos) = angle.sin_cos();
+    let x_axis_angle = -instance.rotation_degrees.to_radians();
+    let y_axis_angle = -(instance.rotation_degrees + instance.rotation_delta_degrees).to_radians();
+    let x_basis_x = x_axis_angle.cos();
+    let x_basis_y = x_axis_angle.sin();
+    let y_basis_x = -y_axis_angle.sin();
+    let y_basis_y = y_axis_angle.cos();
     let hw = instance.width * 0.5;
     let hh = instance.height * 0.5;
     let corners = [
@@ -349,8 +356,8 @@ fn push_sprite_vertices(
         if instance.flip_y {
             v = 1.0 - v;
         }
-        let wx = instance.center_x + lx * cos - ly * sin;
-        let wy = instance.center_y + lx * sin + ly * cos;
+        let wx = instance.center_x + lx * x_basis_x + ly * y_basis_x;
+        let wy = instance.center_y + lx * x_basis_y + ly * y_basis_y;
         let zoom = camera.zoom.max(0.05);
         let center_x = viewport_width as f32 * 0.5;
         let center_y = viewport_height as f32 * 0.5;
@@ -399,6 +406,7 @@ mod tests {
             width: 10.0,
             height: 10.0,
             rotation_degrees: 0.0,
+            rotation_delta_degrees: 0.0,
             flip_x: false,
             flip_y: false,
             tint: [1.0; 4],
@@ -414,6 +422,20 @@ mod tests {
         let mean_y = vertices.iter().map(|vertex| vertex.position[1]).sum::<f32>() / 6.0;
         assert!(mean_x.abs() < 0.02, "mean_x={mean_x}");
         assert!(mean_y.abs() < 0.02, "mean_y={mean_y}");
+    }
+
+    #[test]
+    fn nonzero_rotation_delta_shears_y_axis() {
+        let mut warped = instance(0.0, 0.0);
+        warped.rotation_delta_degrees = 90.0;
+        let mut vertices = Vec::new();
+        push_sprite_vertices(&mut vertices, warped, camera(), 570, 640, 1.0, 2.0);
+        assert!(
+            vertices[2].position[0] > vertices[1].position[0],
+            "top-right x {} should shear right of bottom-right x {}",
+            vertices[2].position[0],
+            vertices[1].position[0]
+        );
     }
 
     #[test]

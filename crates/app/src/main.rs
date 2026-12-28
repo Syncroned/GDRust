@@ -543,10 +543,12 @@ fn main() -> Result<()> {
                     };
                     let local_center_x = (part.x + part.w * 0.5) * object_scale_x;
                     let local_center_y = (part.y + part.h * 0.5) * object_scale_y;
-                    let local_angle = -object_rotation.to_radians();
-                    let (sin, cos) = local_angle.sin_cos();
-                    let rotated_center_x = local_center_x * cos - local_center_y * sin;
-                    let rotated_center_y = local_center_x * sin + local_center_y * cos;
+                    let x_axis_angle = -object_rotation.to_radians();
+                    let y_axis_angle = -(object_rotation + object.rotation_delta_degrees()).to_radians();
+                    let rotated_center_x = local_center_x * x_axis_angle.cos()
+                        + local_center_y * -y_axis_angle.sin();
+                    let rotated_center_y = local_center_x * x_axis_angle.sin()
+                        + local_center_y * y_axis_angle.cos();
                     let detail = part.role == "detail";
                     let depth = if detail {
                         detail_depth.unwrap_or(main_depth)
@@ -565,6 +567,7 @@ fn main() -> Result<()> {
                             width: part.w * object_scale_x.abs() * part.sx.abs(),
                             height: part.h * object_scale_y.abs() * part.sy.abs(),
                             rotation_degrees: object_rotation + part.rot,
+                            rotation_delta_degrees: object.rotation_delta_degrees(),
                             flip_x: object_flip_x ^ part.flip_x,
                             flip_y: object_flip_y ^ part.flip_y,
                             tint: {
@@ -631,6 +634,7 @@ fn main() -> Result<()> {
                             width: 320.0,
                             height: 320.0,
                             rotation_degrees: 0.0,
+                            rotation_delta_degrees: 0.0,
                             flip_x: false,
                             flip_y: false,
                             tint: background_tint,
@@ -648,6 +652,7 @@ fn main() -> Result<()> {
                     width: 569.6,
                     height: 215.0,
                     rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
                     flip_x: false,
                     flip_y: false,
                     tint: [0.0, 0.0, 0.0, 1.0],
@@ -677,6 +682,7 @@ fn main() -> Result<()> {
                             width: 128.0,
                             height: 128.0,
                             rotation_degrees: 0.0,
+                            rotation_delta_degrees: 0.0,
                             flip_x: false,
                             flip_y: false,
                             tint: ground_tint,
@@ -694,6 +700,7 @@ fn main() -> Result<()> {
                         width: 569.6,
                         height: 128.0,
                         rotation_degrees: 0.0,
+                        rotation_delta_degrees: 0.0,
                         flip_x: false,
                         flip_y: false,
                         tint: ground_tint,
@@ -710,6 +717,7 @@ fn main() -> Result<()> {
                     width: 569.6,
                     height: 1.0,
                     rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
                     flip_x: false,
                     flip_y: false,
                     tint: color_channels
@@ -738,6 +746,7 @@ fn main() -> Result<()> {
                     width: player_frame.width() as f32 * 0.5 * player_scale,
                     height: player_frame.height() as f32 * 0.5 * player_scale,
                     rotation_degrees: player_state.rotation,
+                    rotation_delta_degrees: 0.0,
                     flip_x: false,
                     flip_y: player_state.upside_down,
                     // Reconstructed profile colours used by the reference viewer (game colours 13/24).
@@ -755,6 +764,7 @@ fn main() -> Result<()> {
                         width: 6.5 * player_scale,
                         height: 6.5 * player_scale,
                         rotation_degrees: player_state.rotation,
+                        rotation_delta_degrees: 0.0,
                         flip_x: false,
                         flip_y: player_state.upside_down,
                         tint: [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],

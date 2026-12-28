@@ -287,7 +287,7 @@ The playable `gd-level-viewer` harness explains why physical speed-portal collis
 
 ## Split object rotation keys
 
-Large 2.2 levels use object keys 131 and 132 alongside legacy rotation key6. Viewer reconstruction treats key131 as the initial visual rotation when either split key exists; if key131 is absent, key6 remains the initial rotation and key132 is a target/final rotation. The difference `132-131` (or `132-6`) is the object's split rotation delta. GDRust now exposes these as typed `LevelObject` accessors and uses the initial rotation in collision import and static rendering instead of incorrectly preferring key6 in every case.
+Large 2.2 levels use object keys 131 and 132 alongside legacy rotation key6. Viewer reconstruction identifies these as separate x-axis and y-axis angles rather than initial/target rotations: key131 is the x-axis angle when present, otherwise key6 is the x-axis fallback; key132 is the y-axis angle when present, otherwise key6 is the y-axis fallback. Equal angles are ordinary rotation, while `132-131` (or the corresponding fallback difference) produces the 2.2 warp/shear transform. GDRust exposes typed accessors, uses the x-axis angle in collision import, and applies the warp matrix in sprite rendering.
 
 
 ## Touch activation semantics
@@ -308,3 +308,8 @@ Viewer/decompilation reconstruction gives exact visual-only rotation update rule
 ## Camera output coordinate spaces
 
 The machine camera object exposed by the viewer is a bottom-left corner in internal simulation coordinates: `camApply` converts it with `center_x=left+width/2` and `center_y=bottom+height/2-90` only because the editor view uses non-internal level y coordinates. For renderer/simulator internal coordinates the center is `left+width/2`, `bottom+height/2`. GDRust's sprite projection now treats `CameraStateLike.x/y` as that internal view center. A projection regression test covers center placement and positive-y direction; the previous implementation incorrectly treated camera-center offsets as if they were already screen coordinates, shifting every sprite half a viewport left/down.
+
+
+## Warp sprite transforms
+
+The renderer now applies the 2.2 two-axis object matrix: local x offsets follow the x-axis angle and local y offsets follow the potentially different y-axis angle. This is implemented both for each sprite quad and for child/part center placement. Flip interaction with warped objects and warped collision shapes remain incomplete.
