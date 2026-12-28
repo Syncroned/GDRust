@@ -14,6 +14,7 @@ enum TweenKind {
         from: [f64; 4],
         to: [f64; 4],
     },
+    Lock { mask: u8, mods: [f64; 2] },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -145,12 +146,13 @@ impl TriggerRuntime {
 
     pub fn advance_with_player(&mut self, player_x: f64, player_y: f64, dt_seconds: f64) {
         self.time += dt_seconds;
+        let player_delta = [player_x - self.player_x, player_y - self.player_y];
         self.player_x = player_x;
         self.player_y = player_y;
         self.fire_due_spawns();
         self.fire_crossed_triggers();
         self.fire_touch_triggers();
-        self.advance_tweens(dt_seconds);
+        self.advance_tweens(dt_seconds, player_delta);
         for pulse in &mut self.pulses {
             pulse.elapsed += dt_seconds;
         }
@@ -258,12 +260,37 @@ impl TriggerRuntime {
     fn activate(&mut self, trigger_index: usize) {
         let trigger = self.scene.triggers[trigger_index].clone();
         match trigger.kind {
-            TriggerKind::Move => self.start_object_tween(
-                &trigger,
-                TweenKind::Move {
-                    delta: trigger.move_delta,
-                },
-            ),
+            TriggerKind::Move => {
+                if trigger.lock_mask != 0 && trigger.duration > 0.0 {
+                    let targets = self
+                        .target_indices(trigger.target_group)
+                        .into_iter()
+                        .map(|index| TweenTarget {
+                            index,
+                            last_progress: 0.0,
+                        })
+                        .collect();
+                    self.tweens.push(Tween {
+                        elapsed: 0.0,
+                        duration: trigger.duration,
+                        easing: trigger.easing,
+                        easing_rate: trigger.easing_rate,
+                        targets,
+                        kind: TweenKind::Lock {
+                            mask: trigger.lock_mask,
+                            mods: trigger.lock_mods,
+                        },
+                    });
+                }
+                if trigger.lock_mask == 0 || trigger.move_delta != [0.0, 0.0] {
+                    self.start_object_tween(
+                        &trigger,
+                        TweenKind::Move {
+                            delta: trigger.move_delta,
+                        },
+                    );
+                }
+            }
             TriggerKind::Rotate => {
                 let center = if trigger.rotate_center_group != 0 {
                     self.center_of(trigger.rotate_center_group)
@@ -336,6 +363,9 @@ impl TriggerRuntime {
                 self.scene
                     .color_channels
                     .insert(trigger.color_channel, target);
+                self.tweens.retain(|tween| {
+                    !matches!(&tween.kind, TweenKind::Color { channel, .. } if *channel == trigger.color_channel)
+                });
                 let from_state = self.color_channel(trigger.color_channel);
                 let to = [
                     trigger.color_rgb[0],
@@ -451,13 +481,14 @@ impl TriggerRuntime {
         });
     }
 
-    fn advance_tweens(&mut self, dt_seconds: f64) {
+    fn advance_tweens(&mut self, dt_seconds: f64, player_delta: [f64; 2]) {
         let mut index = 0;
         while index < self.tweens.len() {
             let tween = &mut self.tweens[index];
             tween.elapsed += dt_seconds;
+            let linear_progress = (tween.elapsed / tween.duration).clamp(0.0, 1.0);
             let progress = ease(
-                tween.elapsed / tween.duration,
+                linear_progress,
                 tween.easing,
                 tween.easing_rate,
             );
@@ -475,22 +506,47 @@ impl TriggerRuntime {
                         .get(channel)
                         .copied()
                         .unwrap_or_default();
+                    let live_to = if current.copy_id != 0 {
+                        let source = self.color_channel(current.copy_id);
+                        [
+                            source.rgb[0],
+                            source.rgb[1],
+                            source.rgb[2],
+                            if current.copy_opacity { source.opacity } else { to[3] },
+                        ]
+                    } else {
+                        *to
+                    };
                     self.scene.color_channels.insert(
                         *channel,
                         ColorChannelState {
                             rgb: [
-                                from[0] + (to[0] - from[0]) * progress,
-                                from[1] + (to[1] - from[1]) * progress,
-                                from[2] + (to[2] - from[2]) * progress,
+                                from[0] + (live_to[0] - from[0]) * linear_progress,
+                                from[1] + (live_to[1] - from[1]) * linear_progress,
+                                from[2] + (live_to[2] - from[2]) * linear_progress,
                             ],
-                            opacity: from[3] + (to[3] - from[3]) * progress,
+                            opacity: from[3] + (live_to[3] - from[3]) * linear_progress,
                             ..current
                         },
                     );
                 }
+                TweenKind::Lock { mask, mods } => {
+                    if tween.elapsed <= tween.duration {
+                        let dx = if mask & 1 != 0 { player_delta[0] } else { 0.0 };
+                        let dy = if mask & 2 != 0 { player_delta[1] } else { 0.0 };
+                        let movement = [dx * mods[0], dy * mods[1]];
+                        if movement != [0.0, 0.0] {
+                            for target in &targets {
+                                let object = &mut self.scene.objects[target.index];
+                                object.move_offset[0] += movement[0];
+                                object.move_offset[1] += movement[1];
+                            }
+                        }
+                    }
+                }
                 _ => self.apply_object_tween_step(&mut targets, &kind, progress),
             }
-            let finished = progress >= 1.0;
+            let finished = linear_progress >= 1.0;
             let tween = &mut self.tweens[index];
             tween.targets = targets;
             if finished {
@@ -543,7 +599,7 @@ impl TriggerRuntime {
                         object.scale_multiplier[axis] *= numerator[axis] / denominator;
                     }
                 }
-                TweenKind::Alpha { .. } | TweenKind::Color { .. } => {}
+                TweenKind::Alpha { .. } | TweenKind::Color { .. } | TweenKind::Lock { .. } => {}
             }
         }
     }
@@ -675,6 +731,22 @@ mod tests {
         assert_eq!(runtime.pulses[0].progress(), 1.0);
         runtime.advance(13.0, 0.25);
         assert_eq!(runtime.pulses.len(), 0);
+    }
+
+    #[test]
+    fn player_locked_move_applies_scaled_player_delta_while_active() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,15,57,7;1,901,2,10,3,15,51,7,10,1,58,1,143,0.5;",
+        );
+        runtime.advance(9.0, 0.0);
+        runtime.advance(11.0, 0.5);
+        assert_eq!(runtime.scene.objects[0].move_offset, [1.0, 0.0]);
+        runtime.advance(12.0, 0.5);
+        assert_eq!(runtime.scene.objects[0].move_offset, [1.5, 0.0]);
+        runtime.advance(13.0, 0.5);
+        assert_eq!(runtime.scene.objects[0].move_offset, [1.5, 0.0]);
+        runtime.advance(14.0, 0.5);
+        assert_eq!(runtime.scene.objects[0].move_offset, [1.5, 0.0]);
     }
 
 }

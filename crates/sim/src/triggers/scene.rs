@@ -51,6 +51,8 @@ pub struct TriggerObject {
     pub multi: bool,
     pub groups: Vec<i32>,
     pub move_delta: [f64; 2],
+    pub lock_mask: u8,
+    pub lock_mods: [f64; 2],
     pub rotate_degrees: f64,
     pub rotate_center_group: i32,
     pub rotate_lock: bool,
@@ -210,6 +212,20 @@ impl TriggerScene {
                     move_delta: [
                         numeric_property(object, "28").unwrap_or(0.0),
                         numeric_property(object, "29").unwrap_or(0.0),
+                    ],
+                    lock_mask: (u8::from(bool_property(object, "58")))
+                        | (u8::from(bool_property(object, "59")) << 1)
+                        | (u8::from(bool_property(object, "141")) << 2)
+                        | (u8::from(bool_property(object, "142")) << 3),
+                    lock_mods: [
+                        match numeric_property(object, "143").unwrap_or(0.0) {
+                            0.0 => 1.0,
+                            value => value,
+                        },
+                        match numeric_property(object, "144").unwrap_or(0.0) {
+                            0.0 => 1.0,
+                            value => value,
+                        },
                     ],
                     rotate_degrees: numeric_property(object, "68").unwrap_or(0.0)
                         + numeric_property(object, "69").unwrap_or(0.0) * 360.0,
