@@ -303,3 +303,8 @@ Viewer runtime reconstruction defines the 2.2 collision interaction objects prec
 ## Visual player rotation
 
 Viewer/decompilation reconstruction gives exact visual-only rotation update rules per mode. Ship and swing ease toward a velocity-angle clamped to ±70 degrees; UFO uses 35% of a ±60 degree clamp; wave snaps to ±45 degrees or ±63.4 degrees when mini; ball rotates by horizontal distance divided by a 15-unit radius (9 mini); robot/spider ease back to zero; airborne cube rotates 7.5 degrees per 60 Hz frame in the gravity direction and grounded cube eases toward the nearest quarter turn. GDRust now advances this visual rotation independently from collision hitboxes for primary and dual players.
+
+
+## Camera output coordinate spaces
+
+The machine camera object exposed by the viewer is a bottom-left corner in internal simulation coordinates: `camApply` converts it with `center_x=left+width/2` and `center_y=bottom+height/2-90` only because the editor view uses non-internal level y coordinates. For renderer/simulator internal coordinates the center is `left+width/2`, `bottom+height/2`. GDRust's sprite projection now treats `CameraStateLike.x/y` as that internal view center. A projection regression test covers center placement and positive-y direction; the previous implementation incorrectly treated camera-center offsets as if they were already screen coordinates, shifting every sprite half a viewport left/down.

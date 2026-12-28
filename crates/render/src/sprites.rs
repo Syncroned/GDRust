@@ -352,10 +352,10 @@ fn push_sprite_vertices(
         let wx = instance.center_x + lx * cos - ly * sin;
         let wy = instance.center_y + lx * sin + ly * cos;
         let zoom = camera.zoom.max(0.05);
-        let px = (wx - camera.x - camera.offset_x) * scale_x * zoom;
-        let py_up = (wy - camera.y - camera.offset_y) * scale_y * zoom;
         let center_x = viewport_width as f32 * 0.5;
         let center_y = viewport_height as f32 * 0.5;
+        let px = (wx - camera.x - camera.offset_x) * scale_x * zoom + center_x;
+        let py_up = (wy - camera.y - camera.offset_y) * scale_y * zoom + center_y;
         let rotation = -camera.rotation_degrees.to_radians();
         let (rotation_sin, rotation_cos) = rotation.sin_cos();
         let rotated_x = (px - center_x) * rotation_cos - (py_up - center_y) * rotation_sin + center_x;
@@ -372,5 +372,55 @@ fn push_sprite_vertices(
             uv: [u, v],
             tint: instance.tint,
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn camera() -> CameraStateLike {
+        CameraStateLike {
+            x: 0.0,
+            y: 0.0,
+            zoom: 1.0,
+            offset_x: 0.0,
+            offset_y: 0.0,
+            rotation_degrees: 0.0,
+            mirrored: false,
+        }
+    }
+
+    fn instance(x: f32, y: f32) -> SpriteInstance {
+        SpriteInstance {
+            texture: 0,
+            center_x: x,
+            center_y: y,
+            width: 10.0,
+            height: 10.0,
+            rotation_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint: [1.0; 4],
+            additive: false,
+        }
+    }
+
+    #[test]
+    fn camera_center_projects_to_ndc_origin() {
+        let mut vertices = Vec::new();
+        push_sprite_vertices(&mut vertices, instance(0.0, 0.0), camera(), 570, 640, 1.0, 2.0);
+        let mean_x = vertices.iter().map(|vertex| vertex.position[0]).sum::<f32>() / 6.0;
+        let mean_y = vertices.iter().map(|vertex| vertex.position[1]).sum::<f32>() / 6.0;
+        assert!(mean_x.abs() < 0.02, "mean_x={mean_x}");
+        assert!(mean_y.abs() < 0.02, "mean_y={mean_y}");
+    }
+
+    #[test]
+    fn positive_world_y_projects_upward() {
+        let mut vertices = Vec::new();
+        push_sprite_vertices(&mut vertices, instance(0.0, 20.0), camera(), 570, 640, 1.0, 2.0);
+        let mean_y = vertices.iter().map(|vertex| vertex.position[1]).sum::<f32>() / 6.0;
+        assert!(mean_y > 0.1, "mean_y={mean_y}");
     }
 }

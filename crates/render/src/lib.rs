@@ -7,7 +7,10 @@ pub mod zorder;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CameraStateLike {
+    /// View center x in internal simulation coordinates.
     pub x: f32,
+    /// View center y in internal simulation coordinates. Machine camera output is a bottom-left
+    /// corner; callers must add half the view height before converting to this representation.
     pub y: f32,
     pub zoom: f32,
     pub offset_x: f32,

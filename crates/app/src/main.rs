@@ -546,22 +546,125 @@ fn main() -> Result<()> {
                 .map(|(_, _, _, _, instance)| instance)
                 .collect();
             let white_pixel = image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 255, 255, 255]));
-            let ground_texture = renderer.upload_sprite(&white_pixel);
+            let white_texture = renderer.upload_sprite(&white_pixel);
+            let ground_tint = color_channels
+                .get(&1001)
+                .map(|channel| channel.rgba)
+                .unwrap_or([0.0, 0.4, 1.0, 1.0]);
+            let background_id = header_value(&package, "kA6")
+                .and_then(|value| value.parse::<u32>().ok())
+                .filter(|id| (1..=59).contains(id))
+                .unwrap_or(1);
+            let background_name = format!("game_bg_{background_id:02}_001");
+            let background_image = ["-hd", "-uhd", ""]
+                .iter()
+                .map(|suffix| assets.join(format!("{background_name}{suffix}.png")))
+                .find(|path| path.exists())
+                .and_then(|path| image::open(path).ok())
+                .map(|image| image.to_rgba8());
+            let mut background_layer_count = 0usize;
+            if let Some(background_image) = background_image {
+                let background_texture = renderer.upload_sprite(&background_image);
+                let background_tint = color_channels
+                    .get(&1000)
+                    .map(|channel| channel.rgba)
+                    .unwrap_or([1.0, 1.0, 1.0, 1.0]);
+                for index in -2..=1 {
+                    background_layer_count += 1;
+                    instances.insert(
+                        0,
+                        SpriteInstance {
+                            texture: background_texture,
+                            center_x: index as f32 * 320.0 + 160.0,
+                            center_y: 195.0,
+                            width: 320.0,
+                            height: 320.0,
+                            rotation_degrees: 0.0,
+                            flip_x: false,
+                            flip_y: false,
+                            tint: background_tint,
+                            additive: false,
+                        },
+                    );
+                }
+            }
             instances.insert(
-                0,
+                background_layer_count,
                 SpriteInstance {
-                    texture: ground_texture,
-                    center_x: 74.8,
-                    center_y: 45.0,
+                    texture: white_texture,
+                    center_x: 75.0,
+                    center_y: -17.5,
                     width: 569.6,
-                    height: 90.0,
+                    height: 215.0,
+                    rotation_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: [0.0, 0.0, 0.0, 1.0],
+                    additive: false,
+                },
+            );
+            let ground_id = header_value(&package, "kA7")
+                .and_then(|value| value.parse::<u32>().ok())
+                .filter(|id| (1..=22).contains(id))
+                .unwrap_or(1);
+            let ground_name = format!("groundSquare_{ground_id:02}_001");
+            let ground_image = ["-hd", "-uhd", ""]
+                .iter()
+                .map(|suffix| assets.join(format!("{ground_name}{suffix}.png")))
+                .find(|path| path.exists())
+                .and_then(|path| image::open(path).ok())
+                .map(|image| image.to_rgba8());
+            if let Some(ground_image) = ground_image {
+                let ground_texture = renderer.upload_sprite(&ground_image);
+                for index in -4..=2 {
+                    instances.insert(
+                        background_layer_count + 1,
+                        SpriteInstance {
+                            texture: ground_texture,
+                            center_x: index as f32 * 128.0 + 64.0,
+                            center_y: 26.0,
+                            width: 128.0,
+                            height: 128.0,
+                            rotation_degrees: 0.0,
+                            flip_x: false,
+                            flip_y: false,
+                            tint: ground_tint,
+                            additive: false,
+                        },
+                    );
+                }
+            } else {
+                instances.insert(
+                    background_layer_count + 1,
+                    SpriteInstance {
+                        texture: white_texture,
+                        center_x: 75.0,
+                        center_y: 26.0,
+                        width: 569.6,
+                        height: 128.0,
+                        rotation_degrees: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        tint: ground_tint,
+                        additive: false,
+                    },
+                );
+            }
+            instances.insert(
+                background_layer_count + 2,
+                SpriteInstance {
+                    texture: white_texture,
+                    center_x: 75.0,
+                    center_y: 90.0,
+                    width: 569.6,
+                    height: 1.0,
                     rotation_degrees: 0.0,
                     flip_x: false,
                     flip_y: false,
                     tint: color_channels
-                        .get(&1001)
+                        .get(&1002)
                         .map(|channel| channel.rgba)
-                        .unwrap_or([0.0, 0.4, 1.0, 1.0]),
+                        .unwrap_or([1.0, 1.0, 1.0, 1.0]),
                     additive: false,
                 },
             );
@@ -583,8 +686,8 @@ fn main() -> Result<()> {
             renderer.draw_sprites(
                 &instances,
                 CameraStateLike {
-                    x: -210.0,
-                    y: 35.0,
+                    x: 75.0,
+                    y: 195.0,
                     zoom: 1.0,
                     offset_x: 0.0,
                     offset_y: 0.0,
