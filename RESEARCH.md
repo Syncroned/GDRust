@@ -313,3 +313,8 @@ The machine camera object exposed by the viewer is a bottom-left corner in inter
 ## Warp sprite transforms
 
 The renderer now applies the 2.2 two-axis object matrix: local x offsets follow the x-axis angle and local y offsets follow the potentially different y-axis angle. This is implemented both for each sprite quad and for child/part center placement. Flip interaction with warped objects and warped collision shapes remain incomplete.
+
+
+## Bitmap text objects
+
+Viewer reconstruction defines text object914: key31 is base64url UTF-8, the level font is header kA18 (0 uses bigFont, otherwise gjFontNN), lines are centered using each glyph xadvance/xoffset/yoffset, and font atlas pixels are divided by the asset quality factor (2 for HD, 4 for UHD) to produce level-unit dimensions. GDRust rasterizes the composed text into an image and renders it with the object warp/rotation/scale/color transform.

@@ -1,3 +1,4 @@
+use base64::Engine as _;
 use compact_str::CompactString;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -81,6 +82,16 @@ impl LevelObject {
             .or_else(|| self.numeric("6"))
             .unwrap_or(0.0);
         y_axis - initial
+    }
+
+    /// Decode a text object's key31 payload. Geometry Dash stores it as base64url UTF-8.
+    pub fn text_content(&self) -> Option<String> {
+        let encoded = self.get("31")?;
+        let decoded = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(encoded)
+            .or_else(|_| base64::engine::general_purpose::URL_SAFE.decode(encoded))
+            .ok()?;
+        String::from_utf8(decoded).ok()
     }
 
     pub fn serialize(&self) -> String {
@@ -222,6 +233,12 @@ mod tests {
         assert_eq!(data.objects[1].rotation_delta_degrees(), 70.0);
         assert_eq!(data.objects[2].rotation_degrees(), 20.0);
         assert_eq!(data.objects[2].rotation_delta_degrees(), 0.0);
+    }
+
+    #[test]
+    fn decodes_text_object_payload() {
+        let data = parse_level_data("kA6,0;1,914,2,0,3,0,31,SGVsbG8");
+        assert_eq!(data.objects[0].text_content(), Some("Hello".to_owned()));
     }
 
     #[test]

@@ -60,3 +60,5 @@ The renderer can produce recognizable static object compositions for local compa
 - `render-level` supports optional fixed-step pre-simulation, rendering the resulting mode icon, visual rotation, mini scale, gravity flip, and follow-camera position.
 
 - Object rendering supports Geometry Dash 2.2 split-axis warp/shear transforms from keys131/132.
+
+- Text object914 rendering decodes key31 base64url text and rasterizes centered bitmap-font lines using the level font setting kA18.

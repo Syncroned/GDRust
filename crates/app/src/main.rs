@@ -4,6 +4,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
 use gd_render::assets::{SpriteLibrary, load_object_visuals};
+use gd_render::font::BitmapFont;
 use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
@@ -416,6 +417,11 @@ fn main() -> Result<()> {
                 .with_context(|| format!("failed to load {}", objects.display()))?;
             let library = SpriteLibrary::load_hd(&assets)
                 .with_context(|| format!("failed to load sprite sheets in {}", assets.display()))?;
+            let font_id = header_value(&package, "kA18")
+                .and_then(|value| value.parse::<u32>().ok())
+                .filter(|id| *id <= 59)
+                .unwrap_or(0);
+            let bitmap_font = BitmapFont::load(&assets, font_id).ok();
             let mut renderer = HeadlessRenderer::new(width, height)?;
             let mut texture_cache = std::collections::HashMap::new();
             let mut missing_textures = std::collections::BTreeSet::new();
@@ -460,8 +466,13 @@ fn main() -> Result<()> {
             let camera_center_x = camera.x + 569.6 / (2.0 * camera_zoom);
             let camera_center_y = camera.y + 320.0 / (2.0 * camera_zoom);
             let mut render_objects = Vec::new();
+            let mut text_objects = Vec::new();
             for object in &package.level.objects {
                 let Some(id) = object.id() else { continue };
+                if id == 914 {
+                    text_objects.push(object);
+                    continue;
+                }
                 let Some(visual) = visuals.get(&(id as u32)) else {
                     continue;
                 };
@@ -504,6 +515,52 @@ fn main() -> Result<()> {
                 (*depth, *order, object.ordinal)
             });
             let mut sprite_items = Vec::new();
+            for object in text_objects {
+                let Some(font) = &bitmap_font else { continue };
+                let Some(text) = object.text_content() else { continue };
+                if text.trim().is_empty() {
+                    continue;
+                }
+                let image = font.rasterize(&text);
+                let texture = renderer.upload_sprite(&image);
+                let uniform_scale = object
+                    .get("32")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0);
+                let scale_x = object
+                    .get("128")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0)
+                    * uniform_scale;
+                let scale_y = object
+                    .get("129")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0)
+                    * uniform_scale;
+                let channel = object_channel(object, "21", 1);
+                sprite_items.push((
+                    object_depths(914, object_channel(object, "24", 3), false, false, false).0,
+                    object_channel(object, "25", 0),
+                    object.ordinal,
+                    false,
+                    SpriteInstance {
+                        texture,
+                        center_x: object.x().unwrap_or(0.0),
+                        center_y: object.y().unwrap_or(0.0) + 90.0,
+                        width: image.width() as f32 / font.quality() as f32 * scale_x.abs(),
+                        height: image.height() as f32 / font.quality() as f32 * scale_y.abs(),
+                        rotation_degrees: object.rotation_degrees(),
+                        rotation_delta_degrees: object.rotation_delta_degrees(),
+                        flip_x: object.get("4") == Some("1"),
+                        flip_y: object.get("5") == Some("1"),
+                        tint: color_channels
+                            .get(&channel)
+                            .map(|channel| channel.rgba)
+                            .unwrap_or([1.0, 1.0, 1.0, 1.0]),
+                        additive: false,
+                    },
+                ));
+            }
             for (object, visual, z_order, main_depth, detail_depth, primary_channel, secondary_channel) in render_objects {
                 let (Some(x), Some(level_y)) = (object.x(), object.y()) else {
                     continue;
