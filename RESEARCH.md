@@ -268,3 +268,8 @@ Extended machine-oracle dual probes now cover independent ball, UFO, wave, robot
 ## Executable batch-depth reconstruction
 
 `gd-level-viewer` documents the object layer as a set of sprite-sheet batch nodes whose depth is selected by object z layer, executable sprite-sheet kind and whether the object's color channel blends. The reconstructed tables are now ported into `gd_render::zorder`: `ZB_OFFZ` maps executable batch-node offsets to draw depths, `EXE_KIND` maps object ids to sheet kinds, and the row table selects depth ranges by z layer. Main and detail sprites use separate depths; when the primary channel blends and the detail sprite does not, the main sprite is evaluated one z layer higher. Within equal batch depths objects sort by z order and then insertion order. The executable player depth is 59, so static rendering now inserts the player between batch items below and above that boundary. Generated child sprites and non-batch effects remain outside this ordering model.
+
+
+## Dual gravity-portal probe limitation
+
+Additional inverse-gravity portal probes were generated for primary-only, companion-only and shared placements. Selective placements produced no measurable effect in the translated harness, while the shared placement produced repeated velocity attenuation without changing either player's exposed gravity orientation. This is inconsistent with independent portal semantics and appears to reflect the oracle's shared dual input/state-copying path rather than canonical gameplay. These traces are retained as negative evidence, but GDRust does not yet implement or claim dual gravity-portal behavior from them.
