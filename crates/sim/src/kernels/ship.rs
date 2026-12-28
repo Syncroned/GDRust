@@ -1,3 +1,4 @@
+use crate::kernels::static_collision::destroy_breakable_side_contacts;
 use crate::world::{
     CollisionList, HazardObject, boxes_overlap, player_inner_box, player_outer_box,
 };
@@ -110,6 +111,7 @@ impl ShipKernel {
                 return;
             }
         }
+        destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Ship);
         let inner = player_inner_box(state.x, state.y);
         let mut landed = false;
         for solid in self.solids.overlapping(outer) {

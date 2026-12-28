@@ -4,11 +4,41 @@ use crate::world::{
     player_mode_outer_box_scaled,
 };
 
-/// Shared first-pass rectangular collision model used by the player-object collision probes.
+// Shared first-pass rectangular collision model used by the player-object collision probes.
+// A top contact is permissive at thin horizontal edges and is decided with the outer player
+// rectangle plus the inner rectangle's bottom edge. Non-top inner-rectangle overlap is fatal
+// in the oracle probes, including side and ceiling contact.
+
+/// Remove breakable bricks contacted anywhere other than their support face.
 ///
-/// A top contact is permissive at thin horizontal edges and is decided with the outer player
-/// rectangle plus the inner rectangle's bottom edge. Non-top inner-rectangle overlap is fatal
-/// in the oracle probes, including side and ceiling contact.
+/// Geometry Dash destroys the brick instead of killing the player on side or underside contact.
+/// The visual destruction effect is renderer work; this mutates the physical collision world.
+pub fn destroy_breakable_side_contacts(
+    state: &PlayerState,
+    solids: &mut CollisionList,
+    mode: crate::GameMode,
+) {
+    if state.dead || solids.is_empty() {
+        return;
+    }
+    let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, mode);
+    let inner = player_mode_inner_box_scaled(state.x, state.y, state.scale, mode);
+    let overlapping = solids.overlapping(inner);
+    for solid in overlapping {
+        if !solid.breakable || !boxes_overlap(inner, solid) {
+            continue;
+        }
+        let support_contact = if state.upside_down {
+            boxes_overlap(outer, solid) && inner.top <= solid.bottom
+        } else {
+            boxes_overlap(outer, solid) && inner.bottom >= solid.top
+        };
+        if !support_contact {
+            solids.remove_object(solid);
+        }
+    }
+}
+
 pub fn collide_rectangular_objects(
     state: &mut PlayerState,
     solids: &CollisionList,

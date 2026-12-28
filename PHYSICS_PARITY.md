@@ -129,4 +129,4 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 - Oracle-validated rectangular hazard rotation semantics for object1712: 45-degree arbitrary rotation keeps the authored axis-aligned rectangle, while quarter turns transpose collision width/height; all five probes match death tick and position exactly.
 
-- Oracle-validated breakable-brick side/underside traversal: object143 does not kill the cube on non-support contact, while ordinary solid support behavior is preserved. Persistent brick destruction effects/removal after leaving the overlap remain incomplete.
+- Oracle-validated breakable-brick side/underside traversal: object143 does not kill the cube on non-support contact, while ordinary solid support behavior is preserved. Physical brick removal persists within each static mode-kernel collision world; visual destruction effects, dual-kernel propagation and persistent removal of dynamically regrouped bricks remain incomplete.

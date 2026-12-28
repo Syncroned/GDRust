@@ -1,4 +1,6 @@
-use crate::kernels::static_collision::collide_rectangular_objects_for_mode;
+use crate::kernels::static_collision::{
+    collide_rectangular_objects_for_mode, destroy_breakable_side_contacts,
+};
 use crate::world::{CollisionList, HazardObject, OrientedCollisionObject, SolidBox, boxes_overlap};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
@@ -72,6 +74,7 @@ impl PhysicsKernel for SpiderKernel {
         let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
         state.y = ((state.y as f32) + dy) as f64;
 
+        destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Spider);
         collide_rectangular_objects_for_mode(
             state,
             &self.solids,

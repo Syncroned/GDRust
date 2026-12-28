@@ -313,6 +313,37 @@ where
     }
 }
 
+
+impl CollisionList<SolidBox> {
+    pub fn remove_object(&mut self, object: SolidBox) -> bool {
+        let removed = if let Some(index) = self.items.iter().position(|item| *item == object) {
+            self.items.remove(index);
+            true
+        } else {
+            false
+        };
+        let removed_dynamic = if let Some(index) = self.dynamic_items.iter().position(|item| *item == object) {
+            self.dynamic_items.remove(index);
+            true
+        } else {
+            false
+        };
+        if removed || removed_dynamic {
+            self.cells.clear();
+            self.dynamic_cells.clear();
+            let items = std::mem::take(&mut self.items);
+            for item in items {
+                self.push(item);
+            }
+            let dynamic_items = std::mem::take(&mut self.dynamic_items);
+            for item in dynamic_items {
+                self.push_dynamic(item);
+            }
+        }
+        removed || removed_dynamic
+    }
+}
+
 impl<'a, T> IntoIterator for &'a CollisionList<T> {
     type Item = &'a T;
     type IntoIter = std::slice::Iter<'a, T>;

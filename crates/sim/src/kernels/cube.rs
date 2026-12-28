@@ -1,4 +1,6 @@
-use crate::kernels::static_collision::collide_rectangular_objects;
+use crate::kernels::static_collision::{
+    collide_rectangular_objects, destroy_breakable_side_contacts,
+};
 use crate::world::{
     CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
     player_outer_box_scaled,
@@ -280,6 +282,7 @@ impl CubeKernel {
     }
 
     fn collide_static_solids(&mut self, state: &mut PlayerState) -> bool {
+        destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Cube);
         collide_rectangular_objects(state, &self.solids, &self.hazards)
     }
 }

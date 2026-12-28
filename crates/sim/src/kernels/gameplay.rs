@@ -1034,6 +1034,10 @@ mod tests {
             }
             assert_eq!(state.dead, sample.dead, "tick {} death", sample.tick);
         }
+        assert!(
+            kernel.cube.solids.is_empty(),
+            "breakable brick was not destroyed after side contact"
+        );
     }
 
     #[test]
