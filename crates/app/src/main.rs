@@ -163,6 +163,11 @@ fn start_speed(package: &LevelPackage) -> PlayerSpeed {
     }
 }
 
+const GAMEPLAY_INVISIBLE_OBJECT_IDS: &[i32] = &[
+    144, 145, 146, 147, 204, 205, 206, 459, 673, 674, 740, 741, 742, 1340, 1341, 1342,
+    1343, 1344, 1345, 1755, 1813, 1816, 1829, 1859, 2866, 3643,
+];
+
 #[derive(Clone, Copy)]
 struct RenderChannel {
     rgba: [f32; 4],
@@ -550,6 +555,9 @@ fn main() -> Result<()> {
             let mut text_objects = Vec::new();
             for object in &package.level.objects {
                 let Some(id) = object.id() else { continue };
+                if GAMEPLAY_INVISIBLE_OBJECT_IDS.contains(&id) {
+                    continue;
+                }
                 if id == 914 {
                     text_objects.push(object);
                     continue;
@@ -759,6 +767,9 @@ fn main() -> Result<()> {
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
                 for part in &visual.sprites {
+                    if part.role == "glow" && object.get("96") == Some("1") {
+                        continue;
+                    }
                     let animated_texture_name = object
                         .id()
                         .and_then(|id| animations.get(&id))

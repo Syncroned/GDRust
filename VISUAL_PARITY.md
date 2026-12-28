@@ -70,3 +70,5 @@ The renderer can produce recognizable static object compositions for local compa
 - Static object frame animations are now selected from `animations.json` using simulation time, including looping and non-looping clamp behavior; synchronized child/detail animation composition remains incomplete.
 
 - Object color slots now implement reconstructed base/detail/color-object inheritance, object HSV keys 41–44, lighter channel 1012, per-slot opacity, and dynamic post-simulation channel state rather than only initial static colors.
+
+- Editor-only invisible block/object ids are now omitted from gameplay rendering, and object key96 suppresses glow sprites.
