@@ -454,10 +454,7 @@ fn main() -> Result<()> {
                     .get("35")
                     .and_then(|value| value.parse::<f32>().ok())
                     .unwrap_or(1.0);
-                let object_rotation = object
-                    .get("6")
-                    .and_then(|value| value.parse::<f32>().ok())
-                    .unwrap_or(0.0);
+                let object_rotation = object.rotation_degrees();
                 let object_flip_x = object.get("4") == Some("1");
                 let object_flip_y = object.get("5") == Some("1");
                 for part in &visual.sprites {

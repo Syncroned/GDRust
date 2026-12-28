@@ -208,10 +208,7 @@ impl StaticLevelCollision {
                 out.stats.unsupported_objects += 1;
                 continue;
             }
-            let rotation = object
-                .get("6")
-                .and_then(|value| value.parse::<f64>().ok())
-                .unwrap_or(0.0);
+            let rotation = f64::from(object.rotation_degrees());
             let quarter_turns = (rotation / 90.0).round() as i64;
             let quarter_rotation = (rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
             let rotation_normalized = rotation.rem_euclid(360.0);

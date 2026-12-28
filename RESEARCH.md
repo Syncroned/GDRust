@@ -283,3 +283,8 @@ Contrary to the first negative probes, the translated harness exposes mirror sta
 ## Speed-portal activation semantics
 
 The playable `gd-level-viewer` harness explains why physical speed-portal collision probes never activated inside `gdsim.js`: speed portals are not machine-executor collision interactions in that harness. The viewer builds a piecewise speed profile from portal center x positions and calls `sim.setSpeed` when the player's x has crossed the latest portal center. The change is checked before a step using the position left by the previous step, so a crossing during one fixed tick affects movement on the following tick. Duplicate or reordered portals resolve by greatest crossed center x, with later same-x portals replacing earlier ones. GDRust now uses this center-x/profile behavior rather than visual hitbox overlap; the portal hitbox remains preserved only as imported object data.
+
+
+## Split object rotation keys
+
+Large 2.2 levels use object keys 131 and 132 alongside legacy rotation key6. Viewer reconstruction treats key131 as the initial visual rotation when either split key exists; if key131 is absent, key6 remains the initial rotation and key132 is a target/final rotation. The difference `132-131` (or `132-6`) is the object's split rotation delta. GDRust now exposes these as typed `LevelObject` accessors and uses the initial rotation in collision import and static rendering instead of incorrectly preferring key6 in every case.

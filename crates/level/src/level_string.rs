@@ -47,6 +47,41 @@ impl LevelObject {
         self.get("3").and_then(|value| value.parse().ok())
     }
 
+    fn numeric(&self, key: &str) -> Option<f32> {
+        self.get(key).and_then(|value| value.parse().ok())
+    }
+
+    /// Initial visual rotation. Geometry Dash 2.2 objects may carry split rotation keys
+    /// 131/132; when either is present, key 131 is the initial rotation and key 6 is only
+    /// the fallback for objects that have a target rotation in key 132 but no key 131.
+    pub fn rotation_degrees(&self) -> f32 {
+        let split_rotation = self.get("131").is_some() || self.get("132").is_some();
+        if split_rotation {
+            self.numeric("131")
+                .or_else(|| self.numeric("6"))
+                .unwrap_or(0.0)
+        } else {
+            self.numeric("6").unwrap_or(0.0)
+        }
+    }
+
+    /// Difference between split target rotation key 132 and initial rotation key 131.
+    /// Ordinary objects without split rotation keys have no delta.
+    pub fn rotation_delta_degrees(&self) -> f32 {
+        if self.get("131").is_none() && self.get("132").is_none() {
+            return 0.0;
+        }
+        let initial = self
+            .numeric("131")
+            .or_else(|| self.numeric("6"))
+            .unwrap_or(0.0);
+        let target = self
+            .numeric("132")
+            .or_else(|| self.numeric("6"))
+            .unwrap_or(0.0);
+        target - initial
+    }
+
     pub fn serialize(&self) -> String {
         let mut out = String::new();
         for property in &self.properties {
@@ -177,6 +212,17 @@ mod tests {
         let data = parse_level_data(raw);
         assert_eq!(serialize_level_data(&data), raw);
     }
+    #[test]
+    fn split_rotation_keys_select_initial_rotation_and_delta() {
+        let data = parse_level_data("kA6,0;1,1,2,0,3,0,6,20,131,45,132,90;1,1,2,0,3,0,6,20,132,90;1,1,2,0,3,0,6,20");
+        assert_eq!(data.objects[0].rotation_degrees(), 45.0);
+        assert_eq!(data.objects[0].rotation_delta_degrees(), 45.0);
+        assert_eq!(data.objects[1].rotation_degrees(), 20.0);
+        assert_eq!(data.objects[1].rotation_delta_degrees(), 70.0);
+        assert_eq!(data.objects[2].rotation_degrees(), 20.0);
+        assert_eq!(data.objects[2].rotation_delta_degrees(), 0.0);
+    }
+
     #[test]
     fn parallel_large_parse_preserves_object_order_and_properties() {
         let mut raw = String::from("kA6,0");
