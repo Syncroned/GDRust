@@ -177,6 +177,12 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Flying-mode ring factor table
+
+- GDPlayer's annotated `PlayerObject::ringJump` reconstruction provides the missing flying-mode coefficients: yellow and green use the base jump impulse except ship green ×0.7; pink uses ship ×0.37, UFO ×0.42 and otherwise ×0.72; red uses ship ×1.0/1.4 mini, UFO ×1.02/1.36 mini and otherwise ×1.38; swing applies an additional ×0.6 damp. Flying black-orbit magnitudes are 14, or 11.2 for UFO.
+- The same reconstruction shows why simultaneous swing input must not also flip gravity when a ring fires: `pushButton` processes the touched-ring array before the mode action. GDRust now restores pre-input swing orientation when a flying ring activates.
+- Despite these coefficients, `gdsim.js` probes have not produced ship/UFO/wave/swing ring activation even with correctly timed airborne fresh presses. This is treated as an unresolved oracle-harness/activation-semantics gap, not as evidence that the coefficients are canonical gameplay behavior.
+
 ### Mini non-cube movement coefficients
 
 - `*_mini_movement.json` validates empty-level mini movement for all six non-cube, non-wave modes. Mini ship uses acceleration coefficients 0.127/0.101 thrust and 0.122/0.081 gravity with a thrust threshold of 2.0; a grounded fresh press first zeroes velocity. Mini UFO uses impulse 6.648 and gravity coefficients 0.101/0.152, with gravity suppressed on mini activation ticks.

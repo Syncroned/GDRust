@@ -30,6 +30,8 @@ pub struct GameplayKernel {
     active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
     noncube_ring_input_consumed: bool,
+    previous_jump_held: bool,
+    pre_mode_upside_down: bool,
 }
 
 impl Default for GameplayKernel {
@@ -57,6 +59,8 @@ impl GameplayKernel {
             active_mode: GameMode::Cube,
             noncube_pad_latches: Vec::new(),
             noncube_ring_input_consumed: false,
+            previous_jump_held: false,
+            pre_mode_upside_down: false,
         }
     }
 
@@ -313,6 +317,117 @@ impl GameplayKernel {
         }
     }
 
+    /// Flying-mode ring coefficients reconstructed from the `PlayerObject::ringJump`
+    /// factor table. Unlike grounded modes, these activate only on a fresh input press
+    /// because the original input path fires the touched-ring array from `pushButton`.
+    fn collide_flying_rings(&mut self, state: &mut PlayerState, input: InputState) {
+        if !matches!(
+            self.active_mode,
+            GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+        ) || state.dead
+            || self.cube.rings.is_empty()
+            || !input.jump_held
+            || self.previous_jump_held
+            || self.noncube_ring_input_consumed
+        {
+            return;
+        }
+        use crate::world::RingKind;
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for ring in &self.cube.rings {
+            if !boxes_overlap(outer, ring.collision) {
+                continue;
+            }
+            if self.active_mode == GameMode::Swing {
+                state.upside_down = self.pre_mode_upside_down;
+            }
+            let mini = state.scale != 1.0;
+            let base = 11.18 * if mini { 0.8 } else { 1.0 };
+            let mode = self.active_mode;
+            let magnitude = match ring.kind {
+                RingKind::Yellow | RingKind::Green => {
+                    let factor = if ring.kind == RingKind::Green && mode == GameMode::Ship {
+                        0.7
+                    } else {
+                        1.0
+                    };
+                    base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
+                }
+                RingKind::Pink => {
+                    let factor = match mode {
+                        GameMode::Ship => 0.37,
+                        GameMode::Ufo => 0.42,
+                        _ => 0.72,
+                    };
+                    base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
+                }
+                RingKind::Gravity => {
+                    base * 0.8 * if mode == GameMode::Swing { 0.6 } else { 1.0 }
+                }
+                RingKind::Red => {
+                    let factor = match mode {
+                        GameMode::Ship => {
+                            if mini { 1.4 } else { 1.0 }
+                        }
+                        GameMode::Ufo => {
+                            if mini { 1.36 } else { 1.02 }
+                        }
+                        _ => 1.38,
+                    };
+                    base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
+                }
+                RingKind::Black => {
+                    if mode == GameMode::Ufo { 11.2 } else { 14.0 }
+                }
+                RingKind::Dash | RingKind::GravityDash => 0.0,
+            };
+            match ring.kind {
+                RingKind::Yellow | RingKind::Pink | RingKind::Red => {
+                    state.velocity_y = if state.upside_down {
+                        -magnitude
+                    } else {
+                        magnitude
+                    };
+                }
+                RingKind::Green => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y = if state.upside_down {
+                        -magnitude
+                    } else {
+                        magnitude
+                    };
+                }
+                RingKind::Gravity => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y = if state.upside_down {
+                        magnitude
+                    } else {
+                        -magnitude
+                    };
+                }
+                RingKind::Black => {
+                    state.velocity_y = if state.upside_down {
+                        magnitude
+                    } else {
+                        -magnitude
+                    };
+                }
+                RingKind::Dash => {
+                    state.velocity_y = 0.0;
+                    state.dashing = true;
+                }
+                RingKind::GravityDash => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y = 0.0;
+                    state.dashing = true;
+                }
+            }
+            state.on_ground = false;
+            self.noncube_ring_input_consumed = true;
+            break;
+        }
+    }
+
     fn enter_mode(state: &mut PlayerState, mode: GameMode) {
         state.mode = mode;
         state.on_ground =
@@ -323,6 +438,7 @@ impl GameplayKernel {
 impl PhysicsKernel for GameplayKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
+        self.pre_mode_upside_down = state.upside_down;
         match self.active_mode {
             GameMode::Cube => self.cube.step(state, input, dt_seconds),
             GameMode::Ship => self.ship.step(state, input, dt_seconds),
@@ -338,6 +454,7 @@ impl PhysicsKernel for GameplayKernel {
             return;
         }
         self.collide_noncube_rings(state, input);
+        self.collide_flying_rings(state, input);
         self.collide_noncube_pads(state);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let speed = self
@@ -396,6 +513,7 @@ impl PhysicsKernel for GameplayKernel {
                 break;
             }
         }
+        self.previous_jump_held = input.jump_held;
     }
 }
 
@@ -1712,6 +1830,42 @@ mod tests {
                     sample.tick
                 );
             }
+        }
+    }
+
+    #[test]
+    fn flying_ring_impulses_follow_ring_jump_factor_table() {
+        for (mode, kind, expected) in [
+            (GameMode::Ship, crate::world::RingKind::Yellow, 11.18),
+            (GameMode::Ship, crate::world::RingKind::Pink, 4.1366),
+            (GameMode::Ship, crate::world::RingKind::Green, -7.826),
+            (GameMode::Ufo, crate::world::RingKind::Pink, 4.6956),
+            (GameMode::Ufo, crate::world::RingKind::Black, -11.2),
+            (GameMode::Wave, crate::world::RingKind::Red, 15.4284),
+            (GameMode::Swing, crate::world::RingKind::Yellow, 6.708),
+        ] {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(0.0, 15.0, 100.0, 100.0),
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.collide_flying_rings(
+                &mut state,
+                InputState {
+                    jump_held: true,
+                    player2_jump_held: false,
+                },
+            );
+            assert!(
+                (state.velocity_y - expected).abs() < 0.000_001,
+                "{mode:?} {kind:?}: {} != {expected}",
+                state.velocity_y
+            );
         }
     }
 
