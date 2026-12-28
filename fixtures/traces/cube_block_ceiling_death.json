@@ -1,0 +1,410 @@
+{
+  "source": "gd-level-viewer/gdsim.js machine-translated executable slice",
+  "name": "cube_block_ceiling_death",
+  "specs": [
+    {
+      "id": 1,
+      "x": 30,
+      "y": 75,
+      "rot": 0,
+      "sx": 1,
+      "sy": 1,
+      "bw": 30,
+      "bh": 30
+    }
+  ],
+  "hold": true,
+  "samples": [
+    {
+      "tick": 0,
+      "x": 0,
+      "y": 105,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 0,
+      "dead": false,
+      "camera": {
+        "x": 0,
+        "y": 35,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 1,
+      "x": 1.298250436782837,
+      "y": 105,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": true,
+      "scale": 1,
+      "vy": 0,
+      "dead": false,
+      "camera": {
+        "x": -208.50173950195312,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 2,
+      "x": 2.596500873565674,
+      "y": 107.46690368652344,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 10.964,
+      "dead": false,
+      "camera": {
+        "x": -207.2034912109375,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 3,
+      "x": 3.8947513103485107,
+      "y": 109.88520050048828,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 10.748,
+      "dead": false,
+      "camera": {
+        "x": -205.90524291992188,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 4,
+      "x": 5.193001747131348,
+      "y": 112.25489807128906,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 10.532,
+      "dead": false,
+      "camera": {
+        "x": -204.60699462890625,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 5,
+      "x": 6.4912519454956055,
+      "y": 114.57599639892578,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 10.316,
+      "dead": false,
+      "camera": {
+        "x": -203.30874633789062,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 6,
+      "x": 7.789502143859863,
+      "y": 116.84849548339844,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 10.1,
+      "dead": false,
+      "camera": {
+        "x": -202.010498046875,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 7,
+      "x": 9.087752342224121,
+      "y": 119.07239532470703,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 9.884,
+      "dead": false,
+      "camera": {
+        "x": -200.71224975585938,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 8,
+      "x": 10.386002540588379,
+      "y": 121.24769592285156,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 9.668,
+      "dead": false,
+      "camera": {
+        "x": -199.41397094726562,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 9,
+      "x": 11.684252738952637,
+      "y": 123.37439727783203,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 9.452,
+      "dead": false,
+      "camera": {
+        "x": -198.11572265625,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 10,
+      "x": 12.982502937316895,
+      "y": 125.45249938964844,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 9.236,
+      "dead": false,
+      "camera": {
+        "x": -196.81747436523438,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 11,
+      "x": 14.280753135681152,
+      "y": 127.48200225830078,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 9.02,
+      "dead": false,
+      "camera": {
+        "x": -195.51922607421875,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 12,
+      "x": 15.57900333404541,
+      "y": 129.46290588378906,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 8.804,
+      "dead": false,
+      "camera": {
+        "x": -194.22097778320312,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 13,
+      "x": 16.877254486083984,
+      "y": 131.39520263671875,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 8.588,
+      "dead": false,
+      "camera": {
+        "x": -192.9227294921875,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 14,
+      "x": 18.175504684448242,
+      "y": 133.27890014648438,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 8.372,
+      "dead": false,
+      "camera": {
+        "x": -191.62448120117188,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 15,
+      "x": 19.4737548828125,
+      "y": 135.11399841308594,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 8.156,
+      "dead": false,
+      "camera": {
+        "x": -190.32623291015625,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 16,
+      "x": 20.772005081176758,
+      "y": 136.90049743652344,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 7.9399999999999995,
+      "dead": false,
+      "camera": {
+        "x": -189.02798461914062,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 17,
+      "x": 22.070255279541016,
+      "y": 138.63839721679688,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 7.724,
+      "dead": false,
+      "camera": {
+        "x": -187.729736328125,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 18,
+      "x": 23.368505477905273,
+      "y": 140.32769775390625,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 7.508,
+      "dead": false,
+      "camera": {
+        "x": -186.43148803710938,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 19,
+      "x": 24.66675567626953,
+      "y": 141.96839904785156,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 7.292,
+      "dead": false,
+      "camera": {
+        "x": -185.13323974609375,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 20,
+      "x": 25.96500587463379,
+      "y": 143.5605010986328,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 7.076,
+      "dead": false,
+      "camera": {
+        "x": -183.83499145507812,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 21,
+      "x": 27.263256072998047,
+      "y": 145.10400390625,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 6.86,
+      "dead": false,
+      "camera": {
+        "x": -182.5367431640625,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    {
+      "tick": 22,
+      "x": 28.561506271362305,
+      "y": 146.59890747070312,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 6.644,
+      "dead": true,
+      "camera": {
+        "x": -181.23849487304688,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  ]
+}

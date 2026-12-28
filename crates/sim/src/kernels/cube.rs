@@ -1,3 +1,4 @@
+use crate::world::{SolidBox, boxes_overlap, player_inner_box, player_outer_box};
 use crate::{InputState, PhysicsKernel, PlayerState};
 
 /// Empirically validated 2.2 cube kernel for the empty-flat-ground case.
@@ -13,6 +14,7 @@ pub struct CubeKernel {
     pub jump_velocity_per_frame: f64,
     pub gravity_per_frame: f64,
     pub ground_y: f64,
+    pub solids: Vec<SolidBox>,
     previous_jump_held: bool,
 }
 
@@ -29,7 +31,45 @@ impl CubeKernel {
             jump_velocity_per_frame: 11.18,
             gravity_per_frame: 0.864,
             ground_y: 105.0,
+            solids: Vec::new(),
             previous_jump_held: false,
+        }
+    }
+}
+
+impl CubeKernel {
+    /// First-pass solid collision model derived from executable-oracle probes.
+    ///
+    /// A top contact is permissive at thin horizontal edges and is decided with the outer player
+    /// rectangle plus the inner rectangle's bottom edge. Non-top inner-rectangle overlap is fatal
+    /// for a normal cube in these probes, including side and ceiling contact.
+    fn collide_static_solids(&mut self, state: &mut PlayerState) {
+        if self.solids.is_empty() || state.dead {
+            return;
+        }
+
+        let outer = player_outer_box(state.x, state.y);
+        let inner = player_inner_box(state.x, state.y);
+        let mut landed = false;
+        for solid in &self.solids {
+            if boxes_overlap(outer, *solid) && inner.bottom >= solid.top {
+                state.y = solid.top + 15.0;
+                state.velocity_y = 0.0;
+                state.on_ground = true;
+                landed = true;
+                break;
+            }
+        }
+        if landed {
+            return;
+        }
+
+        let inner = player_inner_box(state.x, state.y);
+        for solid in &self.solids {
+            if boxes_overlap(inner, *solid) {
+                state.dead = true;
+                return;
+            }
         }
     }
 }
@@ -57,9 +97,11 @@ impl PhysicsKernel for CubeKernel {
         state.x = ((state.x as f32) + dx) as f64;
 
         if !state.on_ground {
-            let dy = (state.velocity_y * dt_frames * 0.9) as f32;
+            let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
         }
+
+        self.collide_static_solids(state);
 
         if state.velocity_y <= 0.0 && state.y <= self.ground_y {
             state.y = self.ground_y;
@@ -89,53 +131,95 @@ mod tests {
         vy: f64,
         #[serde(rename = "onGround")]
         on_ground: bool,
+        dead: bool,
     }
 
-    #[test]
-    fn matches_translated_executable_flat_ground_trace() {
-        let oracle: OracleTrace = serde_json::from_str(include_str!(
-            "../../../../fixtures/traces/cube_hold_normal.json"
-        ))
-        .unwrap();
+    fn assert_matches_oracle(
+        oracle_text: &str,
+        mut kernel: CubeKernel,
+        input_at: impl Fn(u64) -> bool,
+    ) {
+        let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
         let mut state = PlayerState {
             y: 105.0,
             ..PlayerState::default()
         };
-        let mut kernel = CubeKernel::normal_speed();
 
         for sample in oracle.samples.iter().skip(1) {
             let input = InputState {
-                jump_held: sample.tick >= 2,
+                jump_held: input_at(sample.tick),
                 player2_jump_held: false,
             };
             kernel.step(&mut state, input, 1.0 / 240.0);
             assert_eq!(state.tick, sample.tick);
-            assert!(
-                (state.x - sample.x).abs() < 0.000_001,
-                "tick {} x: actual {:?}, oracle {:?}",
-                sample.tick,
-                state.x,
-                sample.x
-            );
-            assert!(
-                (state.y - sample.y).abs() < 0.000_001,
-                "tick {} y: actual {:?}, oracle {:?}",
-                sample.tick,
-                state.y,
-                sample.y
-            );
-            assert!(
-                (state.velocity_y - sample.vy).abs() < 0.000_001,
-                "tick {} vy: actual {:?}, oracle {:?}",
-                sample.tick,
-                state.velocity_y,
-                sample.vy
-            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
             assert_eq!(
                 state.on_ground, sample.on_ground,
                 "tick {} ground",
                 sample.tick
             );
+            assert_eq!(state.dead, sample.dead, "tick {} dead", sample.tick);
         }
+    }
+
+    #[test]
+    fn matches_translated_executable_flat_ground_trace() {
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_hold_normal.json"),
+            CubeKernel::normal_speed(),
+            |tick| tick >= 2,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_block_side_death() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0));
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_block_side_death.json"),
+            kernel,
+            |_| false,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_block_landing_hold() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(100.0, 45.0, 30.0, 30.0));
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_block_landing_hold.json"),
+            kernel,
+            |tick| tick >= 2,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_block_ceiling_death() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(30.0, 75.0, 30.0, 30.0));
+        assert_matches_oracle(
+            include_str!("../../../../fixtures/traces/cube_block_ceiling_death.json"),
+            kernel,
+            |tick| tick >= 2,
+        );
     }
 }

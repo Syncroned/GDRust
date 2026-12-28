@@ -16,12 +16,13 @@ Implemented and test-covered:
 - Level object-string parsing that preserves object order, property order, unknown properties and numeric lexical text.
 - Initial level inspection CLI: object counts, IDs, trigger count, metadata/header keys and coordinate bounds.
 - Deterministic fixed-step simulation scheduling independent of render frame rate.
+- First oracle-validated cube kernel for flat ground and unrotated rectangular solid collision probes.
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
 
 Not implemented / not canonical yet:
 
-- Physics coverage is limited to the empty-flat-ground normal-speed cube trace; object collision and all other gameplay behavior remain unimplemented.
+- Physics coverage is limited to normal-speed cube flat-ground motion plus narrow unrotated rectangular solid probes; general object collision and all other gameplay behavior remain unimplemented.
 - No collision system.
 - No trigger execution.
 - No camera implementation.
@@ -58,6 +59,7 @@ Not implemented / not canonical yet:
 Latest local verification before initial public push:
 
 - `cargo test -p gd_level --lib`: passing, 6 tests.
-- `cargo test -p gd_sim --lib`: passing, 2 tests.
+- `cargo test -p gd_sim --lib`: passing, 5 tests.
 - Local external fixture ingestion: 115, 7609, 52529 and 79199 objects across four user-supplied GMDs.
-- Full workspace verification still needs rerun after documentation/source cleanup.
+- `cargo clippy --workspace --all-targets -- -D warnings`: passing.
+- `cargo test --workspace --no-fail-fast`: passing, 9 tests.

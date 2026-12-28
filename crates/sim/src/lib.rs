@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 pub mod kernels;
 pub mod trace;
 pub mod version;
+pub mod world;
 
 pub use kernels::CubeKernel;
 pub use trace::{InputEvent, InputKind, StateSample, Trace};

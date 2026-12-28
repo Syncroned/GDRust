@@ -10,6 +10,8 @@ Geometry Dash 2.2 physics are the primary correctness target. Older-version diff
 
 Implemented:
 
+- Narrowly oracle-validated normal-speed cube motion on flat ground.
+- First-pass unrotated rectangular solid collision for top landing, fatal side contact and fatal ceiling contact.
 - Deterministic simulation/rendering separation at the architecture level.
 - Configurable fixed-step scheduler, currently defaulting to 240 Hz as a research hypothesis.
 - Input/state trace data structures.
@@ -18,7 +20,7 @@ Implemented:
 Not implemented:
 
 - Complete cube physics. Current coverage is only empty-flat-ground normal-speed cube motion.
-- Collision resolution.
+- Complete collision resolution: rotated/scaled solids, slopes, platforms, ice, moving objects and all special hitboxes.
 - Slopes.
 - Orbs/pads.
 - Portals.
@@ -39,6 +41,8 @@ Not implemented:
 | Normal-speed cube flat-ground motion | 240-tick translated executable trace in `fixtures/traces/cube_hold_normal.json` | medium | Rust matches x/y/vy/ground state exactly within 1e-6 for the trace |
 | Normal cube jump/gravity values | Empirical translated executable trace: jump velocity 11.18/frame, gravity 0.864/frame, vertical position factor 0.9 | medium | implemented only for flat ground |
 | Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
+| Basic rectangular solid collision | Oracle traces `cube_block_side_death.json`, `cube_block_landing_hold.json`, `cube_block_ceiling_death.json` | medium | exact within 1e-6 for unrotated 30x30 block probes |
+| Vertical integration precision | Oracle divergence isolated f32-sequenced multiplication: `f32(f32(vy * dt_frames) * 0.9)` | medium-high | implemented |
 
 ## Differential testing plan
 
@@ -64,7 +68,7 @@ Comparison output must identify:
 
 ## Current discrepancies
 
-Only one narrow parity claim exists: empty-flat-ground normal-speed cube motion matches the translated executable oracle trace for 240 ticks. This is not yet a claim of parity in real levels, collisions, objects or other modes.
+Narrow parity claims exist for empty-flat-ground normal-speed cube motion and three unrotated 30x30 solid-block probes (side death, top landing/held jump and ceiling death), each matching the translated executable oracle within 1e-6. This is not yet a claim of parity in real levels, general collision, objects or other modes.
 
 ## Numerical policy
 
