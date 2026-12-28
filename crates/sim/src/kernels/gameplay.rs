@@ -779,6 +779,10 @@ impl PhysicsKernel for GameplayKernel {
             }
         }
         self.update_dual_player(state, input, dt_seconds);
+        crate::advance_visual_rotation(state, dt_seconds);
+        if let Some(dual) = state.dual_player.as_deref_mut() {
+            crate::advance_visual_rotation(dual, dt_seconds);
+        }
         self.previous_jump_held = input.jump_held;
     }
 }

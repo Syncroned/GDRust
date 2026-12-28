@@ -8,6 +8,7 @@ pub mod objectdb;
 pub mod trace;
 pub mod triggers;
 pub mod version;
+pub mod visual_rotation;
 pub mod world;
 
 pub use camera::FollowCamera;
@@ -19,6 +20,7 @@ pub use kernels::{
 pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
 pub use triggers::{TriggerRuntime, TriggerScene};
+pub use visual_rotation::advance_visual_rotation;
 pub use version::{GameVersion, VersionedBehavior};
 
 /// Player speed multipliers and their empirically calibrated effective horizontal speeds.

@@ -52,3 +52,5 @@ For equivalent level positions and input/camera state:
 ## Known differences
 
 The renderer can produce recognizable static object compositions for local comparison levels, but it is not yet visually equivalent to Geometry Dash 2.2. Major ordering, color, generated-glow, background/ground, animation, camera-effect and particle gaps remain.
+
+- Mode-specific visual player rotation is reconstructed and advanced independently from collision hitboxes.
