@@ -5,6 +5,7 @@ pub mod kernels;
 pub mod level;
 pub mod objectdb;
 pub mod trace;
+pub mod triggers;
 pub mod version;
 pub mod world;
 
@@ -15,6 +16,7 @@ pub use kernels::{
 };
 pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
+pub use triggers::{TriggerRuntime, TriggerScene};
 pub use version::{GameVersion, VersionedBehavior};
 
 /// Player speed multipliers and their empirically calibrated effective horizontal speeds.

@@ -43,7 +43,7 @@ Not implemented:
 - Dual mode.
 - Platformer movement.
 - Checkpoints/respawning.
-- Trigger timing interactions.
+- Trigger timing interactions; the standalone trigger runtime foundation is not yet oracle-validated or integrated into physics collision.
 
 `NullPhysicsKernel` remains a non-canonical scaffold for scheduling tests only. Physics kernels are evidence-backed but still partial.
 

@@ -177,6 +177,12 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Leading-edge landing is extremely permissive: a block centered at x178 can be landed on from a tiny horizontal overlap, while moving the block to x180 turns the same trajectory into lethal side contact. `cube_block_edges.json` validates both outcomes.
 - Similar wrong-orientation hysteresis appears in mini ball/spider floor traces, but cross-mode timing and semantics are not yet generalized.
 
+### Trigger runtime reconstruction
+
+- GDPlayer's trigger runtime documents the core activation model: non-spawn, non-touch triggers fire in x-order as the player/camera sweep crosses their x position; prop62 marks spawn-only triggers, prop11 marks proximity/touch triggers, and prop87/104 permits reactivation. Toggle triggers maintain disabled groups that also prevent member triggers from firing.
+- Core object properties reconstructed for the initial foundation: move id901 uses target group prop51, delta props28/29, duration prop10, easing prop30 and easing-rate prop85; rotate id1346 uses degrees props68/69, center group prop71 and lock prop70; scale id2067 uses scale props150/151 and center group prop71; alpha id1007 uses opacity prop35 as a group-level opacity mod; toggle id1049 uses activation prop56; spawn id1268 uses delay prop63.
+- GDPlayer also reconstructs `GameToolbox::getEasedValue` easing ids 0–18, including GD-specific ease-out power behavior, elastic rate periods, bounce, exponential, sine and back curves. GDRust now implements that table in a standalone trigger runtime. Color, pulse, area, lock-move, spawn-order and trigger-to-collision/render coupling remain open.
+
 ### Teleport target resolution
 
 - GDPlayer's reconstructed world builder documents the 2.2 teleport-linking rules: id747-style portals keep the player's x axis and target a synthesized marker at `y + prop54`; prop51 group-linked portals resolve through another object carrying that group in prop57/64/67; smooth teleport ids2064/2902 use the member object's full x/y position. Props351–354 control entry-offset preservation, x/y preservation and the gravity mode.

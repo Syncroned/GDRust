@@ -36,12 +36,13 @@ Implemented and test-covered:
 - Oracle-validated normal-gravity spider pad auto-teleport and airborne spider-orb input teleport, including the spider-specific 27x27 outer interaction rectangle.
 - Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence.
 - Decompilation-backed flying-mode ring coefficients and teleport portal/orb target resolution, both explicitly marked oracle-unvalidated.
+- Initial modular trigger scene/runtime foundation for crossing, touch, spawn-delay, group-toggle, move, rotate, scale and alpha triggers, including the reconstructed GD easing table; it is unit-tested but not yet oracle-validated or coupled to rendering/collision.
 
 Not implemented / not canonical yet:
 
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects and much richer original collision semantics are missing.
 - Toggle orbs, reverse-gravity spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing; teleport behavior exists but lacks oracle validation.
-- No trigger execution.
+- Trigger execution is foundational only: basic move/rotate/scale/alpha/toggle/spawn behavior exists, but color/pulse/area/lock/gameplay triggers and oracle validation are missing.
 - Camera behavior is only a first horizontal follow approximation.
 - Object rendering is partial and lacks glow blending, exact color inheritance, child hierarchies, particles, camera effects and exact visual parity.
 - Real user-supplied `.gmd` comparison fixtures are available locally but intentionally excluded from the public repository; no redistributable real-level regression corpus exists yet.
