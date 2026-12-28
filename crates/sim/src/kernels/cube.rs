@@ -128,7 +128,7 @@ impl CubeKernel {
                     state.velocity_y = if state.upside_down { -11.18 } else { 11.18 };
                 }
                 RingKind::Black => {
-                    state.velocity_y = -15.0;
+                    state.velocity_y = if state.upside_down { 15.0 } else { -15.0 };
                 }
                 RingKind::Red => {
                     state.velocity_y = if state.upside_down { -15.428 } else { 15.428 };
