@@ -66,6 +66,18 @@ pub enum DynamicCollisionShape {
     Solid,
     HazardRect,
     HazardCircle { radius: f64 },
+    Slope,
+    ModePortal(GameMode),
+    SpeedPortal(PlayerSpeed),
+    Pad(PadKind),
+    Ring(RingKind),
+    GravityPortal { inverse: bool, toggle: bool },
+    SizePortal { mini: bool },
+    SpiderPad { facing_down: bool },
+    SpiderOrb { facing_down: bool },
+    DashStop,
+    DualPortal { exit: bool },
+    MirrorPortal { mirrored: bool },
 }
 
 /// Authored collision geometry for an object that belongs to a trigger group and can therefore
@@ -282,6 +294,42 @@ impl StaticLevelCollision {
                 } else {
                     DynamicCollisionShape::HazardRect
                 })
+            } else if hitbox.object_type == 25 {
+                Some(DynamicCollisionShape::Slope)
+            } else if let Some(mode) = portal_mode {
+                Some(DynamicCollisionShape::ModePortal(mode))
+            } else if let Some(speed) = portal_speed {
+                Some(DynamicCollisionShape::SpeedPortal(speed))
+            } else if let Some(kind) = pad_kind {
+                Some(DynamicCollisionShape::Pad(kind))
+            } else if let Some(kind) = ring_kind {
+                Some(DynamicCollisionShape::Ring(kind))
+            } else if hitbox.object_type == 42 {
+                Some(DynamicCollisionShape::GravityPortal {
+                    inverse: false,
+                    toggle: true,
+                })
+            } else if let Some(inverse) = gravity_inverse {
+                Some(DynamicCollisionShape::GravityPortal {
+                    inverse,
+                    toggle: false,
+                })
+            } else if let Some(mini) = size_mini {
+                Some(DynamicCollisionShape::SizePortal { mini })
+            } else if hitbox.object_type == 43 {
+                Some(DynamicCollisionShape::SpiderOrb { facing_down })
+            } else if hitbox.object_type == 44 {
+                Some(DynamicCollisionShape::SpiderPad { facing_down })
+            } else if hitbox.object_type == 14 || hitbox.object_type == 15 {
+                Some(DynamicCollisionShape::MirrorPortal {
+                    mirrored: hitbox.object_type == 14,
+                })
+            } else if hitbox.object_type == 23 || hitbox.object_type == 24 {
+                Some(DynamicCollisionShape::DualPortal {
+                    exit: hitbox.object_type == 24,
+                })
+            } else if id == 1829 {
+                Some(DynamicCollisionShape::DashStop)
             } else {
                 None
             };
@@ -303,9 +351,11 @@ impl StaticLevelCollision {
                 out.stats.imported_solids += 1;
             } else if hitbox.object_type == 25 {
                 if quarter_rotation && quarter_turns.rem_euclid(4) == 0 {
-                    out.slopes.push(SlopeObject {
-                        bounds: collision_box,
-                    });
+                    if !dynamic_collision {
+                        out.slopes.push(SlopeObject {
+                            bounds: collision_box,
+                        });
+                    }
                     out.stats.imported_slopes += 1;
                 } else {
                     out.stats.unsupported_objects += 1;
@@ -331,75 +381,97 @@ impl StaticLevelCollision {
                 }
                 out.stats.imported_hazards += 1;
             } else if let Some(mode) = portal_mode {
-                out.mode_portals.push(ModePortal {
-                    collision: collision_box,
-                    mode,
-                });
+                if !dynamic_collision {
+                    out.mode_portals.push(ModePortal {
+                        collision: collision_box,
+                        mode,
+                    });
+                }
                 out.stats.imported_mode_portals += 1;
             } else if let Some(speed) = portal_speed {
-                out.speed_portals.push(SpeedPortal {
-                    x: f64::from(x),
-                    collision: collision_box,
-                    speed,
-                });
+                if !dynamic_collision {
+                    out.speed_portals.push(SpeedPortal {
+                        x: f64::from(x),
+                        collision: collision_box,
+                        speed,
+                    });
+                }
                 out.stats.imported_speed_portals += 1;
             } else if let Some(kind) = pad_kind {
-                out.pads.push(JumpPad {
-                    kind,
-                    collision: collision_box,
-                });
+                if !dynamic_collision {
+                    out.pads.push(JumpPad {
+                        kind,
+                        collision: collision_box,
+                    });
+                }
                 out.stats.imported_pads += 1;
             } else if let Some(kind) = ring_kind {
-                out.rings.push(JumpRing {
-                    kind,
-                    collision: collision_box,
-                });
+                if !dynamic_collision {
+                    out.rings.push(JumpRing {
+                        kind,
+                        collision: collision_box,
+                    });
+                }
                 out.stats.imported_rings += 1;
             } else if hitbox.object_type == 42 {
-                out.gravity_portals.push(GravityPortal {
-                    inverse: false,
-                    toggle: true,
-                    collision: collision_box,
-                });
+                if !dynamic_collision {
+                    out.gravity_portals.push(GravityPortal {
+                        inverse: false,
+                        toggle: true,
+                        collision: collision_box,
+                    });
+                }
                 out.stats.imported_gravity_portals += 1;
             } else if let Some(inverse) = gravity_inverse {
-                out.gravity_portals.push(GravityPortal {
-                    inverse,
-                    toggle: false,
-                    collision: collision_box,
-                });
+                if !dynamic_collision {
+                    out.gravity_portals.push(GravityPortal {
+                        inverse,
+                        toggle: false,
+                        collision: collision_box,
+                    });
+                }
                 out.stats.imported_gravity_portals += 1;
             } else if let Some(mini) = size_mini {
-                out.size_portals.push(SizePortal {
-                    mini,
-                    collision: collision_box,
-                });
+                if !dynamic_collision {
+                    out.size_portals.push(SizePortal {
+                        mini,
+                        collision: collision_box,
+                    });
+                }
                 out.stats.imported_size_portals += 1;
             } else if hitbox.object_type == 43 {
-                out.spider_orbs.push(OrientedCollisionObject {
-                    collision: collision_box,
-                    facing_down,
-                });
+                if !dynamic_collision {
+                    out.spider_orbs.push(OrientedCollisionObject {
+                        collision: collision_box,
+                        facing_down,
+                    });
+                }
                 out.stats.imported_spider_orbs += 1;
             } else if hitbox.object_type == 44 {
                 let center_x = (collision_box.left + collision_box.right) * 0.5;
                 let center_y = (collision_box.bottom + collision_box.top) * 0.5;
-                out.spider_pads.push(OrientedCollisionObject {
-                    collision: SolidBox::from_internal_center(center_x, center_y, width, height),
-                    facing_down,
-                });
+                if !dynamic_collision {
+                    out.spider_pads.push(OrientedCollisionObject {
+                        collision: SolidBox::from_internal_center(center_x, center_y, width, height),
+                        facing_down,
+                    });
+                }
                 out.stats.imported_spider_pads += 1;
             } else if hitbox.object_type == 14 || hitbox.object_type == 15 {
-                out.mirror_portals.push(MirrorPortal {
-                    collision: collision_box,
-                    mirrored: hitbox.object_type == 14,
-                });
+                if !dynamic_collision {
+                    out.mirror_portals.push(MirrorPortal {
+                        collision: collision_box,
+                        mirrored: hitbox.object_type == 14,
+                    });
+                }
                 out.stats.imported_mirror_portals += 1;
             } else if hitbox.object_type == 23 || hitbox.object_type == 24 {
-                out.dual_portals.push(DualPortal {
-                    collision: collision_box,
-                    exit: hitbox.object_type == 24,
-                });
+                if !dynamic_collision {
+                    out.dual_portals.push(DualPortal {
+                        collision: collision_box,
+                        exit: hitbox.object_type == 24,
+                    });
+                }
                 out.stats.imported_dual_portals += 1;
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
                 let bool_property = |key: &str| object.get(key) == Some("1");
@@ -463,7 +535,9 @@ impl StaticLevelCollision {
                 });
                 out.stats.imported_teleport_portals += 1;
             } else if id == 1829 {
-                out.dash_stops.push(collision_box);
+                if !dynamic_collision {
+                    out.dash_stops.push(collision_box);
+                }
                 out.stats.imported_dash_stops += 1;
             }
         }

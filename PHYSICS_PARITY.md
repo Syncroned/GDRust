@@ -124,3 +124,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Practice checkpoint orchestration restores player, kernel latch, camera and trigger-scene state; exact death-animation timing and interactive object memory outside represented triggers remain incomplete.
 
 - Grouped solid and hazard collision now tracks move/scale/toggle trigger state across all mode kernels. Rotate triggers orbit object centers, but rotated rectangular collision shapes remain approximated as axis-aligned; portals, pads, rings, slopes and other interactions are not yet dynamically synchronized.
+
+- Dynamic grouped collision now additionally rebuilds mode/speed/gravity/size/dual/mirror portals, pads, rings, spider interactions, dash stops, and unrotated slope rectangles. Teleport-portal movement and rotated interaction shapes remain unresolved.

@@ -185,6 +185,8 @@ pub struct TriggerRuntime {
     pub timers: HashMap<i32, TimerState>,
     count_watchers: Vec<CountWatcher>,
     timer_events: Vec<TimerEvent>,
+    random_state: u64,
+    sequence_positions: HashMap<usize, usize>,
     next_crossing: usize,
     pub time: f64,
     pub player_x: f64,
@@ -221,6 +223,8 @@ impl TriggerRuntime {
             timers: HashMap::new(),
             count_watchers: Vec::new(),
             timer_events: Vec::new(),
+            random_state: 0x2e22_4744_5255_5354,
+            sequence_positions: HashMap::new(),
             next_crossing: 0,
             time: 0.0,
             player_x: 0.0,
@@ -835,6 +839,14 @@ impl TriggerRuntime {
         }
     }
 
+    fn next_random_unit(&mut self) -> f64 {
+        self.random_state = self
+            .random_state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((self.random_state >> 11) as f64) / 9007199254740992.0
+    }
+
     fn activate(&mut self, trigger_index: usize) {
         let trigger = self.scene.triggers[trigger_index].clone();
         match trigger.kind {
@@ -1160,6 +1172,43 @@ impl TriggerRuntime {
                 };
                 if matches {
                     self.activate_or_disable_group(trigger.target_group, trigger.activate_group);
+                }
+            }
+            TriggerKind::Random => {
+                let group = if self.next_random_unit() * 100.0 < trigger.duration {
+                    trigger.target_group
+                } else {
+                    trigger.collision_false_group
+                };
+                if group != 0 {
+                    self.spawn_group(group);
+                }
+            }
+            TriggerKind::AdvancedRandom => {
+                let total: f64 = trigger.random_pairs.iter().map(|(_, weight)| weight.max(0.0)).sum();
+                if total > 0.0 {
+                    let mut roll = self.next_random_unit() * total;
+                    let mut selected = trigger.random_pairs.last().map(|(group, _)| *group).unwrap_or(0);
+                    for (group, weight) in &trigger.random_pairs {
+                        roll -= weight.max(0.0);
+                        if roll <= 0.0 {
+                            selected = *group;
+                            break;
+                        }
+                    }
+                    if selected != 0 {
+                        self.spawn_group(selected);
+                    }
+                }
+            }
+            TriggerKind::Sequence => {
+                if !trigger.random_pairs.is_empty() {
+                    let position = self.sequence_positions.entry(trigger_index).or_insert(0);
+                    let group = trigger.random_pairs[*position % trigger.random_pairs.len()].0;
+                    *position = (*position + 1) % trigger.random_pairs.len();
+                    if group != 0 {
+                        self.spawn_group(group);
+                    }
                 }
             }
             TriggerKind::Time => {
@@ -1743,7 +1792,7 @@ mod tests {
     #[test]
     fn item_compare_spawns_true_or_false_group() {
         let mut runtime = runtime(
-            "kA6,0;1,1,2,0,3,0,57,7;1,3620,2,0,3,0,80,1,95,2,51,7,71,8,482,1;1,901,2,0,3,0,62,1,64,7,51,7,28,10;1,901,2,0,3,0,62,1,64,8,51,7,29,20;",
+            "kA6,0;1,1,2,0,3,0,57,7;1,3620,2,0,3,0,80,1,95,2,51,7,71,8,482,1;1,901,2,0,3,0,62,1,64,7,87,1,51,7,28,10;1,901,2,0,3,0,62,1,64,8,51,7,29,20;",
         );
         runtime.set_item(1, 6.0);
         runtime.set_item(2, 2.0);
@@ -1776,6 +1825,24 @@ mod tests {
         assert!(runtime.timers[&1].running);
         runtime.advance(3.5, 0.5);
         assert_eq!(runtime.timer_value(1), 1.0);
+    }
+
+    #[test]
+    fn random_trigger_selects_group_by_chance() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,1912,2,0,3,0,10,100,51,7,71,8;1,901,2,0,3,0,62,1,64,7,87,1,51,7,28,10;",
+        );
+        runtime.advance(0.5, 0.0);
+        assert_eq!(runtime.scene.objects[0].move_offset, [10.0, 0.0]);
+    }
+
+    #[test]
+    fn advanced_random_and_sequence_spawn_configured_groups() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,2068,2,0,3,0,152,7.1.8.0;1,3607,2,1,3,0,152,7.1.8.1;1,3607,2,2,3,0,152,7.1.8.1;1,901,2,0,3,0,62,1,64,7,87,1,51,7,28,10;",
+        );
+        runtime.advance(2.5, 0.0);
+        assert_eq!(runtime.scene.objects[0].move_offset, [30.0, 0.0]);
     }
 
     #[test]

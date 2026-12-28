@@ -32,6 +32,9 @@ pub enum TriggerKind {
     Time,
     TimeEvent,
     TimeControl,
+    Random,
+    AdvancedRandom,
+    Sequence,
     TouchToggle,
     Collision,
     InstantCollision,
@@ -202,6 +205,7 @@ pub struct TriggerObject {
     pub timer_start_paused: bool,
     pub timer_dont_override: bool,
     pub timer_control_start: bool,
+    pub random_pairs: Vec<(i32, f64)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -292,6 +296,19 @@ pub fn groups(object: &LevelObject) -> Vec<i32> {
     out
 }
 
+fn parse_number_pairs(raw: Option<&str>) -> Vec<(i32, f64)> {
+    let values: Vec<f64> = raw
+        .unwrap_or("")
+        .split('.')
+        .filter_map(|part| part.parse::<f64>().ok())
+        .collect();
+    let mut out = Vec::with_capacity(values.len() / 2);
+    for index in (0..values.len().saturating_sub(1)).step_by(2) {
+        out.push((values[index] as i32, values[index + 1]));
+    }
+    out
+}
+
 fn trigger_kind(id: i32) -> Option<TriggerKind> {
     match id {
         901 => Some(TriggerKind::Move),
@@ -319,6 +336,9 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         3614 => Some(TriggerKind::Time),
         3615 => Some(TriggerKind::TimeEvent),
         3616 => Some(TriggerKind::TimeControl),
+        1912 => Some(TriggerKind::Random),
+        2068 => Some(TriggerKind::AdvancedRandom),
+        3607 => Some(TriggerKind::Sequence),
         1268 => Some(TriggerKind::Spawn),
         1595 => Some(TriggerKind::TouchToggle),
         1815 => Some(TriggerKind::Collision),
@@ -635,6 +655,7 @@ impl TriggerScene {
                     timer_start_paused: bool_property(object, "471"),
                     timer_dont_override: bool_property(object, "468"),
                     timer_control_start: bool_property(object, "472"),
+                    random_pairs: parse_number_pairs(object.get("152")),
                 });
             }
         }

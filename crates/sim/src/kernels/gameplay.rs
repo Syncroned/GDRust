@@ -1,5 +1,6 @@
 use crate::level::{
-    DualPortal, DynamicCollisionBinding, MirrorPortal, ModePortal, SpeedPortal, TeleportPortal,
+    DualPortal, DynamicCollisionBinding, DynamicCollisionShape, MirrorPortal, ModePortal,
+    SpeedPortal, TeleportPortal,
 };
 use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
@@ -8,6 +9,19 @@ use crate::{
     BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
     RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
 };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DynamicInteractionBaseline {
+    mode_portals: usize,
+    speed_portals: usize,
+    gravity_portals: usize,
+    size_portals: usize,
+    teleport_portals: usize,
+    dual_portals: usize,
+    mirror_portals: usize,
+    pads: usize,
+    rings: usize,
+}
 
 /// Dispatching kernel for mode-specific player movement and mode-portal transitions.
 ///
@@ -49,6 +63,7 @@ pub struct GameplayKernel {
     active_mode: GameMode,
     secondary_active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
+    dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
     noncube_ring_input_consumed: bool,
     previous_jump_held: bool,
     pre_mode_upside_down: bool,
@@ -94,6 +109,7 @@ impl GameplayKernel {
             active_mode: GameMode::Cube,
             secondary_active_mode: GameMode::Cube,
             noncube_pad_latches: Vec::new(),
+            dynamic_interaction_baseline: None,
             noncube_ring_input_consumed: false,
             previous_jump_held: false,
             pre_mode_upside_down: false,
@@ -107,6 +123,97 @@ impl GameplayKernel {
     pub fn sync_dynamic_collision(&mut self, scene: &crate::triggers::TriggerScene) {
         if self.dynamic_bindings.is_empty() {
             return;
+        }
+        let baseline = self.dynamic_interaction_baseline.unwrap_or(DynamicInteractionBaseline {
+            mode_portals: self.mode_portals.len(),
+            speed_portals: self.speed_portals.len(),
+            gravity_portals: self.gravity_portals.len(),
+            size_portals: self.size_portals.len(),
+            teleport_portals: self.teleport_portals.len(),
+            dual_portals: self.dual_portals.len(),
+            mirror_portals: self.mirror_portals.len(),
+            pads: self.cube.pads.len(),
+            rings: self.cube.rings.len(),
+        });
+        self.dynamic_interaction_baseline = Some(baseline);
+        self.mode_portals.truncate(baseline.mode_portals);
+        self.speed_portals.truncate(baseline.speed_portals);
+        self.gravity_portals.truncate(baseline.gravity_portals);
+        self.size_portals.truncate(baseline.size_portals);
+        self.teleport_portals.truncate(baseline.teleport_portals);
+        self.dual_portals.truncate(baseline.dual_portals);
+        self.mirror_portals.truncate(baseline.mirror_portals);
+        self.cube.pads.truncate(baseline.pads);
+        self.cube.rings.truncate(baseline.rings);
+        self.dash_stops.clear_dynamic();
+        self.cube.slopes.clear_dynamic();
+        self.secondary_cube.slopes.clear_dynamic();
+        self.spider.spider_pads.clear_dynamic();
+        self.spider.spider_orbs.clear_dynamic();
+        self.secondary_spider.spider_pads.clear_dynamic();
+        self.secondary_spider.spider_orbs.clear_dynamic();
+        for binding in &self.dynamic_bindings {
+            let Some(collision) = crate::dynamic_collision::dynamic_box(binding, scene) else {
+                continue;
+            };
+            let center_x = (collision.left + collision.right) * 0.5;
+            match binding.shape {
+                DynamicCollisionShape::ModePortal(mode) => {
+                    self.mode_portals.push(ModePortal { collision, mode });
+                }
+                DynamicCollisionShape::SpeedPortal(speed) => {
+                    self.speed_portals.push(SpeedPortal {
+                        x: center_x,
+                        collision,
+                        speed,
+                    });
+                }
+                DynamicCollisionShape::Pad(kind) => {
+                    self.cube.pads.push(crate::world::JumpPad { kind, collision });
+                }
+                DynamicCollisionShape::Ring(kind) => {
+                    self.cube.rings.push(crate::world::JumpRing { kind, collision });
+                }
+                DynamicCollisionShape::GravityPortal { inverse, toggle } => {
+                    self.gravity_portals.push(GravityPortal {
+                        inverse,
+                        toggle,
+                        collision,
+                    });
+                }
+                DynamicCollisionShape::SizePortal { mini } => {
+                    self.size_portals.push(SizePortal { mini, collision });
+                }
+                DynamicCollisionShape::SpiderPad { facing_down } => {
+                    let object = crate::world::OrientedCollisionObject {
+                        collision,
+                        facing_down,
+                    };
+                    self.spider.spider_pads.push_dynamic(object);
+                    self.secondary_spider.spider_pads.push_dynamic(object);
+                }
+                DynamicCollisionShape::SpiderOrb { facing_down } => {
+                    let object = crate::world::OrientedCollisionObject {
+                        collision,
+                        facing_down,
+                    };
+                    self.spider.spider_orbs.push_dynamic(object);
+                    self.secondary_spider.spider_orbs.push_dynamic(object);
+                }
+                DynamicCollisionShape::Slope => {
+                    let slope = crate::world::SlopeObject { bounds: collision };
+                    self.cube.slopes.push_dynamic(slope);
+                    self.secondary_cube.slopes.push_dynamic(slope);
+                }
+                DynamicCollisionShape::DashStop => self.dash_stops.push_dynamic(collision),
+                DynamicCollisionShape::DualPortal { exit } => {
+                    self.dual_portals.push(DualPortal { collision, exit });
+                }
+                DynamicCollisionShape::MirrorPortal { mirrored } => {
+                    self.mirror_portals.push(MirrorPortal { collision, mirrored });
+                }
+                _ => {}
+            }
         }
         macro_rules! sync_kernel {
             ($kernel:expr) => {

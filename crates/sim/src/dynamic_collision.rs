@@ -2,6 +2,43 @@ use crate::level::{DynamicCollisionBinding, DynamicCollisionShape};
 use crate::triggers::TriggerScene;
 use crate::world::{CircularHazard, CollisionList, HazardObject, SolidBox};
 
+/// Resolve a binding against the current trigger scene.
+///
+/// Returns the level-space transformed center and dynamic scale. Inactive or missing objects
+/// return `None`.
+pub fn transformed_binding(
+    binding: &DynamicCollisionBinding,
+    scene: &TriggerScene,
+) -> Option<([f64; 2], [f64; 2])> {
+    let object = scene
+        .objects
+        .iter()
+        .find(|object| object.ordinal == binding.ordinal)?;
+    if !object.active {
+        return None;
+    }
+    Some((
+        object.transformed_position(),
+        [
+            (object.scale_multiplier[0] * object.area_scale[0]).abs(),
+            (object.scale_multiplier[1] * object.area_scale[1]).abs(),
+        ],
+    ))
+}
+
+pub fn dynamic_box(
+    binding: &DynamicCollisionBinding,
+    scene: &TriggerScene,
+) -> Option<SolidBox> {
+    let ([x, level_y], [scale_x, scale_y]) = transformed_binding(binding, scene)?;
+    Some(SolidBox::from_level_center(
+        x,
+        level_y,
+        binding.width * scale_x,
+        binding.height * scale_y,
+    ))
+}
+
 /// Rebuild the trigger-controlled portion of rectangular/circular object collision.
 ///
 /// Move, scale and toggle state are represented. Rotation triggers affect the center position
@@ -16,19 +53,9 @@ pub fn apply_dynamic_collision(
     solids.clear_dynamic();
     hazards.clear_dynamic();
     for binding in bindings {
-        let Some(object) = scene
-            .objects
-            .iter()
-            .find(|object| object.ordinal == binding.ordinal)
-        else {
+        let Some(([x, level_y], [scale_x, scale_y])) = transformed_binding(binding, scene) else {
             continue;
         };
-        if !object.active {
-            continue;
-        }
-        let [x, level_y] = object.transformed_position();
-        let scale_x = (object.scale_multiplier[0] * object.area_scale[0]).abs();
-        let scale_y = (object.scale_multiplier[1] * object.area_scale[1]).abs();
         match binding.shape {
             DynamicCollisionShape::Solid => solids.push_dynamic(SolidBox::from_level_center(
                 x,
@@ -51,6 +78,7 @@ pub fn apply_dynamic_collision(
                     radius * scale_x.max(scale_y),
                 )));
             }
+            _ => {}
         }
     }
 }

@@ -153,6 +153,30 @@ mod tests {
     }
 
     #[test]
+    fn moving_grouped_ring_updates_gameplay_interaction_geometry() {
+        let level = parse_level_data(
+            "kA6,0;1,36,2,100,3,15,57,7;1,901,2,-10,3,0,51,7,28,100;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.dynamic_bindings.len(), 1);
+        assert!(collision.rings.is_empty());
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.rings = collision.rings.clone();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState::default(),
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        assert_eq!(runtime.kernel.cube.rings.len(), 1);
+        let before = runtime.kernel.cube.rings[0].collision;
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.kernel.cube.rings.len(), 1);
+        let after = runtime.kernel.cube.rings[0].collision;
+        assert!((after.left - before.left - 100.0).abs() < 0.0001);
+    }
+
+    #[test]
     fn removing_checkpoint_makes_respawn_restart_attempt() {
         let mut runtime = runtime();
         runtime.step(InputState::default(), 1.0 / 240.0);
