@@ -40,15 +40,27 @@ impl PhysicsKernel for UfoKernel {
         state.velocity_x = self.speed_units_per_second;
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
-        if fresh_press {
-            state.velocity_y = 7.0;
-        }
-        state.velocity_y -= if state.velocity_y >= 1.9 {
-            0.129
+        if state.upside_down {
+            if fresh_press {
+                state.velocity_y = -7.0;
+            }
+            state.velocity_y += if state.velocity_y >= 1.9 {
+                0.086
+            } else {
+                0.129
+            };
+            state.velocity_y = state.velocity_y.clamp(-15.0, 6.4);
         } else {
-            0.086
-        };
-        state.velocity_y = state.velocity_y.clamp(-6.4, 15.0);
+            if fresh_press {
+                state.velocity_y = 7.0;
+            }
+            state.velocity_y -= if state.velocity_y >= 1.9 {
+                0.129
+            } else {
+                0.086
+            };
+            state.velocity_y = state.velocity_y.clamp(-6.4, 15.0);
+        }
         self.previous_jump_held = input.jump_held;
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
@@ -61,7 +73,11 @@ impl PhysicsKernel for UfoKernel {
         state.on_ground = false;
         if state.velocity_y <= 0.0 && state.y <= self.floor_center_y {
             state.y = self.floor_center_y;
-            state.on_ground = true;
+            if state.upside_down {
+                state.velocity_y = 0.0;
+            } else {
+                state.on_ground = true;
+            }
         } else if state.velocity_y >= 0.0 && state.y >= self.ceiling_center_y {
             state.y = self.ceiling_center_y;
         }
@@ -137,4 +153,43 @@ mod tests {
             true,
         );
     }
+    #[test]
+    fn matches_upside_down_input_pattern_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/ufo_upside_pattern.json"
+        ))
+        .unwrap();
+        let mut kernel = UfoKernel::normal_speed();
+        let mut state = PlayerState {
+            y: 105.0,
+            upside_down: true,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (31..=90).contains(&sample.tick),
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
 }

@@ -40,7 +40,15 @@ impl PhysicsKernel for ShipKernel {
         state.mode = GameMode::Ship;
         state.velocity_x = self.speed_units_per_second;
 
-        if input.jump_held {
+        if state.upside_down {
+            if input.jump_held {
+                state.velocity_y -= if state.velocity_y >= 1.9 { 0.108 } else { 0.086 };
+                state.velocity_y = state.velocity_y.max(-8.0);
+            } else {
+                state.velocity_y += if state.velocity_y < 1.95 { 0.103 } else { 0.069 };
+                state.velocity_y = state.velocity_y.min(6.4);
+            }
+        } else if input.jump_held {
             state.velocity_y += if state.velocity_y < 1.9 { 0.108 } else { 0.086 };
             state.velocity_y = state.velocity_y.min(8.0);
         } else {
@@ -224,4 +232,42 @@ mod tests {
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
+    #[test]
+    fn matches_upside_down_input_pattern_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/ship_upside_pattern.json"
+        ))
+        .unwrap();
+        let mut kernel = ShipKernel::normal_speed();
+        let mut state = PlayerState {
+            y: 105.0,
+            upside_down: true,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (31..=90).contains(&sample.tick),
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected, tolerance) in [
+                ("x", state.x, sample.x, 0.000_001),
+                ("y", state.y, sample.y, 0.000_001),
+                ("vy", state.velocity_y, sample.vy, 0.000_001),
+            ] {
+                assert!(
+                    (actual - expected).abs() < tolerance,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+        }
+    }
+
 }

@@ -10,6 +10,7 @@ pub struct SwingKernel {
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
+    previous_jump_held: bool,
 }
 
 impl Default for SwingKernel {
@@ -26,6 +27,7 @@ impl SwingKernel {
             ceiling_center_y: 375.0,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
+            previous_jump_held: false,
         }
     }
 }
@@ -37,8 +39,14 @@ impl PhysicsKernel for SwingKernel {
         state.mode = GameMode::Swing;
         state.velocity_x = self.speed_units_per_second;
 
-        state.velocity_y += if input.jump_held { 0.086 } else { -0.086 };
+        let fresh_press = input.jump_held && !self.previous_jump_held;
+        if fresh_press {
+            state.upside_down = !state.upside_down;
+            state.velocity_y *= 0.8;
+        }
+        state.velocity_y += if state.upside_down { 0.086 } else { -0.086 };
         state.velocity_y = state.velocity_y.clamp(-8.0, 8.0);
+        self.previous_jump_held = input.jump_held;
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
@@ -76,6 +84,8 @@ mod tests {
         vy: f64,
         #[serde(rename = "onGround")]
         on_ground: bool,
+        #[serde(rename = "upsideDown")]
+        upside_down: bool,
     }
 
     fn assert_matches(oracle_text: &str, hold: bool) {
@@ -109,6 +119,11 @@ mod tests {
                 );
             }
             assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+            assert_eq!(
+                state.upside_down, sample.upside_down,
+                "tick {} upside_down",
+                sample.tick
+            );
         }
     }
 
@@ -127,4 +142,48 @@ mod tests {
             true,
         );
     }
+    #[test]
+    fn matches_upside_down_input_pattern_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/swing_upside_pattern.json"
+        ))
+        .unwrap();
+        let mut kernel = SwingKernel::normal_speed();
+        let mut state = PlayerState {
+            y: 105.0,
+            upside_down: true,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (31..=90).contains(&sample.tick),
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+            assert_eq!(
+                state.upside_down, sample.upside_down,
+                "tick {} upside_down",
+                sample.tick
+            );
+        }
+    }
+
 }

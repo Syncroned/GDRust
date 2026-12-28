@@ -86,6 +86,13 @@ Confidence: medium-high for the oracle's behavior; direct 2.2 binary verificatio
 - Wave vertical velocity instead uses exact nominal table values 4.186, 5.193, 6.457, 7.8 and 9.6 units per 60 Hz frame. Actual wave positional displacement is diagonal with horizontal motion, so GDRust separates the reported vertical velocity table value from the position-integration magnitude.
 - Ball flip impulse scales by speed table as 3.1860001266, 3.3540001333, 3.4260001361, 3.3690001339 and 3.3690001339 units/frame. Robot sustained jump impulse is exactly half the cube jump table (5.31, 5.59, 5.71, 5.615, 5.615), while its fall gravity table is 0.76, 0.776, 0.776, 0.78 and 0.78 units/frame. Ship, UFO, spider and swing vertical movement showed no speed-table dependence in initial input probes.
 
+### Inverted-gravity mode movement and swing input
+
+- Ship gravity inversion reverses thrust and gravity signs but preserves asymmetric acceleration thresholds. In the validated upside-down input pattern, free upward acceleration uses 0.103 below approximately 1.95 velocity and 0.069 above it, while held downward thrust uses 0.108 only at positive velocities at or above 1.9 and 0.086 otherwise. Terminal magnitudes invert to +6.4 free and -8.0 thrust.
+- UFO gravity inversion mirrors jump impulse direction and uses gravity-sign-dependent acceleration/terminal velocity. An upside-down UFO hitting the floor while moving downward has vertical velocity reset to zero without becoming grounded because gravity immediately pulls it upward again.
+- Swing-copter input is not a continuous thrust control: each fresh press toggles the player's `upsideDown` gravity state and multiplies current vertical velocity by 0.8. Release does not restore the prior direction. This corrects the earlier oversimplified held-input model while preserving the original empty-level hold trace.
+- Robot inverted gravity uses the same speed-dependent gravity magnitude with opposite sign and reaches the inverted terminal velocity 15 in long open-space probes.
+
 ### Green gravity modulator
 
 Object 2926 overlaps the player for multiple physics ticks and toggles gravity on each overlapping tick rather than latching once. `PlayerObject::flipGravity` halves vertical velocity when gravity changes. The oracle consequently oscillates gravity state every tick and converges toward small alternating vertical velocities. Residual sub-0.0003 accumulated position error remains under investigation and is likely floating-point/update-ordering related.

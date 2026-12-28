@@ -46,17 +46,29 @@ impl PhysicsKernel for RobotKernel {
         state.velocity_x = self.speed_units_per_second;
 
         if input.jump_held && !self.press_consumed && state.on_ground {
-            state.velocity_y = self.jump_velocity;
+            state.velocity_y = if state.upside_down {
+                -self.jump_velocity
+            } else {
+                self.jump_velocity
+            };
             state.on_ground = false;
             self.press_consumed = true;
             self.boost_ticks = 0;
             self.jump_active = true;
-        } else if !state.on_ground && self.jump_active {
-            if input.jump_held && self.boost_ticks < 67 {
-                state.velocity_y = self.jump_velocity;
+        } else if !state.on_ground {
+            if self.jump_active && input.jump_held && self.boost_ticks < 67 {
+                state.velocity_y = if state.upside_down {
+                    -self.jump_velocity
+                } else {
+                    self.jump_velocity
+                };
                 self.boost_ticks += 1;
             } else {
-                state.velocity_y -= self.gravity_per_frame * dt_frames;
+                if state.upside_down {
+                    state.velocity_y += self.gravity_per_frame * dt_frames;
+                } else {
+                    state.velocity_y -= self.gravity_per_frame * dt_frames;
+                }
             }
         }
         if !input.jump_held {
@@ -211,6 +223,45 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn matches_upside_down_input_pattern_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/robot_upside_pattern.json"
+        ))
+        .unwrap();
+        let mut kernel = RobotKernel::normal_speed();
+        let mut state = PlayerState {
+            y: 105.0,
+            upside_down: true,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (260..=329).contains(&sample.tick),
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_001,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
 

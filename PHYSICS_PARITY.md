@@ -14,7 +14,7 @@ Implemented:
 - First-pass unrotated rectangular solid collision for top landing, fatal side contact and fatal ceiling contact.
 - Rectangular hazard collision validated against a standard spike oracle trace.
 - Circular saw/hazard collision validated against center-aligned and vertically offset oracle traces, including the original game's imperfect center/corner-only circle test.
-- Normal-size wave, ship, UFO, ball, robot, spider, and swing-copter empty-level movement validated for both input polarities, including floor/ceiling contact where reached; wave, ball and robot speed-dependent movement is additionally validated across all five speed-table entries.
+- Normal-size wave, ship, UFO, ball, robot, spider, and swing-copter empty-level movement validated for both input polarities, including floor/ceiling contact where reached; wave, ball and robot speed-dependent movement is validated across all five speed-table entries, and ship/UFO/swing/robot inverted-gravity input patterns are oracle-validated.
 - Embedded factual object collision metadata for 2170 object IDs.
 - First horizontal follow-camera approximation validated on the flat-ground oracle trace.
 - Deterministic simulation/rendering separation at the architecture level.
@@ -58,6 +58,8 @@ Not implemented:
 | Effective normal horizontal step | Empirical trace calibration: 1.298250436782837 units per 1/240 tick | medium | implemented; public rounded speed is 311.58 units/s |
 | Wave speed scaling | Oracle trace `wave_speed_sweep.json` across coefficients 0.7, 0.9, 1.1, 1.3 and 1.6 | medium-high | vertical velocity uses exact table values 4.186, 5.193, 6.457, 7.8 and 9.6 units/frame; positional diagonal motion follows calibrated horizontal speed and matches within 1e-6 |
 | Ball and robot speed scaling | Oracle traces `ball_speed_sweep.json` and `robot_speed_sweep.json` across the same five coefficients | medium-high | speed-dependent flip/jump and robot gravity values match exactly; long accumulated y position matches within 5e-5 for ball and 2e-5 for robot due residual floating-point sequencing |
+| Inverted ship/UFO/robot movement | Oracle input-pattern traces `ship_upside_pattern.json`, `ufo_upside_pattern.json` and `robot_upside_pattern.json` | medium-high | matches within 1e-6, including inverted thrust/gravity thresholds, UFO floor impact velocity reset and robot terminal upward fall |
+| Swing-copter gravity toggling | Oracle traces `swing_hold_empty.json`, `swing_free_empty.json` and `swing_upside_pattern.json` | medium-high | fresh press toggles `upsideDown`, scales velocity by 0.8 and then acceleration follows the new gravity direction; matches within 1e-6 |
 | Basic rectangular solid collision | Oracle traces `cube_block_side_death.json`, `cube_block_landing_hold.json`, `cube_block_ceiling_death.json` | medium | exact within 1e-6 for unrotated 30x30 block probes |
 | Vertical integration precision | Oracle divergence isolated f32-sequenced multiplication: `f32(f32(vy * dt_frames) * 0.9)` | medium-high | implemented |
 | Classic and extended jump orb impulses | Oracle traces for yellow, pink, gravity, green, black and red orbs, plus `cube_yellow_ring_early_hold.json` and `cube_yellow_ring_continuous_hold.json` | medium | matches within 1e-5 in isolated probes; overlap activation does not require the press to begin inside the orb |
