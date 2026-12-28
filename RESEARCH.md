@@ -80,6 +80,11 @@ GDPlayer's decompilation of `GJBaseGameLayer::objectIntersectsCircle` shows an i
 
 Confidence: medium-high for the oracle's behavior; direct 2.2 binary verification remains pending.
 
+### Speed table and wave scaling
+
+- Speed coefficients 0.7, 0.9, 1.1, 1.3 and 1.6 produce effective horizontal speeds of approximately 251.160078, 311.580105, 387.420130, 468.000126 and 576.000195 units/s in the translated executable. The minute excess over nominal values is floating-point calibration and is preserved for horizontal motion.
+- Wave vertical velocity instead uses exact nominal table values 4.186, 5.193, 6.457, 7.8 and 9.6 units per 60 Hz frame. Actual wave positional displacement is diagonal with horizontal motion, so GDRust separates the reported vertical velocity table value from the position-integration magnitude.
+
 ### Green gravity modulator
 
 Object 2926 overlaps the player for multiple physics ticks and toggles gravity on each overlapping tick rather than latching once. `PlayerObject::flipGravity` halves vertical velocity when gravity changes. The oracle consequently oscillates gravity state every tick and converges toward small alternating vertical velocities. Residual sub-0.0003 accumulated position error remains under investigation and is likely floating-point/update-ordering related.
@@ -89,7 +94,7 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 ## Open research questions
 
 1. Which exact Geometry Dash build generated `gdsim.js`, and does it match 2.2091?
-2. What are the exact speed values for every speed portal in 2.2?
+2. How are speed portal object activations ordered relative to mode changes and collisions? The speed-table coefficients themselves are now identified as 0.7, 0.9, 1.1, 1.3 and 1.6.
 3. What is the exact input sampling and ordering relative to physics substeps?
 4. Which state variables use `f32`, `f64` or integer fixed-point-like behavior?
 5. How does the original game order object activation, collision and trigger execution within a step?

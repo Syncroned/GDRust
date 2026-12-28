@@ -9,6 +9,7 @@ use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaveKernel {
     pub speed_units_per_second: f64,
+    pub wave_frame_velocity: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
@@ -25,6 +26,7 @@ impl WaveKernel {
     pub fn normal_speed() -> Self {
         Self {
             speed_units_per_second: 311.5801048278809,
+            wave_frame_velocity: 5.193,
             floor_center_y: 100.0,
             ceiling_center_y: 380.0,
             solids: CollisionList::default(),
@@ -40,7 +42,7 @@ impl PhysicsKernel for WaveKernel {
         state.mode = GameMode::Wave;
         state.velocity_x = self.speed_units_per_second;
 
-        let frame_speed = 5.193;
+        let frame_speed = self.wave_frame_velocity;
         state.velocity_y = if input.jump_held ^ state.upside_down {
             frame_speed
         } else {
@@ -49,7 +51,9 @@ impl PhysicsKernel for WaveKernel {
 
         let dx = (self.speed_units_per_second * dt_seconds) as f32;
         state.x = ((state.x as f32) + dx) as f64;
-        let dy = (state.velocity_y * dt_frames) as f32;
+        let motion_frame_speed = self.speed_units_per_second / 60.0;
+        let vertical_direction = if state.velocity_y >= 0.0 { 1.0 } else { -1.0 };
+        let dy = (motion_frame_speed * vertical_direction * dt_frames) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
         let point = SolidBox::from_internal_center(state.x, state.y, 3.0, 3.0);
@@ -86,6 +90,17 @@ mod tests {
 
     #[derive(Deserialize)]
     struct OracleTrace {
+        samples: Vec<OracleSample>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleSweep {
+        cases: Vec<OracleCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct OracleCase {
+        name: String,
         samples: Vec<OracleSample>,
     }
 
@@ -147,5 +162,55 @@ mod tests {
             include_str!("../../../../fixtures/traces/wave_hold_empty.json"),
             true,
         );
+    }
+
+    #[test]
+    fn matches_wave_speed_sweep_oracle() {
+        let oracle: OracleSweep = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/wave_speed_sweep.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let speed = match case.name.as_str() {
+                "slow" => crate::PlayerSpeed::Slow,
+                "normal" => crate::PlayerSpeed::Normal,
+                "fast" => crate::PlayerSpeed::Fast,
+                "faster" => crate::PlayerSpeed::Faster,
+                "fastest" => crate::PlayerSpeed::Fastest,
+                other => panic!("unknown oracle speed {other}"),
+            };
+            let mut kernel = WaveKernel::normal_speed();
+            kernel.speed_units_per_second = speed.units_per_second();
+            kernel.wave_frame_velocity = speed.wave_velocity();
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: true,
+                        player2_jump_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_001,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+            }
+        }
     }
 }

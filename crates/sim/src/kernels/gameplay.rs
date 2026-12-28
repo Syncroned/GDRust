@@ -68,6 +68,7 @@ impl GameplayKernel {
         self.ball.speed_units_per_second = units;
         self.ufo.speed_units_per_second = units;
         self.wave.speed_units_per_second = units;
+        self.wave.wave_frame_velocity = speed.wave_velocity();
         self.robot.speed_units_per_second = units;
         self.spider.speed_units_per_second = units;
         self.swing.speed_units_per_second = units;

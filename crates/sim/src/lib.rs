@@ -58,6 +58,20 @@ impl PlayerSpeed {
             Self::Fastest => 0.864,
         }
     }
+
+    /// Nominal wave vertical velocity in units per 60 Hz frame.
+    ///
+    /// Unlike the minute floating-point horizontal calibration error, the executable stores
+    /// these exact speed-table values in vertical velocity.
+    pub fn wave_velocity(self) -> f64 {
+        match self {
+            Self::Slow => 4.186,
+            Self::Normal => 5.193,
+            Self::Fast => 6.457,
+            Self::Faster => 7.8,
+            Self::Fastest => 9.6,
+        }
+    }
 }
 
 /// Geometry Dash game modes relevant to the 2.2 runtime.
