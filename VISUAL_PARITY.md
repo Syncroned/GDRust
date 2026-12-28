@@ -15,14 +15,14 @@ Implemented:
 - Static level sprite compositing from `object.json` metadata.
 - Uniform/per-axis object scale, object opacity, rotation and horizontal/vertical flip transforms for root sprites and simple child parts.
 - Initial background/ground color-channel rendering.
-- Base/detail/black role tinting with primary and secondary color-channel inheritance.
-- Dedicated additive blending pipeline for metadata glow roles using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
+- Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.
+- Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
 - Player cube sprite composited at the initial state in static probe renders.
 
 Not implemented / incomplete:
 
 - Generated `_glow_` atlas frames are absent from the currently available comparison assets, so additive glow support is structurally implemented but not yet validated visually.
-- Exact color-channel inheritance, player colors, blending flags, channel opacity and HSV/lightness adjustments.
+- Exact color-channel inheritance, player colors, trigger-driven channel overrides, lightness adjustment and pulse/tint application.
 - Generated object glow, child-object hierarchies, animations and editor-specific decorations.
 - Correct z-order and object ordering across layers, batches and additive/normal groups.
 - Moving objects and trigger-driven visual state.
