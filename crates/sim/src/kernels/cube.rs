@@ -333,6 +333,7 @@ impl PhysicsKernel for CubeKernel {
         } else {
             self.jump_velocity_per_frame
         };
+        let mut integrated_gravity = false;
         if input.jump_held && state.on_ground && !self.dash_input_consumed {
             state.velocity_y = if state.upside_down {
                 -jump_velocity
@@ -350,6 +351,7 @@ impl PhysicsKernel for CubeKernel {
                 };
             }
         } else if (!self.ground_contact || self.on_slope) && !state.dashing {
+            integrated_gravity = true;
             state.velocity_y += if state.upside_down {
                 self.gravity_per_frame * dt_frames
             } else {
@@ -365,7 +367,7 @@ impl PhysicsKernel for CubeKernel {
             state.on_ground = false;
             self.ground_contact = false;
             self.ground_grace_ticks = 0;
-            if !state.dashing {
+            if !state.dashing && !integrated_gravity {
                 state.velocity_y += if state.upside_down {
                     self.gravity_per_frame * dt_frames
                 } else {

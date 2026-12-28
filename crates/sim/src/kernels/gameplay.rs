@@ -647,6 +647,25 @@ impl GameplayKernel {
                 break;
             }
         }
+        for portal in &self.size_portals {
+            if boxes_overlap(secondary_outer, portal.collision)
+                && dual.mini != portal.mini
+                && !dual.dead
+            {
+                dual.mini = portal.mini;
+                dual.scale = if portal.mini { 0.6 } else { 1.0 };
+                if !matches!(self.secondary_active_mode, GameMode::Cube | GameMode::Wave) {
+                    dual.on_ground = false;
+                }
+                secondary_outer = player_mode_outer_box_scaled(
+                    dual.x,
+                    dual.y,
+                    dual.scale,
+                    self.secondary_active_mode,
+                );
+                break;
+            }
+        }
 
         let mut primary_exit = false;
         let mut secondary_exit = false;
@@ -2328,6 +2347,7 @@ mod tests {
         y: f64,
         vy: f64,
         mode: String,
+        scale: f64,
         #[serde(rename = "upsideDown")]
         upside_down: bool,
         #[serde(rename = "onGround")]
@@ -2352,6 +2372,7 @@ mod tests {
             );
         }
         assert_eq!(actual.mode, oracle_mode(&expected.mode), "tick {tick} {label} mode");
+        assert!((actual.scale - expected.scale).abs() < 0.000_001, "tick {tick} {label} scale");
         assert_eq!(actual.upside_down, expected.upside_down, "tick {tick} {label} upside");
         assert_eq!(actual.on_ground, expected.on_ground, "tick {tick} {label} ground");
     }
@@ -2402,6 +2423,18 @@ mod tests {
             };
             kernel.cube.pads.push(pad);
             kernel.secondary_cube.pads.push(pad);
+        }
+        let mini_y = match case {
+            "mini_both" => Some(15.0),
+            "mini_companion" => Some(80.0),
+            "mini_primary" => Some(-40.0),
+            _ => None,
+        };
+        if let Some(y) = mini_y {
+            kernel.size_portals.push(crate::world::SizePortal {
+                mini: true,
+                collision: SolidBox::from_level_center(110.0, y, 31.0, 90.0),
+            });
         }
         let mut state = PlayerState {
             y: 105.0,
@@ -2472,6 +2505,13 @@ mod tests {
     #[test]
     fn matches_dual_pad_oracles() {
         for case in ["pad_primary", "pad_companion", "pad_neither"] {
+            assert_dual_case(case, None, None, |_| false);
+        }
+    }
+
+    #[test]
+    fn matches_dual_mini_portal_oracles() {
+        for case in ["mini_both", "mini_companion", "mini_primary"] {
             assert_dual_case(case, None, None, |_| false);
         }
     }
