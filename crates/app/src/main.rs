@@ -8,7 +8,7 @@ use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_sim::{
     GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
-    StaticLevelCollision,
+    StaticLevelCollision, TriggerRuntime, TriggerScene,
 };
 
 #[derive(Parser)]
@@ -143,38 +143,29 @@ fn start_speed(package: &LevelPackage) -> PlayerSpeed {
     }
 }
 
-fn level_color_channels(package: &LevelPackage) -> std::collections::HashMap<i32, [f32; 4]> {
+#[derive(Clone, Copy)]
+struct RenderChannel {
+    rgba: [f32; 4],
+    blend: bool,
+}
+
+fn level_color_channels(package: &LevelPackage) -> std::collections::HashMap<i32, RenderChannel> {
+    let runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
     let mut channels = std::collections::HashMap::new();
-    let Some(encoded) = package
-        .level
-        .header
-        .fields
-        .iter()
-        .find(|field| field.key == "kS38")
-        .map(|field| field.value.as_str())
-    else {
-        return channels;
-    };
-    for entry in encoded.split('|').filter(|entry| !entry.is_empty()) {
-        let mut red = 255.0f32;
-        let mut green = 255.0f32;
-        let mut blue = 255.0f32;
-        let mut alpha = 1.0f32;
-        let mut channel = None;
-        let parts: Vec<&str> = entry.split('_').collect();
-        for [key, value] in parts.as_chunks::<2>().0 {
-            match *key {
-                "1" => red = value.parse().unwrap_or(red),
-                "2" => green = value.parse().unwrap_or(green),
-                "3" => blue = value.parse().unwrap_or(blue),
-                "6" => channel = value.parse().ok(),
-                "7" => alpha = value.parse().unwrap_or(alpha),
-                _ => {}
-            }
-        }
-        if let Some(channel) = channel {
-            channels.insert(channel, [red / 255.0, green / 255.0, blue / 255.0, alpha]);
-        }
+    for channel in 1..=1012 {
+        let state = runtime.color_channel(channel);
+        channels.insert(
+            channel,
+            RenderChannel {
+                rgba: [
+                    state.rgb[0] as f32,
+                    state.rgb[1] as f32,
+                    state.rgb[2] as f32,
+                    state.opacity as f32,
+                ],
+                blend: state.blend,
+            },
+        );
     }
     channels
 }
@@ -190,7 +181,7 @@ fn part_tint(
     role: &str,
     primary: i32,
     secondary: i32,
-    channels: &std::collections::HashMap<i32, [f32; 4]>,
+    channels: &std::collections::HashMap<i32, RenderChannel>,
 ) -> [f32; 4] {
     if role == "black" {
         return [0.0, 0.0, 0.0, 1.0];
@@ -202,8 +193,16 @@ fn part_tint(
     };
     channels
         .get(&channel)
-        .copied()
+        .map(|channel| channel.rgba)
         .unwrap_or([1.0, 1.0, 1.0, 1.0])
+}
+
+fn part_channel(role: &str, primary: i32, secondary: i32) -> i32 {
+    if role == "detail" && secondary >= 0 {
+        secondary
+    } else {
+        primary
+    }
 }
 
 fn main() -> Result<()> {
@@ -466,7 +465,10 @@ fn main() -> Result<()> {
                             tint[3] *= object_alpha;
                             tint
                         },
-                        additive: part.role == "glow",
+                        additive: part.role == "glow"
+                            || color_channels
+                                .get(&part_channel(&part.role, primary_channel, secondary_channel))
+                                .is_some_and(|channel| channel.blend),
                     });
                 }
             }
@@ -485,7 +487,7 @@ fn main() -> Result<()> {
                     flip_y: false,
                     tint: color_channels
                         .get(&1001)
-                        .copied()
+                        .map(|channel| channel.rgba)
                         .unwrap_or([0.0, 0.4, 1.0, 1.0]),
                     additive: false,
                 },
@@ -515,7 +517,7 @@ fn main() -> Result<()> {
                 {
                     let color = color_channels
                         .get(&1000)
-                        .copied()
+                        .map(|channel| channel.rgba)
                         .unwrap_or([0.02, 0.03, 0.08, 1.0]);
                     [
                         f64::from(color[0]),
