@@ -221,6 +221,8 @@ fn main() -> Result<()> {
             kernel.cube.rings = collision.rings;
             kernel.ship.solids = collision.solids.clone();
             kernel.ship.hazards = collision.hazards.clone();
+            kernel.wave.solids = collision.solids.clone();
+            kernel.wave.hazards = collision.hazards.clone();
             kernel.gravity_portals = collision.gravity_portals;
             kernel.size_portals = collision.size_portals;
             let mut state = PlayerState {
@@ -286,6 +288,8 @@ fn main() -> Result<()> {
             kernel.speed_portals = collision.speed_portals;
             kernel.cube.pads = collision.pads;
             kernel.cube.rings = collision.rings;
+            kernel.wave.solids = collision.solids.clone();
+            kernel.wave.hazards = collision.hazards.clone();
             kernel.ship.solids = collision.solids;
             kernel.ship.hazards = collision.hazards;
             kernel.gravity_portals = collision.gravity_portals;

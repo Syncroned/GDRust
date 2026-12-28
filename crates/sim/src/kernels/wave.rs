@@ -1,3 +1,4 @@
+use crate::world::{SolidBox, boxes_overlap};
 use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 
 /// Normal-size, normal-gravity wave movement in an empty level.
@@ -10,6 +11,8 @@ pub struct WaveKernel {
     pub speed_units_per_second: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
+    pub solids: Vec<SolidBox>,
+    pub hazards: Vec<SolidBox>,
 }
 
 impl Default for WaveKernel {
@@ -24,6 +27,8 @@ impl WaveKernel {
             speed_units_per_second: 311.5801048278809,
             floor_center_y: 100.0,
             ceiling_center_y: 380.0,
+            solids: Vec::new(),
+            hazards: Vec::new(),
         }
     }
 }
@@ -46,6 +51,17 @@ impl PhysicsKernel for WaveKernel {
         state.x = ((state.x as f32) + dx) as f64;
         let dy = (state.velocity_y * dt_frames) as f32;
         state.y = ((state.y as f32) + dy) as f64;
+
+        let point = SolidBox::from_internal_center(state.x, state.y, 3.0, 3.0);
+        if !state.dead
+            && self
+                .solids
+                .iter()
+                .chain(&self.hazards)
+                .any(|object| boxes_overlap(point, *object))
+        {
+            state.dead = true;
+        }
 
         state.on_ground = false;
         if state.velocity_y < 0.0 && state.y <= self.floor_center_y {
