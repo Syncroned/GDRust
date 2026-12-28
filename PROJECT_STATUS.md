@@ -43,20 +43,20 @@ Not implemented / not canonical yet:
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and one unrotated descending-slope case are covered, but rotated/ceiling slopes, broader slope-input combinations, non-cube slope interaction, platforms, ice, moving objects and much richer original collision semantics are missing.
 - Toggle orbs, rotated spider interaction variants, dual mode, platformer mechanics, checkpoints and most advanced 2.2 systems are missing; teleport behavior exists but lacks oracle validation.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/toggle/spawn behavior exists, but color/pulse/area/lock/gameplay triggers and oracle validation are missing.
-- Camera behavior is only a first horizontal follow approximation.
-- Object rendering is partial and lacks glow blending, exact color inheritance, child hierarchies, particles, camera effects and exact visual parity.
+- Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces, but advanced camera triggers/effects are missing.
+- Object rendering is partial and still lacks generated glow assets/validation, exact color inheritance, correct z-order, child hierarchies, particles, camera effects and exact visual parity.
 - Real user-supplied `.gmd` comparison fixtures are available locally but intentionally excluded from the public repository; no redistributable real-level regression corpus exists yet.
 - No binary-derived reverse-engineering notebook entries verified against Geometry Dash 2.2.
-- No benchmark history.
+- Benchmark history exists in `PERFORMANCE.md`, but no sustained automated regression dashboard exists.
 
 ## Immediate priorities
 
-1. Acquire or generate VM-side 2.2 reference fixtures without accessing the user's machine.
-2. Build zword and establish a repeatable binary-analysis workflow.
-3. Extract verified physics constants and update ordering from available evidence.
-4. Expand the validated cube kernel beyond the flat-ground case.
-5. Expand real-level parser regression tests without redistributing copyrighted fixtures.
-6. Implement the first sprite batching path and screenshot comparison metrics.
+1. Resolve remaining oracle limitations for flying rings, dash custom properties, rotated slopes and trigger execution.
+2. Implement rotated, ceiling and non-cube slope collision with validated probes.
+3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
+4. Oracle-validate teleport behavior and implement dual, platformer and checkpoint systems.
+5. Advance renderer z-order, generated glow, color channels, background/ground geometry, animation and screenshot comparison.
+6. Continue parser/runtime performance work while preserving complete level data.
 
 ## Repository layout
 

@@ -10,34 +10,39 @@ Geometry Dash 2.2 rendering is the primary visual reference. The goal is elimina
 
 Implemented:
 
-- Headless `wgpu` offscreen render target.
-- Deterministic clear-color capture.
-- PNG readback path.
+- Custom headless `wgpu` renderer with offscreen render targets and PNG readback.
+- External sprite-atlas/plist ingestion without committing proprietary assets.
+- Static level sprite compositing from `object.json` metadata.
+- Object scale, rotation and horizontal/vertical flip transforms for root sprites and simple child parts.
+- Initial background/ground color-channel rendering.
+- Base/detail/black role tinting with primary and secondary color-channel inheritance.
+- Dedicated additive blending pipeline for metadata glow roles using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
+- Player cube sprite composited at the initial state in static probe renders.
 
-Not implemented:
+Not implemented / incomplete:
 
-- Original asset ingestion.
-- Sprite atlas decoding.
-- Object rendering.
-- Background/ground layers.
-- Color channels.
-- Blending and glow.
-- Camera transforms.
-- Particles/trails.
-- Automated screenshot alignment and difference images.
+- Generated `_glow_` atlas frames are absent from the currently available comparison assets, so additive glow support is structurally implemented but not yet validated visually.
+- Exact color-channel inheritance, player colors, blending flags, channel opacity and HSV/lightness adjustments.
+- Generated object glow, child-object hierarchies, animations and editor-specific decorations.
+- Correct z-order and object ordering across layers, batches and additive/normal groups.
+- Moving objects and trigger-driven visual state.
+- Background/ground sprite geometry, parallax, line details and texture variation.
+- Camera effects, zoom, rotation, shake and free-object camera modes.
+- Particles, trails, screen effects, UI, text and editor/helper rendering.
+- Automated screenshot alignment, perceptual comparison and categorized pixel-difference reports.
 
 ## Asset policy
 
 Original assets should be loaded from a legitimately available Geometry Dash installation or supplied asset package at runtime. They must not be committed to this repository unless redistribution rights are clear.
 
-`../gd-level-viewer/assets` contains publicly distributed sprite sheets used by that project, but ownership and redistribution constraints require caution. Treat them as a research reference, not as automatically licensed project assets.
+`../gd-level-viewer/assets` contains publicly distributed sprite sheets used by that project, but ownership and redistribution constraints require caution. Treat it as a local comparison input, not as redistributable project content.
 
 ## Comparison workflow plan
 
 For equivalent level positions and input/camera state:
 
 1. Capture original Geometry Dash output.
-2. Capture Rust renderer output.
+2. Capture the Rust renderer output.
 3. Normalize resolution, aspect ratio and presentation timing.
 4. Generate pixel-difference images.
 5. Categorize differences by subsystem: object placement, texture, color, alpha, ordering, camera, animation or effect.
@@ -45,4 +50,4 @@ For equivalent level positions and input/camera state:
 
 ## Known differences
 
-No visual parity exists yet beyond a blank deterministic capture path.
+The renderer can produce recognizable static object compositions for local comparison levels, but it is not yet visually equivalent to Geometry Dash 2.2. Major ordering, color, generated-glow, background/ground, animation, camera-effect and particle gaps remain.
