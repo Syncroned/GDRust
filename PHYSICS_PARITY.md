@@ -11,7 +11,7 @@ Geometry Dash 2.2 physics are the primary correctness target. Older-version diff
 Implemented:
 
 - Narrowly oracle-validated normal-speed cube motion on flat ground.
-- First-pass unrotated rectangular solid collision for top landing, fatal side contact and fatal ceiling contact.
+- First-pass unrotated rectangular solid collision for normal-gravity top landing and inverted-gravity underside landing, plus fatal side/ceiling contact.
 - Rectangular hazard collision validated against a standard spike oracle trace.
 - Circular saw/hazard collision validated against center-aligned and vertically offset oracle traces, including the original game's imperfect center/corner-only circle test.
 - Normal-size wave, ship, UFO, ball, robot, spider, and swing-copter empty-level movement validated for both input polarities, including floor/ceiling contact where reached; wave, ball and robot speed-dependent movement is validated across all five speed-table entries, and ship/UFO/swing/robot inverted-gravity input patterns are oracle-validated.
@@ -37,7 +37,7 @@ Partially implemented and oracle-probed:
 
 Not implemented:
 
-- Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes.
+- Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-state separation hysteresis/coyote timing after leaving solid edges is also unimplemented.
 - Teleport and toggle orb behavior; ceiling-oriented spider pad/orb variants; dash interaction with slopes, objects and mode-specific cases.
 - General object collision for non-cube modes.
 - Dual mode.
@@ -73,6 +73,7 @@ Not implemented:
 | Green gravity modulator | Oracle trace `cube_green_gravity_modulator.json`; GDPlayer decompilation of `PlayerObject::flipGravity` velocity halving | medium | matches within 3e-4; exact residual accumulation ordering unresolved |
 | Spider pad auto-teleport | Oracle trace `spider_pad_teleport.json` and spider outer rectangle probing | medium-high | matches within 1e-6 for normal-gravity floor-to-ceiling isolated probe |
 | Airborne spider orb | Oracle trace `spider_orb_airborne.json` | medium-high | matches within 1e-6 for cube-jump/spider-portal airborne-to-ceiling isolated probe |
+| Inverted-gravity solid underside landing | Oracle trace `cube_upside_solid_landing.json` | medium-high | landing, zeroed velocity and upside-down grounded state match through horizontal edge contact; post-edge ground-flag hysteresis/coyote behavior remains an open architectural gap |
 | Unrotated descending floor slope | Oracle trace `cube_slope45_downhill.json`, after repairing missing `atanf`/`atan2` imports in the local translated executable harness | medium-high | matches x/y/vy/ground state within 1e-5 for all ticks in one no-input probe and one press-at-slope jump probe; rotated, ceiling and non-cube variants remain unimplemented |
 
 

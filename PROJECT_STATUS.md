@@ -16,7 +16,7 @@ Implemented and test-covered:
 - Level object-string parsing that preserves object order, property order, unknown properties and numeric lexical text, with compact inline strings and pre-sized vectors for faster large-level startup.
 - Initial level inspection CLI: object counts, IDs, trigger count, metadata/header keys and coordinate bounds.
 - Deterministic fixed-step simulation scheduling independent of render frame rate.
-- First oracle-validated cube kernel for flat ground, unrotated rectangular solids and rectangular spike hazards.
+- First oracle-validated cube kernel for flat ground, unrotated rectangular solids (including inverted underside landing) and rectangular spike hazards.
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
 - Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior.

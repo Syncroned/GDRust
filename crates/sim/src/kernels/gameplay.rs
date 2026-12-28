@@ -1450,5 +1450,51 @@ mod tests {
         }
     }
 
+    #[test]
+    fn matches_upside_down_solid_landing_oracle() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_upside_solid_landing.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.gravity_portals.push(crate::world::GravityPortal {
+            inverse: true,
+            toggle: false,
+            collision: SolidBox::from_level_center(50.0, 15.0, 25.0, 75.0),
+        });
+        kernel
+            .cube
+            .solids
+            .push(SolidBox::from_level_center(150.0, 200.0, 30.0, 30.0));
+        let mut state = PlayerState {
+            y: 105.0,
+            on_ground: true,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1).take(138) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            for (field, actual, expected, tolerance) in [
+                ("x", state.x, sample.x, 0.000_001),
+                ("y", state.y, sample.y, 0.000_05),
+                ("vy", state.velocity_y, sample.vy, 0.000_001),
+            ] {
+                assert!(
+                    (actual - expected).abs() < tolerance,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {} onGround", sample.tick);
+            assert_eq!(
+                state.upside_down, sample.upside_down,
+                "tick {} upsideDown",
+                sample.tick
+            );
+        }
+    }
+
 }
 

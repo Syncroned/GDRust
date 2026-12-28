@@ -168,6 +168,11 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 - Black orb terminal downward impulse remains magnitude 15 rather than scaling with mini size in the isolated probe.
 - The six 140-tick `cube_mini_rings.json` cases also validate that orb activation still occurs on first overlap while input is already held after size conversion.
 
+### Inverted solid underside contact
+
+- An upside-down cube landing on the underside of an unrotated rectangular solid snaps its center to `solid.bottom - player radius`, zeroes vertical velocity and reports grounded. The first 138 ticks of `cube_upside_solid_landing.json` match exactly, including horizontal edge contact.
+- After the player moves beyond the solid edge, gravity movement resumes immediately, but the reported `onGround` flag remains true for about nine additional ticks. This demonstrates that physical contact and the exposed ground flag are separate state in the original engine. The same hysteresis appears in wrong-orientation mini ball/spider floor traces and is not yet implemented.
+
 ### Static slope collision
 
 - The unmodified local `gdsim.js` oracle was invalid for angle-dependent behavior because the x64 import implementations omitted `atanf` and double `atan2`; missing imports leave `X[0]` unchanged, making `atanf` act as an identity. For a 30x30 slope this produced the false radius `15/cos(1)` instead of `15/cos(atan(1))`. The local research harness is now patched with both imports; GDRust fixtures generated after the patch must not be mixed with pre-patch slope measurements.

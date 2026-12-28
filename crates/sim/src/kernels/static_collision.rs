@@ -28,7 +28,15 @@ pub fn collide_rectangular_objects(
     let inner = player_inner_box_scaled(state.x, state.y, state.scale);
     let mut landed = false;
     for solid in solids.overlapping(outer) {
-        if boxes_overlap(outer, solid) && inner.bottom >= solid.top {
+        if state.upside_down {
+            if boxes_overlap(outer, solid) && inner.top <= solid.bottom {
+                state.y = solid.bottom - 15.0 * state.scale;
+                state.velocity_y = 0.0;
+                state.on_ground = true;
+                landed = true;
+                break;
+            }
+        } else if boxes_overlap(outer, solid) && inner.bottom >= solid.top {
             state.y = solid.top + 15.0 * state.scale;
             state.velocity_y = 0.0;
             state.on_ground = true;
