@@ -333,3 +333,5 @@ Move trigger key100 targets the position of group71 relative to center group395 
 ## Follow triggers
 
 Trigger1347 copies the movement of center group71 into target group51 for its duration, scaled by x/y modifiers keys72/73. The runtime tracks the followed group center incrementally, so movement produced by other move/follow effects is propagated.
+
+- Item systems are reconstructed as integer counters plus timer states. Pickup (1817), Count (1611), Instant Count (1811), Item Edit (3619), Item Compare (3620), Time (3614), Time Event (3615), and Time Control (3616) follow the viewer reconstruction; typed points/attempt values are placeholders and timer events are not yet oracle-validated.

@@ -141,6 +141,31 @@ impl PulseEffect {
 /// pulse envelopes and GD's easing table are represented, while camera/screen-anchor references, tint application and gameplay-coupled
 /// triggers remain separate work.
 #[derive(Debug, Clone, PartialEq)]
+pub struct TimerState {
+    pub base: f64,
+    pub started_at: f64,
+    pub modifier: f64,
+    pub running: bool,
+    pub stop: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct TimerEvent {
+    at: f64,
+    group: i32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct CountWatcher {
+    item: i32,
+    target: i32,
+    group: i32,
+    activate_group: bool,
+    multi: bool,
+    done: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct TriggerRuntime {
     pub scene: TriggerScene,
     pub group_opacity: HashMap<i32, f64>,
@@ -156,6 +181,10 @@ pub struct TriggerRuntime {
     pub camera_transform: CameraTransform,
     pub pulses: Vec<PulseEffect>,
     pub areas: Vec<AreaEffect>,
+    pub items: HashMap<i32, i64>,
+    pub timers: HashMap<i32, TimerState>,
+    count_watchers: Vec<CountWatcher>,
+    timer_events: Vec<TimerEvent>,
     next_crossing: usize,
     pub time: f64,
     pub player_x: f64,
@@ -188,6 +217,10 @@ impl TriggerRuntime {
             camera_transform: CameraTransform::default(),
             pulses: Vec::new(),
             areas: Vec::new(),
+            items: HashMap::new(),
+            timers: HashMap::new(),
+            count_watchers: Vec::new(),
+            timer_events: Vec::new(),
             next_crossing: 0,
             time: 0.0,
             player_x: 0.0,
@@ -289,6 +322,18 @@ impl TriggerRuntime {
         self.previous_camera_y = self.camera_y;
         self.player_x = player_x;
         self.player_y = player_y;
+        let mut due_timer_groups = Vec::new();
+        self.timer_events.retain(|event| {
+            if event.at <= self.time {
+                due_timer_groups.push(event.group);
+                false
+            } else {
+                true
+            }
+        });
+        for group in due_timer_groups {
+            self.spawn_group(group);
+        }
         self.fire_due_spawns();
         self.fire_crossed_triggers();
         if jump_pressed {
@@ -705,6 +750,91 @@ impl TriggerRuntime {
         }
     }
 
+    fn item_value(&self, item: i32) -> i64 {
+        self.items.get(&item).copied().unwrap_or(0)
+    }
+
+    fn timer_value(&self, id: i32) -> f64 {
+        let Some(timer) = self.timers.get(&id) else {
+            return 0.0;
+        };
+        let value = if timer.running {
+            timer.base + (self.time - timer.started_at) * timer.modifier
+        } else {
+            timer.base
+        };
+        if timer.stop.is_some_and(|stop| value >= stop) {
+            timer.stop.unwrap_or(value)
+        } else {
+            value
+        }
+    }
+
+    fn typed_item_value(&self, value_type: i32, id: i32) -> f64 {
+        match value_type {
+            1 => self.item_value(id) as f64,
+            2 => self.timer_value(id),
+            3 => 0.0,
+            4 => self.time,
+            5 => 1.0,
+            _ => self.item_value(id) as f64,
+        }
+    }
+
+    fn arithmetic(operator: i32, a: f64, b: f64) -> f64 {
+        match operator {
+            1 => a + b,
+            2 => a - b,
+            3 => a * b,
+            4 if b != 0.0 => a / b,
+            4 => 0.0,
+            _ => b,
+        }
+    }
+
+    fn abs_negative(value: f64, mode: i32) -> f64 {
+        match mode {
+            1 => value.abs(),
+            2 => -value,
+            _ => value,
+        }
+    }
+
+    fn rounded(value: f64, mode: i32) -> f64 {
+        match mode {
+            1 => value.round(),
+            2 => value.floor(),
+            3 => value.ceil(),
+            _ => value.trunc(),
+        }
+    }
+
+    fn set_item(&mut self, item: i32, value: f64) {
+        let value = value.trunc() as i64;
+        if self.item_value(item) == value && self.items.contains_key(&item) {
+            return;
+        }
+        self.items.insert(item, value);
+        for index in 0..self.count_watchers.len() {
+            let watcher = self.count_watchers[index].clone();
+            if watcher.item != item || value != watcher.target as i64 || (watcher.done && !watcher.multi) {
+                continue;
+            }
+            self.count_watchers[index].done = true;
+            self.set_group_active(watcher.group, watcher.activate_group);
+            if watcher.activate_group {
+                self.spawn_group(watcher.group);
+            }
+        }
+    }
+
+    fn activate_or_disable_group(&mut self, group: i32, activate: bool) {
+        self.set_group_active(group, activate);
+        if activate {
+            self.spawn_group(group);
+        }
+    }
+
     fn activate(&mut self, trigger_index: usize) {
         let trigger = self.scene.triggers[trigger_index].clone();
         match trigger.kind {
@@ -988,6 +1118,206 @@ impl TriggerRuntime {
                             mods: trigger.follow_mods,
                         },
                     });
+                }
+            }
+            TriggerKind::Pickup => {
+                let current = self.item_value(trigger.item_id) as f64;
+                let value = if trigger.pickup_override {
+                    trigger.item_count as f64
+                } else {
+                    match trigger.pickup_method {
+                        1 => current * trigger.pickup_modifier,
+                        2 if trigger.pickup_modifier != 0.0 => current / trigger.pickup_modifier,
+                        2 => current,
+                        _ => current + trigger.item_count as f64,
+                    }
+                };
+                self.set_item(trigger.item_id, value);
+            }
+            TriggerKind::Count => {
+                let watcher = CountWatcher {
+                    item: trigger.item_id,
+                    target: trigger.item_count,
+                    group: trigger.target_group,
+                    activate_group: trigger.activate_group,
+                    multi: trigger.multi,
+                    done: false,
+                };
+                self.count_watchers.push(watcher);
+                if self.item_value(trigger.item_id) == trigger.item_count as i64 {
+                    let index = self.count_watchers.len() - 1;
+                    self.count_watchers[index].done = true;
+                    self.activate_or_disable_group(trigger.target_group, trigger.activate_group);
+                }
+            }
+            TriggerKind::InstantCount => {
+                let value = self.item_value(trigger.item_id);
+                let target = trigger.item_count as i64;
+                let matches = match trigger.compare_mode {
+                    1 => value > target,
+                    2 => value < target,
+                    _ => value == target,
+                };
+                if matches {
+                    self.activate_or_disable_group(trigger.target_group, trigger.activate_group);
+                }
+            }
+            TriggerKind::Time => {
+                let id = trigger.item_id;
+                let existing = self.timer_value(id);
+                let already_active = self
+                    .timers
+                    .get(&id)
+                    .is_some_and(|timer| timer.running && existing != 0.0);
+                if trigger.timer_dont_override && already_active {
+                    return;
+                }
+                let stop = if trigger.timer_stop_enabled && trigger.timer_stop > trigger.timer_start {
+                    Some(trigger.timer_stop)
+                } else {
+                    None
+                };
+                let running = !trigger.timer_start_paused;
+                self.timers.insert(
+                    id,
+                    TimerState {
+                        base: trigger.timer_start,
+                        started_at: self.time,
+                        modifier: if trigger.timer_mod == 0.0 { 1.0 } else { trigger.timer_mod },
+                        running,
+                        stop,
+                    },
+                );
+                if running && let Some(stop) = stop && trigger.target_group != 0 {
+                    self.timer_events.push(TimerEvent {
+                        at: self.time
+                            + (stop - trigger.timer_start)
+                                / if trigger.timer_mod == 0.0 { 1.0 } else { trigger.timer_mod },
+                        group: trigger.target_group,
+                    });
+                }
+            }
+            TriggerKind::TimeEvent => {
+                let id = trigger.item_id;
+                if self
+                    .timers
+                    .get(&id)
+                    .is_some_and(|timer| timer.running)
+                    && trigger.target_group != 0
+                {
+                    let current = self.timer_value(id);
+                    let target_time = trigger.timer_stop;
+                    if target_time >= current {
+                        let modifier = self.timers[&id].modifier;
+                        self.timer_events.push(TimerEvent {
+                            at: self.time + (target_time - current) / modifier,
+                            group: trigger.target_group,
+                        });
+                    }
+                }
+            }
+            TriggerKind::TimeControl => {
+                let id = trigger.item_id;
+                let current = self.timer_value(id);
+                if let Some(timer) = self.timers.get_mut(&id) {
+                    if trigger.timer_control_start {
+                        if !timer.running {
+                            timer.running = true;
+                            timer.base = current;
+                            timer.started_at = self.time;
+                        }
+                    } else {
+                        timer.base = current;
+                        timer.running = false;
+                    }
+                }
+            }
+            TriggerKind::ItemEdit => {
+                let first = Self::abs_negative(
+                    self.typed_item_value(trigger.item_type1, trigger.item_id),
+                    trigger.item_abs1,
+                );
+                let has_second = trigger.item_id2 != 0
+                    || matches!(trigger.item_type2, 3..=5);
+                let mut result = if has_second {
+                    Self::arithmetic(
+                        trigger.item_operator,
+                        first,
+                        Self::abs_negative(
+                            self.typed_item_value(trigger.item_type2, trigger.item_id2),
+                            trigger.item_abs2,
+                        ),
+                    )
+                } else {
+                    first
+                };
+                if trigger.item_mod_value != 1.0 {
+                    result = Self::arithmetic(
+                        trigger.item_mod_operator,
+                        result,
+                        trigger.item_mod_value,
+                    );
+                }
+                result = Self::rounded(result, trigger.item_round1);
+                let target = trigger.target_group;
+                let current = self.typed_item_value(trigger.item_target_type, target);
+                let output = if trigger.assign_operator == 0 {
+                    result
+                } else {
+                    Self::arithmetic(trigger.assign_operator, current, result)
+                };
+                let output = Self::rounded(output, trigger.item_round2);
+                if trigger.item_target_type == 2 {
+                    let timer = self.timers.entry(target).or_insert(TimerState {
+                        base: 0.0,
+                        started_at: self.time,
+                        modifier: 1.0,
+                        running: false,
+                        stop: None,
+                    });
+                    timer.base = output;
+                    timer.started_at = self.time;
+                } else {
+                    self.set_item(target, output);
+                }
+            }
+            TriggerKind::ItemCompare => {
+                let first = Self::rounded(
+                    Self::arithmetic(
+                        trigger.assign_operator,
+                        Self::abs_negative(
+                            self.typed_item_value(trigger.item_type1, trigger.item_id),
+                            trigger.item_abs1,
+                        ),
+                        trigger.item_mod_value,
+                    ),
+                    trigger.item_round1,
+                );
+                let second = Self::rounded(
+                    Self::arithmetic(
+                        trigger.item_operator,
+                        Self::abs_negative(
+                            self.typed_item_value(trigger.item_type2, trigger.item_id2),
+                            trigger.item_abs2,
+                        ),
+                        trigger.item_second_mod_value,
+                    ),
+                    trigger.item_round2,
+                );
+                let matches = match trigger.item_mod_operator {
+                    1 => first > second,
+                    2 => first >= second,
+                    3 => first < second,
+                    4 => first <= second,
+                    _ => (first - second).abs() <= trigger.compare_tolerance,
+                };
+                let group = if matches {
+                    trigger.target_group
+                } else {
+                    trigger.collision_false_group
+                };
+                if group != 0 {
+                    self.spawn_group(group);
                 }
             }
             TriggerKind::TouchToggle
@@ -1375,6 +1705,77 @@ mod tests {
         assert_eq!(runtime.camera_transform.zoom, 2.0);
         assert_eq!(runtime.camera_transform.offset, [100.0, 50.0]);
         assert_eq!(runtime.camera_transform.rotation_degrees, 90.0);
+    }
+
+    #[test]
+    fn pickup_count_and_instant_count_update_items_and_groups() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,1817,2,0,3,0,80,1,77,5;1,1611,2,1,3,0,80,1,77,5,51,7;1,1811,2,2,3,0,80,1,77,5,51,7;",
+        );
+        runtime.advance(0.5, 0.0);
+        assert_eq!(runtime.items.get(&1), Some(&5));
+        assert!(runtime.scene.objects[0].active);
+        runtime.advance(1.5, 0.0);
+        assert!(!runtime.scene.objects[0].active);
+        runtime.set_item(1, 4.0);
+        runtime.advance(2.5, 0.0);
+        assert!(!runtime.scene.objects[0].active);
+    }
+
+    #[test]
+    fn pickup_multiply_divide_and_override_modes() {
+        let mut runtime = runtime(
+            "kA6,0;1,1817,2,0,3,0,80,1,77,3;1,1817,2,1,3,0,80,1,88,1,449,2;1,1817,2,2,3,0,80,1,88,2,449,2;1,1817,2,3,3,0,80,1,139,1,77,9;",
+        );
+        runtime.advance(3.5, 0.0);
+        assert_eq!(runtime.items.get(&1), Some(&9));
+    }
+
+    #[test]
+    fn item_edit_calculates_and_assigns_item_values() {
+        let mut runtime = runtime(
+            "kA6,0;1,1817,2,-1,3,0,80,1,77,5;1,3619,2,0,3,0,80,1,51,2,479,2,482,3;",
+        );
+        runtime.advance(0.5, 0.0);
+        assert_eq!(runtime.items.get(&2), Some(&10));
+    }
+
+    #[test]
+    fn item_compare_spawns_true_or_false_group() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,3620,2,0,3,0,80,1,95,2,51,7,71,8,482,1;1,901,2,0,3,0,62,1,64,7,51,7,28,10;1,901,2,0,3,0,62,1,64,8,51,7,29,20;",
+        );
+        runtime.set_item(1, 6.0);
+        runtime.set_item(2, 2.0);
+        runtime.advance(0.5, 0.0);
+        assert_eq!(runtime.scene.objects[0].move_offset, [10.0, 0.0]);
+    }
+
+    #[test]
+    fn time_triggers_run_stop_and_spawn_groups() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,0,3,0,57,7;1,3614,2,0,3,0,80,1,51,7,473,0.5,474,1;1,901,2,0,3,0,62,1,64,7,51,7,29,20;",
+        );
+        runtime.advance(0.5, 0.0);
+        assert!(runtime.timers[&1].running);
+        runtime.advance(1.0, 0.6);
+        assert_eq!(runtime.scene.objects[0].move_offset, [0.0, 20.0]);
+        assert_eq!(runtime.timer_value(1), 0.5);
+    }
+
+    #[test]
+    fn time_control_pauses_and_resumes_timer() {
+        let mut runtime = runtime(
+            "kA6,0;1,3614,2,0,3,0,80,1;1,3616,2,1,3,0,80,1;1,3616,2,2,3,0,80,1,472,1;",
+        );
+        runtime.advance(0.5, 0.0);
+        runtime.advance(1.5, 0.5);
+        assert!(!runtime.timers[&1].running);
+        assert_eq!(runtime.timer_value(1), 0.5);
+        runtime.advance(2.5, 0.5);
+        assert!(runtime.timers[&1].running);
+        runtime.advance(3.5, 0.5);
+        assert_eq!(runtime.timer_value(1), 1.0);
     }
 
     #[test]

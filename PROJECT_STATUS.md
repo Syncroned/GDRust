@@ -96,3 +96,5 @@ Pre-simulated rendering now applies reconstructed camera trigger zoom/offset/rot
 - LevelRuntime checkpoint orchestration now steps physics, follow camera and triggers together, captures trigger state in practice checkpoints, restores latest checkpoints, and falls back to a full attempt restart.
 
 - Runtime collision now rebuilds dynamic grouped solids/hazards from trigger state each tick and shares them across primary, dual and mode-specific kernels.
+
+- Trigger runtime now includes foundational item counters, item edit/compare, timers, count watchers, and timer-controlled group spawning.
