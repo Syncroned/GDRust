@@ -1,4 +1,4 @@
-use crate::{CameraState, PlayerState};
+use crate::{CameraState, GameMode, PlayerState};
 
 /// First canonical-camera approximation for normal horizontally scrolling cube gameplay.
 ///
@@ -27,7 +27,23 @@ impl Default for FollowCamera {
 impl FollowCamera {
     pub fn update(&self, state: &PlayerState, camera: &mut CameraState) {
         camera.x = (state.x as f32 + self.player_lead) - self.viewport_width * 0.5;
-        camera.y = self.ground_y;
+
+        let player_y = state.y as f32;
+        let vertical_offset = player_y - camera.y;
+        if vertical_offset > 226.0 {
+            camera.y = player_y - 226.0;
+        } else if matches!(
+            state.mode,
+            GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Spider | GameMode::Swing
+        ) && vertical_offset < 94.0
+        {
+            camera.y = player_y - 94.0;
+        } else if matches!(state.mode, GameMode::Cube | GameMode::Ball | GameMode::Robot)
+            && state.on_ground
+            && !state.upside_down
+        {
+            camera.y = self.ground_y;
+        }
         camera.zoom = 1.0;
     }
 }

@@ -170,7 +170,7 @@ impl Default for CameraState {
     fn default() -> Self {
         Self {
             x: 0.0,
-            y: 0.0,
+            y: 35.0,
             zoom: 1.0,
             rotation: 0.0,
         }
@@ -223,6 +223,12 @@ impl FixedStepSchedule {
 /// where reverse-engineered 2.2 behavior is inserted without coupling parsing, rendering, or tests.
 pub trait PhysicsKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64);
+}
+
+impl PhysicsKernel for Box<dyn PhysicsKernel> {
+    fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+        self.as_mut().step(state, input, dt_seconds);
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -305,4 +311,71 @@ mod tests {
         assert_eq!(simulation.camera.y, 0.0);
         assert_eq!(simulation.camera.zoom, 1.0);
     }
+    #[derive(Deserialize)]
+    struct CameraOracleTrace {
+        samples: Vec<CameraOracleSample>,
+    }
+
+    #[derive(Deserialize)]
+    struct CameraOracleSample {
+        tick: u32,
+        camera: CameraOracleValue,
+    }
+
+    #[derive(Deserialize)]
+    struct CameraOracleValue {
+        x: f32,
+        y: f32,
+        zoom: f32,
+    }
+
+    #[test]
+    fn deadzone_camera_matches_empty_level_oracles() {
+        let cases: [(Box<dyn PhysicsKernel>, &str, bool); 15] = [
+            (Box::new(CubeKernel::normal_speed()), "cube_hold_normal.json", true),
+            (Box::new(ShipKernel::normal_speed()), "ship_free_empty.json", false),
+            (Box::new(ShipKernel::normal_speed()), "ship_hold_empty.json", true),
+            (Box::new(UfoKernel::normal_speed()), "ufo_free_empty.json", false),
+            (Box::new(UfoKernel::normal_speed()), "ufo_hold_empty.json", true),
+            (Box::new(WaveKernel::normal_speed()), "wave_free_empty.json", false),
+            (Box::new(WaveKernel::normal_speed()), "wave_hold_empty.json", true),
+            (Box::new(BallKernel::normal_speed()), "ball_free_empty.json", false),
+            (Box::new(BallKernel::normal_speed()), "ball_hold_empty.json", true),
+            (Box::new(RobotKernel::normal_speed()), "robot_free_empty.json", false),
+            (Box::new(RobotKernel::normal_speed()), "robot_hold_empty.json", true),
+            (Box::new(SpiderKernel::normal_speed()), "spider_free_empty.json", false),
+            (Box::new(SpiderKernel::normal_speed()), "spider_hold_empty.json", true),
+            (Box::new(SwingKernel::normal_speed()), "swing_free_empty.json", false),
+            (Box::new(SwingKernel::normal_speed()), "swing_hold_empty.json", true),
+        ];
+        for (kernel, fixture, held) in cases {
+            let text = std::fs::read_to_string(format!(
+                "{}/../../fixtures/traces/{fixture}",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+                .unwrap_or_else(|error| panic!("{fixture}: {error}"));
+            let oracle: CameraOracleTrace = serde_json::from_str(&text).unwrap();
+            let mut simulation = Simulation::new(kernel, 240.0);
+            simulation.state.y = 105.0;
+            for sample in oracle.samples.iter().skip(1) {
+                simulation.step(InputState {
+                    jump_held: held,
+                    player2_jump_held: false,
+                });
+                assert_eq!(simulation.state.tick, u64::from(sample.tick), "{fixture} tick");
+                for (field, actual, expected) in [
+                    ("camera.x", simulation.camera.x, sample.camera.x),
+                    ("camera.y", simulation.camera.y, sample.camera.y),
+                    ("camera.zoom", simulation.camera.zoom, sample.camera.zoom),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_1,
+                        "{fixture} tick {} {field}: actual {actual:?}, oracle {expected:?}",
+                        sample.tick
+                    );
+                }
+            }
+        }
+    }
+
 }

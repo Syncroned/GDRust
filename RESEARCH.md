@@ -86,6 +86,13 @@ Confidence: medium-high for the oracle's behavior; direct 2.2 binary verificatio
 - Wave vertical velocity instead uses exact nominal table values 4.186, 5.193, 6.457, 7.8 and 9.6 units per 60 Hz frame. Actual wave positional displacement is diagonal with horizontal motion, so GDRust separates the reported vertical velocity table value from the position-integration magnitude.
 - Ball flip impulse scales by speed table as 3.1860001266, 3.3540001333, 3.4260001361, 3.3690001339 and 3.3690001339 units/frame. Robot sustained jump impulse is exactly half the cube jump table (5.31, 5.59, 5.71, 5.615, 5.615), while its fall gravity table is 0.76, 0.776, 0.776, 0.78 and 0.78 units/frame. Ship, UFO, spider and swing vertical movement showed no speed-table dependence in initial input probes.
 
+### Follow-camera deadzone
+
+- The horizontal camera-left position after each 240 Hz step is `playerX + 75 - viewportWidth / 2`; at the reference 569.6-unit-wide viewport this is the exact oracle offset.
+- Vertical camera movement is stateful rather than a direct function of player height. Once the player is more than 226 units above camera y, the camera moves up to `playerY - 226`. In ship, UFO, wave, spider and swing modes, crossing below a 94-unit lower deadzone similarly moves the camera to `playerY - 94`.
+- Cube, ball and robot instead reattach to the ground camera at y=0 while normally grounded, but still use the upper deadzone when inverted or launched high enough. This simple stateful rule matches every existing empty-level mode/input oracle trace within 1e-4.
+- Camera easing, manual camera triggers, zoom, rotation, free mode and section-dependent bounds remain separate unimplemented systems.
+
 ### Inverted-gravity mode movement and swing input
 
 - Ship gravity inversion reverses thrust and gravity signs but preserves asymmetric acceleration thresholds. In the validated upside-down input pattern, free upward acceleration uses 0.103 below approximately 1.95 velocity and 0.069 above it, while held downward thrust uses 0.108 only at positive velocities at or above 1.9 and 0.086 otherwise. Terminal magnitudes invert to +6.4 free and -8.0 thrust.
