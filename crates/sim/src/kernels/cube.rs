@@ -238,9 +238,20 @@ impl CubeKernel {
         let was_airborne = !state.on_ground;
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         let radius = 15.0 * state.scale;
+        // Engaged descents continue along the edge line beyond the rectangular end.
+        // The wide query is only a broad-phase allowance; endpoint transfer is handled below.
+        let line_extension = if was_on_slope { 200.0 } else { 0.0 };
+        let slope_contact_outer = crate::world::SolidBox {
+            left: outer.left - line_extension,
+            right: outer.right + line_extension,
+            bottom: outer.bottom,
+            top: outer.top,
+            breakable: false,
+            ice: false,
+        };
         let mut contacted = false;
-        for slope in self.slopes.overlapping(outer) {
-            if !boxes_overlap(slope.bounds, outer) {
+        for slope in self.slopes.overlapping(slope_contact_outer) {
+            if !boxes_overlap(slope.bounds, slope_contact_outer) && !was_on_slope {
                 continue;
             }
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
@@ -264,7 +275,15 @@ impl CubeKernel {
                 self.slope_cap_cooldown -= 1;
             }
             let step_down_gap = state.y - target;
+            let floor_center = 90.0 + radius;
+            let past_floor_endpoint = was_on_slope
+                && ratio < 0.35
+                // The 60x15 cube oracle transfers to the floor when the extrapolated target
+                // falls 3.2 units below the floor center; steeper validated traces use their
+                // own natural separation cadence rather than this shallow-ratio branch.
+                && target < floor_center - 12.8 * f64::from(ratio);
             let can_snap = !cap_suppressed
+                && !past_floor_endpoint
                 && if was_on_slope {
                     step_down_gap < 4.0
                         && !stationary_target
@@ -272,7 +291,11 @@ impl CubeKernel {
                 } else {
                     state.y < target
                 };
-            if can_snap {
+            if past_floor_endpoint {
+                let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
+                state.velocity_y = -slope_fall_velocity;
+                state.on_ground = false;
+            } else if can_snap {
                 if self.platformer_motion.enabled && self.platformer_slope_engaged {
                     self.platformer_motion.x_velocity_per_frame *= 0.5;
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
@@ -1484,7 +1507,7 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_5.json"),
             15.0,
             1,
-            111,
+            u64::MAX,
         );
     }
 
@@ -1494,7 +1517,7 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_75.json"),
             22.5,
             1,
-            111,
+            u64::MAX,
         );
     }
 

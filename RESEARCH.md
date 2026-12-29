@@ -412,3 +412,8 @@ Decompiled `GJBaseGameLayer::updateTimeWarp(float)` clamps the persistent multip
 ## Platformer end-time reset
 
 `PlayLayer::playPlatformerEndAnimationToPos` calls the Time Warp update path with1.0 before locking players and starting end actions. GDRust therefore resets the persistent time multiplier when an End Trigger begins either instant completion or the one-second pull. The same decompiled path also stops camera-offset tweens while preserving their current values; that camera-tween detail is not yet represented.
+
+
+## Cube shallow slope exits
+
+Extending the engaged descending edge beyond the rectangular object end also reproduces cube scaled-slope exits. The full 60x22.5 medium-shallow oracle trace matches without an additional endpoint branch, while the 60x15 shallow trace requires an empirical transfer once the extrapolated target falls 3.2 units below the floor center. First separation emits the ratio-scaled slope-fall velocity even when the floor immediately snaps position, matching the oracle airborne tick. This remains validated only for unrotated descending no-input probes at the traced ratios.
