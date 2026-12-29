@@ -321,11 +321,12 @@ impl GameplayKernel {
             }
             let center_x = (collision.left + collision.right) * 0.5;
             match binding.shape {
-                DynamicCollisionShape::Solid { breakable } => {
+                DynamicCollisionShape::Solid { breakable, ice } => {
                     if scale_x >= 0.0 && scale_y >= 0.0 {
                         template_solids.push_dynamic(
                             SolidBox::from_level_center(x, level_y, width, height)
-                                .with_breakable(breakable),
+                                .with_breakable(breakable)
+                                .with_ice(ice),
                         );
                     }
                 }

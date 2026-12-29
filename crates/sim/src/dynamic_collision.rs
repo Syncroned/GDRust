@@ -125,11 +125,12 @@ pub fn apply_dynamic_collision_near_cached(
             continue;
         }
         match binding.shape {
-            DynamicCollisionShape::Solid { breakable } => {
+            DynamicCollisionShape::Solid { breakable, ice } => {
                 if scale_x >= 0.0 && scale_y >= 0.0 {
                     solids.push_dynamic(
                         SolidBox::from_level_center(x, level_y, width, height)
-                            .with_breakable(breakable),
+                            .with_breakable(breakable)
+                            .with_ice(ice),
                     );
                 }
             }
@@ -166,7 +167,7 @@ mod tests {
         let scene = TriggerScene::from_level(&level);
         let binding = DynamicCollisionBinding {
             ordinal: 0,
-            shape: DynamicCollisionShape::Solid { breakable: false },
+            shape: DynamicCollisionShape::Solid { breakable: false, ice: false },
             x: 100.0,
             level_y: 15.0,
             width: 30.0,
@@ -201,7 +202,7 @@ mod tests {
         scene.objects[0].scale_multiplier = [-1.0, 1.0];
         let solid = DynamicCollisionBinding {
             ordinal: 0,
-            shape: DynamicCollisionShape::Solid { breakable: false },
+            shape: DynamicCollisionShape::Solid { breakable: false, ice: false },
             x: 100.0,
             level_y: 15.0,
             width: 30.0,
@@ -232,7 +233,7 @@ mod tests {
         scene.objects[0].rotation_offset = 90.0;
         let binding = DynamicCollisionBinding {
             ordinal: 0,
-            shape: DynamicCollisionShape::Solid { breakable: false },
+            shape: DynamicCollisionShape::Solid { breakable: false, ice: false },
             x: 100.0,
             level_y: 15.0,
             width: 62.0,

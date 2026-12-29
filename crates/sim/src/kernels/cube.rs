@@ -46,6 +46,7 @@ pub struct CubeKernel {
     previous_move_left_held: bool,
     previous_move_right_held: bool,
     platformer_input_locked: bool,
+    platformer_on_ice: bool,
 }
 
 impl Default for CubeKernel {
@@ -91,6 +92,7 @@ impl CubeKernel {
             previous_move_left_held: false,
             previous_move_right_held: false,
             platformer_input_locked: false,
+            platformer_on_ice: false,
         }
     }
 
@@ -149,7 +151,11 @@ impl CubeKernel {
             // Empirical x64 2.2 flat-ground friction ramp: effective per-frame coefficient
             // starts at 0.18 and grows by 0.162 per 60 Hz frame up to 0.9. The exact field
             // coupling behind this ramp remains under investigation.
-            let coefficient = (0.18 + 0.162 * self.platformer_friction_elapsed_frames).min(0.9);
+            let coefficient = if self.platformer_on_ice {
+                0.027
+            } else {
+                (0.18 + 0.162 * self.platformer_friction_elapsed_frames).min(0.9)
+            };
             self.platformer_friction_elapsed_frames += dt_frames;
             self.platformer_x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
             if self.platformer_x_velocity_per_frame.abs() < 0.01 {
@@ -160,7 +166,8 @@ impl CubeKernel {
             let direction = f64::from(self.platformer_direction);
             let opposing = self.platformer_x_velocity_per_frame != 0.0
                 && self.platformer_x_velocity_per_frame.signum() != direction;
-            let acceleration = if opposing { 0.675 } else { 0.45 };
+            let surface_scale = if self.platformer_on_ice { 0.2 } else { 1.0 };
+            let acceleration = (if opposing { 0.675 } else { 0.45 }) * surface_scale;
             let terminal = self.speed_units_per_second / 60.0;
             let signed_terminal = direction * terminal;
             let before_terminal = if direction > 0.0 {
@@ -402,6 +409,32 @@ impl CubeKernel {
         })
     }
 
+    fn update_platformer_surface(&mut self, state: &PlayerState) {
+        self.platformer_on_ice = false;
+        if !self.platformer || !state.on_ground {
+            return;
+        }
+        let half_size = 15.0 * state.scale;
+        let contact_y = if state.upside_down {
+            state.y + half_size
+        } else {
+            state.y - half_size
+        };
+        let area = crate::world::SolidBox {
+            left: state.x - half_size,
+            right: state.x + half_size,
+            bottom: contact_y - 0.1,
+            top: contact_y + 0.1,
+            breakable: false,
+            ice: false,
+        };
+        self.platformer_on_ice = self
+            .solids
+            .overlapping(area)
+            .into_iter()
+            .any(|solid| solid.ice);
+    }
+
     fn collide_static_solids(&mut self, state: &mut PlayerState) -> bool {
         if self.platformer {
             let outer = crate::world::player_outer_box_scaled(state.x, state.y, state.scale);
@@ -410,6 +443,15 @@ impl CubeKernel {
                     continue;
                 }
                 let half_width = 15.0 * state.scale;
+                let inner = crate::world::player_inner_box_scaled(state.x, state.y, state.scale);
+                let support_contact = if state.upside_down {
+                    inner.top <= solid.bottom
+                } else {
+                    inner.bottom >= solid.top
+                };
+                if support_contact {
+                    continue;
+                }
                 let center_x = (solid.left + solid.right) * 0.5;
                 if state.x < center_x && outer.right > solid.left {
                     state.x = state.x.min(solid.left - half_width);
@@ -423,7 +465,9 @@ impl CubeKernel {
             }
         }
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Cube);
-        collide_rectangular_objects(state, &self.solids, &self.hazards)
+        let landed = collide_rectangular_objects(state, &self.solids, &self.hazards);
+        self.update_platformer_surface(state);
+        landed
     }
 }
 
@@ -887,6 +931,35 @@ mod tests {
             include_str!("../../../../fixtures/traces/platformer_cube_hold_right.json"),
             CubeKernel::normal_speed(),
             |_| (true, false),
+            0.000_01,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_ice_movement() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.platformer_on_ice = true;
+        kernel.solids.push(
+            SolidBox::from_level_center(0.0, -15.0, 1000.0, 30.0).with_ice(true),
+        );
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_ice.json"),
+            kernel,
+            |tick| (tick < 40, false),
+            0.000_01,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_ice_block_movement() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.solids.push(
+            SolidBox::from_level_center(150.0, 0.0, 300.0, 30.0).with_ice(true),
+        );
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_ice_block.json"),
+            kernel,
+            |tick| (tick < 40, false),
             0.000_01,
         );
     }

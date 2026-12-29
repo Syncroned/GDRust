@@ -11,6 +11,8 @@ pub struct SolidBox {
     /// Breakable bricks remain solid support from above but do not kill the player on
     /// side/underside contact. Persistent destruction state is still modeled separately.
     pub breakable: bool,
+    /// Platformer ice surface (object property 137).
+    pub ice: bool,
 }
 
 impl SolidBox {
@@ -21,6 +23,7 @@ impl SolidBox {
             bottom: y - height * 0.5,
             top: y + height * 0.5,
             breakable: false,
+            ice: false,
         }
     }
 
@@ -30,6 +33,11 @@ impl SolidBox {
 
     pub fn with_breakable(mut self, breakable: bool) -> Self {
         self.breakable = breakable;
+        self
+    }
+
+    pub fn with_ice(mut self, ice: bool) -> Self {
+        self.ice = ice;
         self
     }
 
@@ -140,6 +148,7 @@ impl CircularHazard {
                 bottom: center_y - radius,
                 top: center_y + radius,
                 breakable: false,
+                ice: false,
             },
         }
     }
