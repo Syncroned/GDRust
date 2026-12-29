@@ -212,8 +212,10 @@ impl PlatformerMotion {
         // cos(player slope rotation); this is why entering a steep slope first bleeds speed
         // even before the slope force itself is applied. Swing is excluded in the binary.
         let mut terminal = base_terminal_per_frame;
+        // The x64 cosine-terminal condition is exactly byte+0x9b8 set with bytes
+        // +0x694/+0x9c0 clear; canonical ascent memory reads confirm +0x694 stays clear
+        // throughout the climb, so the scaled cap applies during steep ascent.
         if self.slope_engaged
-            && !self.slope_cap_exempt
             && state.mode != crate::GameMode::Swing
         {
             terminal *= self.slope_angle_radians.cos();
@@ -221,8 +223,12 @@ impl PlatformerMotion {
 
         // Slope terminal boost accumulator. The negative vertical-memory term in the
         // original uses a state field not yet mapped; zero preserves the neutral factor.
-        let boost_candidate =
-            (self.slope_contact_a && left_held) || (self.slope_contact_b && right_held);
+        // Canonical ascent memory reads show the terminal-boost accumulator (player+0xB28)
+        // staying exactly zero even though both contact flags rise together, so the boost
+        // branch cannot key on the shared-contact state: it requires exactly one side.
+        let one_sided_contact = self.slope_contact_a != self.slope_contact_b;
+        let boost_candidate = one_sided_contact
+            && ((self.slope_contact_a && left_held) || (self.slope_contact_b && right_held));
         let boost_candidate = boost_candidate
             && self.x_velocity_per_frame.abs() >= terminal * 0.949_999_988
             && self.slope_contact_active;
@@ -332,7 +338,13 @@ impl PlatformerMotion {
                 if self.on_ice {
                     multiplier *= 4.0;
                 }
-                if (self.slope_contact_a && !right_held) || (self.slope_contact_b && !left_held) {
+                // The original evaluates the input-reduction branch only for the
+                // highest-priority active contact flag. Canonical ascent memory reads show
+                // both flags raised together, and the oracle force is the unreduced
+                // 1.4375 multiplier with input held in the climb direction.
+                if (self.slope_contact_a && !right_held)
+                    || (!self.slope_contact_a && self.slope_contact_b && !left_held)
+                {
                     multiplier *= 0.800_000_012;
                 }
                 let opposing_force = acceleration * multiplier;

@@ -476,11 +476,10 @@ impl CubeKernel {
             let x_local = slope.local_x(state.x);
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
                 / (slope.bounds.right - slope.bounds.left)) as f32;
-            let platformer_edge_slack = if self.platformer_motion.enabled {
-                (self.speed_units_per_second / 240.0) as f32 * (1.0 - ratio).max(0.0)
-            } else {
-                0.0
-            };
+            // Canonical shallow-slope memory traces show surface engagement beginning
+            // exactly when the player rectangle reaches the object bounding box; the
+            // extrapolated line does not reach outside the rectangle test.
+            let platformer_edge_slack = 0.0;
             let narrow_contact_outer = crate::world::SolidBox {
                 left: outer.left - f64::from(platformer_edge_slack),
                 right: outer.right + f64::from(platformer_edge_slack),
@@ -2452,7 +2451,7 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture was generated with the harness slope-metadata defect (noncanonical direction state); canonical regeneration and horizontal friction/overspeed reconciliation are in progress, see RESEARCH.md canonical slope harness section"]
+    #[ignore = "canonical ascent now matches exactly through the climb; the capped-crest exit oscillation/launch still requires the collidedWithSlopeInternal strip-response port"]
     fn matches_platformer_slope_entry_oracle() {
         assert_platformer_slope_trace(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_canonical.json"),
@@ -2463,7 +2462,6 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture was generated with the harness slope-metadata defect (noncanonical direction state); canonical regeneration and horizontal friction/overspeed reconciliation are in progress, see RESEARCH.md canonical slope harness section"]
     fn matches_platformer_wide_slope_oracle() {
         assert_platformer_slope_trace(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_wide_canonical.json"),
@@ -2474,7 +2472,7 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture was generated with the harness slope-metadata defect (noncanonical direction state); canonical regeneration and horizontal friction/overspeed reconciliation are in progress, see RESEARCH.md canonical slope harness section"]
+    #[ignore = "canonical ascent now matches exactly through the climb; the capped-crest exit oscillation/launch still requires the collidedWithSlopeInternal strip-response port"]
     fn matches_platformer_shallow_slope_oracle() {
         assert_platformer_slope_trace(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_shallow_canonical.json"),
