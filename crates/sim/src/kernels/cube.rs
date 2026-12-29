@@ -63,6 +63,8 @@ pub struct CubeKernel {
     platformer_slope_cap_exempt: bool,
     platformer_slope_separation_applied: bool,
     platformer_slope_coyote_active: bool,
+    current_slope_top: f64,
+    current_slope_left: f64,
     platformer_dash_wall_contact: bool,
     ground_contact: bool,
     solid_support_contact: bool,
@@ -117,6 +119,8 @@ impl CubeKernel {
             platformer_slope_cap_exempt: false,
             platformer_slope_separation_applied: false,
             platformer_slope_coyote_active: false,
+            current_slope_top: 0.0,
+            current_slope_left: 0.0,
             platformer_dash_wall_contact: false,
             ground_contact: false,
             solid_support_contact: false,
@@ -505,6 +509,41 @@ impl CubeKernel {
             {
                 continue;
             }
+            // Canonical pre-slope strip port (preSlopeCollision): before the slope
+            // snap, the original collides the player against thin strip rectangles
+            // at the object edges through the ordinary solid response, and skips the
+            // snap entirely when a strip fires — but only while the object is not the
+            // already-registered current slope. The horizontal strip is one unit tall
+            // at the object top for floor slopes; the canonical crest plateau is the
+            // player standing on it exactly like flat ground.
+            let is_current_slope = self.platformer_slope_engaged
+                && (slope.bounds.top - self.current_slope_top).abs() < 0.001
+                && (slope.bounds.left - self.current_slope_left).abs() < 0.001;
+            if !is_current_slope && !ceiling && !slope.wall() {
+                let strip_top = slope.bounds.top;
+                let strip_bottom = strip_top - 1.0;
+                let horizontal_overlap = outer.right > slope.bounds.left
+                    && outer.left < slope.bounds.right;
+                let player_bottom = state.y - radius;
+                let vertical_overlap = player_bottom < strip_top
+                    && state.y + radius > strip_bottom;
+                // The original only tests the horizontal strip when the player center
+                // is at or above the strip top (preSlopeCollision floorTop branch);
+                // below-center overlap never collides, which is what lets floor-level
+                // traversal pass under it during the initial slope approach.
+                if horizontal_overlap && vertical_overlap && state.y >= strip_top {
+                    // Ordinary solid-standing resolution against the strip top.
+                    let stand_y = strip_top + radius;
+                    if state.velocity_y <= 0.0 && state.y <= stand_y + radius * 0.5 {
+                        state.y = stand_y;
+                        state.velocity_y = 0.0;
+                        state.on_ground = true;
+                        self.ground_contact = true;
+                        contacted = true;
+                        continue;
+                    }
+                }
+            }
             self.last_slope_ratio = f64::from(ratio);
             let surface = slope.surface_y(x_local);
             // Every angle-dependent slope quantity uses the original's effective
@@ -635,6 +674,8 @@ impl CubeKernel {
                     positive_motion
                 };
                 self.last_slope_target = target_world;
+                self.current_slope_top = slope.bounds.top;
+                self.current_slope_left = slope.bounds.left;
                 if capped_target && target_world == f64::from(cap_target) {
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
                         / (slope.bounds.right - slope.bounds.left);
