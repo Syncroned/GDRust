@@ -26,8 +26,8 @@ pub fn transformed_binding(
     Some((
         object.transformed_position(),
         [
-            (object.scale_multiplier[0] * object.area_scale[0]).abs(),
-            (object.scale_multiplier[1] * object.area_scale[1]).abs(),
+            object.scale_multiplier[0] * object.area_scale[0],
+            object.scale_multiplier[1] * object.area_scale[1],
         ],
     ))
 }
@@ -57,8 +57,8 @@ pub fn dynamic_box(
     Some(SolidBox::from_level_center(
         x,
         level_y,
-        binding.width * scale_x,
-        binding.height * scale_y,
+        binding.width * scale_x.abs(),
+        binding.height * scale_y.abs(),
     ))
 }
 
@@ -110,27 +110,34 @@ pub fn apply_dynamic_collision_near_cached(
         else {
             continue;
         };
-        let width = binding.width * scale_x;
-        let height = binding.height * scale_y;
+        let width = binding.width * scale_x.abs();
+        let height = binding.height * scale_y.abs();
         if x + width * 0.5 < center_x - half_width || x - width * 0.5 > center_x + half_width {
             continue;
         }
         match binding.shape {
-            DynamicCollisionShape::Solid { breakable } => solids.push_dynamic(
-                SolidBox::from_level_center(x, level_y, width, height)
-                    .with_breakable(breakable),
-            ),
+            DynamicCollisionShape::Solid { breakable } => {
+                if scale_x >= 0.0 && scale_y >= 0.0 {
+                    solids.push_dynamic(
+                        SolidBox::from_level_center(x, level_y, width, height)
+                            .with_breakable(breakable),
+                    );
+                }
+            }
             DynamicCollisionShape::HazardRect => {
                 hazards.push_dynamic(HazardObject::Rect(SolidBox::from_level_center(
                     x, level_y, width, height,
                 )));
             }
             DynamicCollisionShape::HazardCircle { radius } => {
-                hazards.push_dynamic(HazardObject::Circle(CircularHazard::from_level_center(
-                    x,
-                    level_y,
-                    radius * scale_x.max(scale_y),
-                )));
+                let dynamic_radius = radius * scale_x.max(scale_y);
+                if dynamic_radius > 0.0 {
+                    hazards.push_dynamic(HazardObject::Circle(CircularHazard::from_level_center(
+                        x,
+                        level_y,
+                        dynamic_radius,
+                    )));
+                }
             }
             _ => {}
         }
@@ -178,4 +185,35 @@ mod tests {
             .overlapping(SolidBox::from_level_center(200.0, 35.0, 1.0, 1.0))
             .is_empty());
     }
+    #[test]
+    fn dynamic_negative_scale_matches_original_shape_specific_quirks() {
+        let level = parse_level_data("kA6,0;1,1,2,100,3,15,57,7;");
+        let mut scene = TriggerScene::from_level(&level);
+        scene.objects[0].scale_multiplier = [-1.0, 1.0];
+        let solid = DynamicCollisionBinding {
+            ordinal: 0,
+            shape: DynamicCollisionShape::Solid { breakable: false },
+            x: 100.0,
+            level_y: 15.0,
+            width: 30.0,
+            height: 30.0,
+        };
+        let hazard = DynamicCollisionBinding {
+            shape: DynamicCollisionShape::HazardRect,
+            ..solid
+        };
+        let mut solids = CollisionList::default();
+        let mut hazards = CollisionList::default();
+        apply_dynamic_collision(&[solid, hazard], &scene, &mut solids, &mut hazards);
+        assert!(solids
+            .overlapping(SolidBox::from_level_center(100.0, 15.0, 1.0, 1.0))
+            .is_empty());
+        assert_eq!(
+            hazards
+                .overlapping(SolidBox::from_level_center(100.0, 15.0, 1.0, 1.0))
+                .len(),
+            1
+        );
+    }
+
 }

@@ -166,3 +166,5 @@ Teleport gravity modes 1 and 3 are oracle-validated from both gravity orientatio
 
 
 Teleport orb 3027 exact x/y transfer is oracle-validated through a 120-tick cube probe: airborne overlap plus a fresh press activates the orb, transfers to the target and preserves vertical velocity. Repeated/multi-activation edge cases, non-cube modes and group randomness remain open.
+
+Dynamic negative-scale behavior now preserves scale signs through trigger-scene transform resolution. Group-scaled rectangular solids become nonphysical when either dynamic axis scale is negative, rectangular hazards continue colliding with absolute dimensions, and circular hazards use the signed maximum axis scale; the machine-oracle dynamic `setObject` probe confirms the solid pass-through behavior. Rotated dynamic shapes remain approximations.
