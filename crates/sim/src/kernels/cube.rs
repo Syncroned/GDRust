@@ -2351,12 +2351,10 @@ mod platformer_slope_tests {
         );
     }
 
-    /// Oracle documents a strip-resolution gap: the original resolves slope penetration
-    /// along the surface normal (displacing the player horizontally as well as vertically),
-    /// while the current implementation only snaps vertically and halves horizontal velocity.
-    /// During leftward ascent the oracle player gains horizontal speed beyond flat movement
-    /// (the vertical edge-strip push-out), so this trace cannot match until the decompiled
-    /// `collidedWithSlopeInternal` strip logic is ported.
+    /// Oracle documents a slope-response gap: during leftward ascent the horizontal
+    /// halving cadence/strength differs from the every-snap-tick halving that matches
+    /// validated steep rightward descents. Matching it requires the decompiled
+    /// `collidedWithSlopeInternal` strip logic.
     #[test]
     #[ignore = "requires decompiled strip-based slope collision port"]
     fn matches_platformer_slope_leftward_ascent_oracle() {
