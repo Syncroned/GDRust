@@ -606,3 +606,15 @@ The patched harness lives at `~/oracle/gdsimcanon.js` on the VM (not redistribut
 Canonical probes: `tools/probe_platformer_slope_canonical.js`. Legacy platformer slope
 tests are ignored pending canonical regeneration; their fixtures are kept only as
 historical artifacts of the defected harness state.
+
+### Canonical ascent horizontal write pattern
+
+Memory-write watch hooks on player+0xB00 during canonical rightward ascent show the x64
+horizontal controller writes horizontal velocity twice per tick: the first write follows
+input acceleration (plus any terminal-overshoot friction), the second follows the slope
+force (plus any second friction application). In steady-state climb both writes are clean
+(input acceleration, then exactly the 1.4375-scaled opposing impulse), while the first
+five contact ticks include additional proportional friction inside both writes. This
+two-write structure — not a single composite friction step — is the exact shape the Rust
+controller must reproduce; reconciliation of the overspeed-regime coefficients is the
+active work item.
