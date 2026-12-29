@@ -168,6 +168,16 @@ struct CountWatcher {
     done: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct CameraShake {
+    elapsed: f64,
+    duration: f64,
+    strength: f64,
+    interval: f64,
+    since_noise: f64,
+    noise_index: u64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct TriggerRuntime {
     pub scene: TriggerScene,
@@ -180,8 +190,10 @@ pub struct TriggerRuntime {
     spawn_queue: Vec<(f64, i32, HashMap<i32, i32>, bool)>,
     tweens: Vec<Tween>,
     camera_tweens: Vec<CameraTween>,
+    shake: Option<CameraShake>,
     camera_rotation_target: f64,
     pub camera_transform: CameraTransform,
+    pub camera_shake_offset: [f64; 2],
     pub background_id: i32,
     pub ground_id: i32,
     pub middleground_id: i32,
@@ -232,8 +244,10 @@ impl TriggerRuntime {
             spawn_queue: Vec::new(),
             tweens: Vec::new(),
             camera_tweens: Vec::new(),
+            shake: None,
             camera_rotation_target: 0.0,
             camera_transform: CameraTransform::default(),
+            camera_shake_offset: [0.0, 0.0],
             background_id: 0,
             ground_id: 0,
             middleground_id: 0,
@@ -411,6 +425,7 @@ impl TriggerRuntime {
         self.touch_input_held = jump_held;
         self.advance_tweens(dt_seconds, player_delta, camera_delta);
         self.advance_camera_tweens(dt_seconds);
+        self.advance_camera_shake(dt_seconds);
         for pulse in &mut self.pulses {
             pulse.elapsed += dt_seconds;
         }
@@ -1286,6 +1301,18 @@ impl TriggerRuntime {
                     trigger.easing_rate,
                 );
             }
+            TriggerKind::CameraShake => {
+                if trigger.duration > 0.0 && trigger.shake_strength > 0.0 {
+                    self.shake = Some(CameraShake {
+                        elapsed: 0.0,
+                        duration: trigger.duration,
+                        strength: trigger.shake_strength.min(100.0),
+                        interval: trigger.shake_interval,
+                        since_noise: f64::INFINITY,
+                        noise_index: 0,
+                    });
+                }
+            }
             TriggerKind::Toggle => {
                 self.set_group_active(trigger.target_group, trigger.activate_group);
             }
@@ -1698,6 +1725,39 @@ impl TriggerRuntime {
             to: target,
             kind,
         });
+    }
+
+
+    fn advance_camera_shake(&mut self, dt_seconds: f64) {
+        let Some(shake) = &mut self.shake else {
+            self.camera_shake_offset = [0.0, 0.0];
+            return;
+        };
+        shake.elapsed += dt_seconds;
+        if shake.elapsed >= shake.duration {
+            self.shake = None;
+            self.camera_shake_offset = [0.0, 0.0];
+            return;
+        }
+        shake.since_noise += dt_seconds;
+        if shake.interval <= 0.0 || shake.since_noise >= shake.interval {
+            shake.since_noise = 0.0;
+            shake.noise_index = shake.noise_index.wrapping_add(1);
+            let mut seed = self
+                .random_state
+                .wrapping_add(shake.noise_index.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+            seed ^= seed >> 30;
+            seed = seed.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            seed ^= seed >> 27;
+            seed = seed.wrapping_mul(0x94d0_49bb_1331_11eb);
+            seed ^= seed >> 31;
+            let x01 = ((seed & 0xffff_ffff) as f64) / 4_294_967_295.0;
+            let y01 = (((seed >> 32) & 0xffff_ffff) as f64) / 4_294_967_295.0;
+            self.camera_shake_offset = [
+                (x01 * 2.0 - 1.0) * shake.strength,
+                (y01 * 2.0 - 1.0) * shake.strength,
+            ];
+        }
     }
 
     fn advance_camera_tweens(&mut self, dt_seconds: f64) {
@@ -2567,6 +2627,21 @@ mod tests {
             .find(|object| object.groups.contains(&7))
             .unwrap();
         assert!(target.active);
+    }
+
+    #[test]
+    fn shake_trigger_produces_bounded_camera_offset_and_expires() {
+        let level = parse_level_data("kA6,0;1,1520,2,10,3,15,10,0.1,75,12,84,0.02;");
+        let mut runtime = TriggerRuntime::new(TriggerScene::from_level(&level));
+        runtime.advance(11.0, 1.0 / 240.0);
+        runtime.advance(11.0, 1.0 / 240.0);
+        assert!(runtime.camera_shake_offset[0].abs() <= 12.0);
+        assert!(runtime.camera_shake_offset[1].abs() <= 12.0);
+        assert_ne!(runtime.camera_shake_offset, [0.0, 0.0]);
+        for _ in 0..30 {
+            runtime.advance(11.0, 1.0 / 240.0);
+        }
+        assert_eq!(runtime.camera_shake_offset, [0.0, 0.0]);
     }
 
 }
