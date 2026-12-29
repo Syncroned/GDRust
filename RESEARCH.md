@@ -618,3 +618,29 @@ five contact ticks include additional proportional friction inside both writes. 
 two-write structure — not a single composite friction step — is the exact shape the Rust
 controller must reproduce; reconciliation of the overspeed-regime coefficients is the
 active work item.
+
+### collidedWithSlopeInternal exact mechanics (ARM transcription + x64 memory verification)
+
+The genuine slope-response routine is now transcribed from the decompilation and pinned
+against canonical x64 memory reads:
+
+- `slopeYVelocity = objectHeight * playerSpeed * speedMultiplier / objectWidth` — the
+  slope-following vertical climb rate, visible at player+0x940 (per-frame scaling).
+- `m_slopeVelocity = min(1.12 / slopeAngleRadians, 1.54) * slopeYVelocity` with sign/flip
+  modifiers — visible at player+0x9BC (both shallow and wide probes cap the 1.54 factor:
+  1.29825*1.54=1.9993 and 2.5965*1.54=3.9986 exactly).
+- The snap target is `slopeYPos(playerX) + playerRadius/cos(slopeAngle)` clamped to
+  `[minY, maxY + playerRadius]` for floor slopes; the cap flags (bool_e/bool_f) latch into
+  player state (m_unk3e0/m_unk3e1) alongside the stationary-target memory m_unk3d0.
+- Engagement tolerance `float_g` is 1.0 on fresh contact and 4.0 while already on the slope
+  for uphill travel; fresh contact additionally requires overlap with the object rect
+  inset vertically by 1.0.
+- Platformer slopes test collision against a player rectangle expanded by 2 horizontally
+  and 10 vertically.
+- The platformer horizontal halving quirk is confirmed in the transcription: it requires
+  |slopeAngleDegrees| > 40, vertical velocity below -5 and positive platformer x velocity.
+- The capped-exit launch velocity is slope-velocity derived but its exact conversion is
+  still unexplained: oracle launches are 1.368 (ratio 0.25) and 2.374 (ratio 0.5) against
+  slopeVelocity magnitudes 1.9993 and 3.9986, neither a constant fraction nor a simple
+  trigonometric factor; the conversion likely happens in the slope-exit path of the main
+  player update rather than in collidedWithSlopeInternal itself.
