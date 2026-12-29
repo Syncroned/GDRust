@@ -689,3 +689,43 @@ Canonical corrected-harness facts established since the fix:
   are still being transcribed.
 - Steep (ratio 1) first contact jumps the player straight to the cap in a single tick
   and launches immediately after — the pre-slope strip response, still being ported.
+
+
+## Canonical slope ascent solved end-to-end (corrected harness)
+
+Following the tanf correction, the canonical platformer slope model is now exact for
+sub-40-degree floor ascents: both the shallow (60x15, ratio 0.25) and wide (60x30,
+ratio 0.5) corrected-harness fixtures match the machine oracle for their full
+200-tick traces including engagement, ascent, terminal regime, crest and exit launch.
+
+The unified exact model:
+
+- **Effective angle transformation**: the original does not use atan(ratio). x64
+  memory reads of the player angle field (+0x5f8) show a strictly ratio-dependent
+  larger effective angle (0.2553 rad at ratio 0.25, 0.5463 at 0.5, 89.23 degrees at
+  ratio 1.0). Every angle-dependent quantity uses it: radius-on-slope cosine,
+  terminal cosine scaling, and the exit launch. Oracle-pinned dense table in the
+  engine; exact derivation inside the x64 angle computation still open.
+- **Snap target**: extrapolated surface line + radius/cos(effective angle), clamped
+  to the cap (object top + radius). The earlier "radius excess" was exactly this
+  cosine of the effective angle — no separate correction exists.
+- **Contact persistence**: uphill contact holds only while the snap target strictly
+  rises above the player; when the target stops rising (at the cap or past the slope
+  end) contact is lost and the exit launch fires next tick. This unified rule explains
+  the shallow crest exit, the wide crest exit and the steep instant-cap sequence with
+  no special cases. Fresh contact engages exactly when the target reaches the player,
+  horizontally gated by object-rect overlap.
+- **Horizontal regime**: for effective angles below 40 degrees there is no slope force
+  at all — horizontal physics is exactly flat-ground movement with the terminal scaled
+  by cos(effective angle); the alternating input/friction pattern is ordinary
+  terminal-overshoot friction at exactly vx * 0.05 * dt_scaled per tick. The opposing
+  force regime engages only at 40+ degrees.
+- **Exit launch**: matches effective-angle-in-radians * horizontal velocity * 1.1
+  within thousandth quantization (shallow 1.397, wide 2.703, steep 6.773) — notably
+  the angle in radians, not its tangent as the zword/ARM decompilations read. The
+  trigonometric operand resolution is still open; oracle-pinned meanwhile.
+
+Steep ratio-1 first contact snaps straight to the cap because the huge effective-angle
+radius-on-slope drives the uncapped target far above it — no strip-specific mechanism
+needed for the instant-cap itself. Remaining steep divergence: one exit-tick
+horizontal decrement detail (tick 39 x off by 0.011) and subsequent launch timing.

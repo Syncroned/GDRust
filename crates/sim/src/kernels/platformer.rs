@@ -300,7 +300,9 @@ impl PlatformerMotion {
             if self.sliding || self.slope_boosted {
                 friction_coefficient = if self.direction == 0 { 0.2 } else { 0.05 };
             } else if self.slope_contact_active {
-                friction_coefficient = 0.1;
+                // Canonical corrected-harness write decomposition: the slope-contact
+                // overspeed friction is exactly vx * 0.05 * dt_scaled per tick.
+                friction_coefficient = 0.05;
             }
         }
 
@@ -317,6 +319,15 @@ impl PlatformerMotion {
         } else if self.slope_contact_b {
             slope_force_sign = 1.0;
             execute_slope_force = !right_held;
+        }
+        // Canonical corrected-harness traces show no slope force at all below 40
+        // degrees of effective angle: sub-40 ascent horizontal physics is exactly
+        // flat-ground movement with the cosine-scaled terminal, while steeper
+        // slopes engage the opposing-force regime.
+        if execute_slope_force
+            && (self.slope_angle_radians * 57.295_780_181_884_766).abs() < 40.0
+        {
+            execute_slope_force = false;
         }
         if execute_slope_force {
             let angle_degrees = (self.slope_angle_radians * 57.295_780_181_884_766).abs();
