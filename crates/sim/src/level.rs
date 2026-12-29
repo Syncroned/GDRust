@@ -85,7 +85,7 @@ pub enum DynamicCollisionShape {
     TeleportPortal {
         target_x: Option<f64>,
         target_y: Option<f64>,
-        target_ordinal: Option<usize>,
+        target_group: i32,
         preserve_entry_offset: bool,
         keep_x: bool,
         keep_y: bool,
@@ -136,11 +136,14 @@ pub struct TeleportCommand {
     pub gravity_mode: u8,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TeleportPortal {
     pub collision: SolidBox,
     pub target_x: Option<f64>,
     pub target_y: Option<f64>,
+    /// Exact target positions in internal engine coordinates for grouped multi-target portals.
+    /// Empty for linked portals and portals without a target group.
+    pub target_candidates: Vec<[f64; 2]>,
     pub preserve_entry_offset: bool,
     pub keep_x: bool,
     pub keep_y: bool,
@@ -191,11 +194,12 @@ fn object_group_list_contains(value: Option<&str>, wanted: i32) -> bool {
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct ResolvedTeleportTarget {
     target_x: Option<f64>,
     target_y: Option<f64>,
-    target_ordinal: Option<usize>,
+    target_group: i32,
+    target_candidates: Vec<[f64; 2]>,
     preserve_entry_offset: bool,
     keep_x: bool,
     keep_y: bool,
@@ -221,34 +225,40 @@ fn teleport_target_properties(
             .iter()
             .any(|key| object_group_list_contains(candidate.get(key), wanted))
     };
-    let member = (group_id != 0)
-        .then(|| {
-            level.objects.iter().find(|candidate| {
-                candidate.ordinal != object.ordinal && has_group(candidate, group_id)
+    let target_candidates = if group_id == 0 || id == 747 {
+        Vec::new()
+    } else {
+        level
+            .objects
+            .iter()
+            .filter(|candidate| candidate.ordinal != object.ordinal && has_group(candidate, group_id))
+            .filter_map(|candidate| {
+                Some([
+                    f64::from(candidate.x()?),
+                    f64::from(candidate.y()?) + 90.0,
+                ])
             })
-        })
-        .flatten();
+            .collect()
+    };
     let own_y = level_y + 90.0;
     let (target_x, target_y) = if id == 747 || group_id == 0 {
         // Linked teleport portals synthesize their paired exit object when the original
         // level loader instantiates them. Its height derives only from property 54.
         (None, Some(own_y + number_property("54")))
-    } else if let Some(member) = member {
-        (
-            member.x().map(f64::from),
-            member.y().map(|y| f64::from(y) + 90.0),
-        )
     } else {
         (None, None)
     };
-    (target_x.is_some() || target_y.is_some()).then(|| ResolvedTeleportTarget {
-        target_x,
-        target_y,
-        target_ordinal: member.map(|member| member.ordinal),
-        preserve_entry_offset: bool_property("351"),
-        keep_x: bool_property("352"),
-        keep_y: bool_property("353"),
-        gravity_mode: number_property("354") as u8,
+    (target_x.is_some() || target_y.is_some() || !target_candidates.is_empty()).then(|| {
+        ResolvedTeleportTarget {
+            target_x,
+            target_y,
+            target_group: group_id,
+            target_candidates,
+            preserve_entry_offset: bool_property("351"),
+            keep_x: bool_property("352"),
+            keep_y: bool_property("353"),
+            gravity_mode: number_property("354") as u8,
+        }
     })
 }
 
@@ -451,7 +461,7 @@ impl StaticLevelCollision {
                     |target| DynamicCollisionShape::TeleportPortal {
                         target_x: target.target_x,
                         target_y: target.target_y,
-                        target_ordinal: target.target_ordinal,
+                        target_group: target.target_group,
                         preserve_entry_offset: target.preserve_entry_offset,
                         keep_x: target.keep_x,
                         keep_y: target.keep_y,
@@ -658,6 +668,7 @@ impl StaticLevelCollision {
                         collision: collision_box,
                         target_x: target.target_x,
                         target_y: target.target_y,
+                        target_candidates: target.target_candidates.clone(),
                         preserve_entry_offset: target.preserve_entry_offset,
                         keep_x: target.keep_x,
                         keep_y: target.keep_y,
@@ -697,7 +708,7 @@ mod tests {
         let level = parse_level_data("kS38,1;1,747,2,100,3,15,54,100,351,1,353,1,354,3;");
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_teleport_portals, 1);
-        let portal = collision.teleport_portals[0];
+        let portal = &collision.teleport_portals[0];
         assert_eq!(portal.target_x, None);
         assert_eq!(portal.target_y, Some(205.0));
         assert!(portal.preserve_entry_offset);
@@ -711,7 +722,7 @@ mod tests {
         let level = parse_level_data("kS38,1;1,2902,2,100,3,15,51,7;1,914,2,300,3,200,57,7;");
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_teleport_portals, 1);
-        assert_eq!(collision.teleport_portals[0].target_y, Some(290.0));
+        assert_eq!(collision.teleport_portals[0].target_candidates, vec![[300.0, 290.0]]);
     }
 
     #[test]

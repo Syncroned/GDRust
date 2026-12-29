@@ -125,7 +125,7 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 - Grouped solid and hazard collision now tracks move/scale/toggle trigger state across all mode kernels. Rotate triggers orbit object centers, but rotated rectangular collision shapes remain approximated as axis-aligned; portals, pads, rings, slopes and other interactions are not yet dynamically synchronized.
 
-- Dynamic grouped collision now additionally rebuilds mode/speed/gravity/size/dual/mirror portals, pads, rings, spider interactions, dash stops, teleport portals/orbs, and unrotated slope rectangles. Teleport targets follow move/scale/rotate transforms of their resolved target object; multi-target random selection and rotated interaction shapes remain unresolved.
+- Dynamic grouped collision now additionally rebuilds mode/speed/gravity/size/dual/mirror portals, pads, rings, spider interactions, dash stops, teleport portals/orbs, and unrotated slope rectangles. Teleport targets follow move/scale/rotate transforms of grouped target objects, and multi-target physical portals/orbs use the decompiled original rand sequence; rotated interaction shapes remain unresolved.
 
 - Oracle-validated rectangular hazard rotation semantics for object1712: 45-degree arbitrary rotation keeps the authored axis-aligned rectangle, while quarter turns transpose collision width/height; all five probes match death tick and position exactly.
 
@@ -165,11 +165,13 @@ Teleport trigger 3022 now activates through the trigger runtime and moves the pr
 Teleport gravity modes 1 and 3 are oracle-validated from both gravity orientations, including velocity halving when orientation changes.
 
 
-Teleport orb 3027 exact x/y transfer is oracle-validated through a 120-tick cube probe: airborne overlap plus a fresh press activates the orb, transfers to the target and preserves vertical velocity. Repeated/multi-activation edge cases, non-cube modes and group randomness remain open.
+Teleport orb 3027 exact x/y transfer is oracle-validated through a 120-tick cube probe: airborne overlap plus a fresh press activates the orb, transfers to the target and preserves vertical velocity. Repeated/multi-activation edge cases and non-cube modes remain open.
 
 Dynamic negative-scale behavior now preserves scale signs through trigger-scene transform resolution. Group-scaled rectangular solids become nonphysical when either dynamic axis scale is negative, rectangular hazards continue colliding with absolute dimensions, and circular hazards use the signed maximum axis scale; the machine-oracle dynamic `setObject` probe confirms the solid pass-through behavior. Rotated dynamic shapes remain approximations.
 
 Dual teleport routing is oracle-validated for an unlinked blue teleport overlapped by both cube players: each player has independent portal activation/latching, exact x/y transfer and preserved gravity orientation. The probe also validates the inverted dual cube's post-teleport ground-grace cadence; teleport orb input for secondary players and selector routing remain open.
+
+Physical multi-target teleport selection is implemented from the original MSVC-style LCG and layer-constructor consumption count, including activation-time choice among all grouped targets and dynamic target-transform following. This is unit-tested against the decompiled sequence but not executable-oracle validated because the object-spec harness does not construct editor target groups.
 
 Dynamic rotation now participates in rectangular solid/hazard collision with the same reconstructed rule as static objects: arbitrary angles keep their unrotated axis-aligned dimensions, while exact quarter turns transpose width and height. A machine-oracle `setObject` probe of object 1568 confirms death timing changes for 90/270 degrees but not 45 degrees. Warped shapes and dynamic interaction-object rotation remain approximations.
 

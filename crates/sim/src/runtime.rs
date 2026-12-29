@@ -376,10 +376,9 @@ mod tests {
         let before = runtime.kernel.teleport_portals[0].collision;
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.kernel.teleport_portals.len(), 1);
-        let portal = runtime.kernel.teleport_portals[0];
+        let portal = &runtime.kernel.teleport_portals[0];
         assert!((portal.collision.left - before.left - 100.0).abs() < 0.0001);
-        assert_eq!(portal.target_x, Some(350.0));
-        assert_eq!(portal.target_y, Some(240.0));
+        assert_eq!(portal.target_candidates, vec![[350.0, 240.0]]);
         for _ in 0..160 {
             runtime.step(InputState::default(), 1.0 / 240.0);
         }

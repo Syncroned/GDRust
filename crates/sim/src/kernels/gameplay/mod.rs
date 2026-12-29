@@ -66,6 +66,7 @@ pub struct GameplayKernel {
     pub secondary_spider: SpiderKernel,
     pub secondary_swing: SwingKernel,
     teleport_latches: Vec<bool>,
+    teleport_rand_state: u32,
     secondary_teleport_latches: Vec<bool>,
     toggle_orb_latches: Vec<bool>,
     collectible_collected: Vec<bool>,
@@ -87,12 +88,26 @@ impl Default for GameplayKernel {
     }
 }
 
+fn advance_teleport_rand(state: &mut u32) -> u32 {
+    *state = state.wrapping_mul(214_013).wrapping_add(2_531_011);
+    (*state >> 16) & 0x7fff
+}
+
+fn initial_teleport_rand_state() -> u32 {
+    let mut state = 0;
+    for _ in 0..2000 {
+        advance_teleport_rand(&mut state);
+    }
+    state
+}
+
 fn collide_teleport_portals_for_mode(
     state: &mut PlayerState,
     active_mode: GameMode,
     teleport_portals: &[crate::level::TeleportPortal],
     teleport_latches: &mut Vec<bool>,
     fresh_press: bool,
+    teleport_rand_state: &mut u32,
 ) -> bool {
     if teleport_latches.len() != teleport_portals.len() {
         teleport_latches.resize(teleport_portals.len(), false);
@@ -100,7 +115,7 @@ fn collide_teleport_portals_for_mode(
     let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, active_mode);
     let mut activated = false;
     for index in 0..teleport_portals.len() {
-        let portal = teleport_portals[index];
+        let portal = &teleport_portals[index];
         let overlapping = boxes_overlap(outer, portal.collision);
         if !overlapping {
             teleport_latches[index] = false;
@@ -121,15 +136,32 @@ fn collide_teleport_portals_for_mode(
         } else {
             0.0
         };
+        let (target_x, target_y) = if portal.target_candidates.is_empty() {
+            (portal.target_x, portal.target_y)
+        } else {
+            let count = portal.target_candidates.len();
+            let index = if count == 1 {
+                0
+            } else {
+                let value = advance_teleport_rand(teleport_rand_state);
+                if value == 32767 {
+                    0
+                } else {
+                    count * value as usize / 32767
+                }
+            };
+            let candidate = portal.target_candidates[index];
+            (Some(candidate[0]), Some(candidate[1]))
+        };
         state.x = if portal.keep_x {
             state.x
         } else {
-            portal.target_x.map_or(state.x, |x| x + offset_x)
+            target_x.map_or(state.x, |x| x + offset_x)
         };
         state.y = if portal.keep_y {
             state.y
         } else {
-            portal.target_y.map_or(state.y, |y| y + offset_y)
+            target_y.map_or(state.y, |y| y + offset_y)
         };
         let target_gravity = match portal.gravity_mode {
             1 => Some(false),
@@ -187,6 +219,9 @@ impl GameplayKernel {
             secondary_spider: SpiderKernel::normal_speed(),
             secondary_swing: SwingKernel::normal_speed(),
             teleport_latches: Vec::new(),
+            // The original layer constructor consumes 2000 values from the initially
+            // zeroed MSVC-style global rand state before gameplay target selection.
+            teleport_rand_state: initial_teleport_rand_state(),
             secondary_teleport_latches: Vec::new(),
             toggle_orb_latches: Vec::new(),
             collectible_collected: Vec::new(),
@@ -322,29 +357,33 @@ impl GameplayKernel {
                 DynamicCollisionShape::TeleportPortal {
                     target_x,
                     target_y,
-                    target_ordinal,
+                    target_group,
                     preserve_entry_offset,
                     keep_x,
                     keep_y,
                     gravity_mode,
                     orb,
                 } => {
-                    let (target_x, target_y) = target_ordinal
-                        .and_then(|ordinal| {
-                            scene
-                                .objects
-                                .iter()
-                                .find(|object| object.ordinal == ordinal)
-                        })
-                        .map(|object| {
-                            let [x, y] = object.transformed_position();
-                            (Some(x), Some(y + 90.0))
-                        })
-                        .unwrap_or((target_x, target_y));
+                    let target_candidates = if target_group == 0 {
+                        Vec::new()
+                    } else {
+                        scene
+                            .objects
+                            .iter()
+                            .filter(|object| {
+                                object.ordinal != binding.ordinal && object.groups.contains(&target_group)
+                            })
+                            .map(|object| {
+                                let [x, y] = object.transformed_position();
+                                [x, y + 90.0]
+                            })
+                            .collect()
+                    };
                     self.teleport_portals.push(TeleportPortal {
                         collision,
                         target_x,
                         target_y,
+                        target_candidates,
                         preserve_entry_offset,
                         keep_x,
                         keep_y,
@@ -919,6 +958,7 @@ impl GameplayKernel {
             &self.teleport_portals,
             &mut self.teleport_latches,
             fresh_press,
+            &mut self.teleport_rand_state,
         );
         if activated && self.active_mode == GameMode::Cube {
             if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
@@ -950,6 +990,7 @@ impl GameplayKernel {
             &self.teleport_portals,
             &mut self.secondary_teleport_latches,
             fresh_press,
+            &mut self.teleport_rand_state,
         );
         if activated && self.secondary_active_mode == GameMode::Cube {
             if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {

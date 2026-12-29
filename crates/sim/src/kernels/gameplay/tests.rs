@@ -1681,6 +1681,7 @@
             collision: SolidBox::from_level_center(0.0, 15.0, 25.0, 90.0),
             target_x: Some(500.0),
             target_y: Some(205.0),
+            target_candidates: Vec::new(),
             preserve_entry_offset: false,
             keep_x: false,
             keep_y: false,
@@ -1705,12 +1706,44 @@
     }
 
     #[test]
+    fn multi_target_teleport_uses_original_rand_sequence() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals.push(crate::level::TeleportPortal {
+            collision: SolidBox::from_level_center(0.0, 15.0, 25.0, 90.0),
+            target_x: None,
+            target_y: None,
+            target_candidates: vec![[100.0, 150.0], [500.0, 250.0]],
+            preserve_entry_offset: false,
+            keep_x: false,
+            keep_y: false,
+            gravity_mode: 0,
+            orb: false,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+        assert_eq!(state.x, 500.0);
+        assert_eq!(state.y, 250.0);
+
+        state.x = 0.0;
+        state.y = 105.0;
+        state.velocity_y = 0.0;
+        kernel.teleport_latches[0] = false;
+        kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+        assert_eq!(state.x, 100.0);
+        assert_eq!(state.y, 150.0);
+    }
+
+    #[test]
     fn teleport_orb_requires_input() {
         let mut kernel = GameplayKernel::normal_speed();
         kernel.teleport_portals.push(crate::level::TeleportPortal {
             collision: SolidBox::from_level_center(0.0, 15.0, 25.0, 90.0),
             target_x: None,
             target_y: Some(205.0),
+            target_candidates: Vec::new(),
             preserve_entry_offset: false,
             keep_x: false,
             keep_y: false,
@@ -2190,8 +2223,7 @@
         );
         let collision = crate::StaticLevelCollision::from_level(&level);
         assert_eq!(collision.teleport_portals.len(), 1);
-        assert_eq!(collision.teleport_portals[0].target_x, Some(300.0));
-        assert_eq!(collision.teleport_portals[0].target_y, Some(240.0));
+        assert_eq!(collision.teleport_portals[0].target_candidates, vec![[300.0, 240.0]]);
         let mut kernel = GameplayKernel::normal_speed();
         kernel.teleport_portals = collision.teleport_portals;
         let mut state = PlayerState {
