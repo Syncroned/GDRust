@@ -185,6 +185,7 @@ pub struct TriggerRuntime {
     pub gravity_events: Vec<f64>,
     pub end_events: usize,
     pub reset_events: Vec<i32>,
+    pub time_warp_events: Vec<f64>,
     pub pulses: Vec<PulseEffect>,
     pub areas: Vec<AreaEffect>,
     pub items: HashMap<i32, i64>,
@@ -230,6 +231,7 @@ impl TriggerRuntime {
             gravity_events: Vec::new(),
             end_events: 0,
             reset_events: Vec::new(),
+            time_warp_events: Vec::new(),
             pulses: Vec::new(),
             areas: Vec::new(),
             items: HashMap::new(),
@@ -358,6 +360,7 @@ impl TriggerRuntime {
         self.gravity_events.clear();
         self.end_events = 0;
         self.reset_events.clear();
+        self.time_warp_events.clear();
         self.scene_dirty = false;
         self.collision_candidates.clear();
         let jump_released = self.touch_input_held && !jump_held;
@@ -1214,6 +1217,9 @@ impl TriggerRuntime {
             }
             TriggerKind::Reset => {
                 self.reset_events.push(trigger.target_group);
+            }
+            TriggerKind::TimeWarp => {
+                self.time_warp_events.push(trigger.time_mod);
             }
             TriggerKind::CameraRotate => {
                 let target = if trigger.camera_rotate_additive {

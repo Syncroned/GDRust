@@ -14,6 +14,7 @@ pub struct LevelRuntime {
     pub kernel: GameplayKernel,
     pub camera: CameraState,
     pub completed: bool,
+    pub time_warp: f64,
     pub trigger_runtime: TriggerRuntime,
     pub checkpoints: PracticeCheckpointStore,
     initial_snapshot: SimulationSnapshot,
@@ -39,6 +40,7 @@ impl LevelRuntime {
             checkpoints: PracticeCheckpointStore::default(),
             initial_snapshot,
             completed: false,
+            time_warp: 1.0,
             previous_jump_held: false,
             death_elapsed: 0.0,
         }
@@ -50,7 +52,7 @@ impl LevelRuntime {
             return;
         }
         if self.player.dead {
-            self.death_elapsed += dt_seconds;
+            self.death_elapsed += dt_seconds * self.time_warp;
             if self.death_elapsed >= 1.0 - 0.000_000_001 {
                 self.respawn();
             }
@@ -58,7 +60,8 @@ impl LevelRuntime {
             return;
         }
         let jump_pressed = input.jump_held && !self.previous_jump_held;
-        self.kernel.step(&mut self.player, input, dt_seconds);
+        let scaled_dt = dt_seconds * self.time_warp;
+        self.kernel.step(&mut self.player, input, scaled_dt);
         let toggle_orbs = std::mem::take(&mut self.kernel.toggle_orb_activations);
         for (group, active) in toggle_orbs {
             self.trigger_runtime.apply_toggle_orb(group, active);
@@ -76,12 +79,15 @@ impl LevelRuntime {
         self.trigger_runtime.advance_with_player_input(
             self.player.x,
             self.player.y,
-            dt_seconds,
+            scaled_dt,
             jump_pressed,
             input.jump_held,
         );
         for multiplier in self.trigger_runtime.gravity_events.drain(..) {
             self.player.gravity_multiplier = multiplier.max(0.0);
+        }
+        for time_mod in self.trigger_runtime.time_warp_events.drain(..) {
+            self.time_warp = time_mod;
         }
         if self.trigger_runtime.end_events != 0 {
             self.completed = true;
@@ -382,6 +388,22 @@ mod tests {
         runtime.kernel.reset_collectible(0);
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 2);
+    }
+
+    #[test]
+    fn time_warp_trigger_scales_subsequent_simulation_time() {
+        let level = parse_level_data("kA6,0;1,1935,2,20,3,15,120,0.5;");
+        let mut runtime = LevelRuntime::new(
+            PlayerState::default(),
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        for _ in 0..20 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert_eq!(runtime.time_warp, 0.5);
+        assert!(runtime.player.x < 24.0, "{}", runtime.player.x);
+        assert!(runtime.player.x > 15.0, "{}", runtime.player.x);
     }
 
 }
