@@ -979,8 +979,155 @@ impl GameplayKernel {
     }
 
     /// Flying-mode ring coefficients reconstructed from the `PlayerObject::ringJump`
-    /// factor table. Unlike grounded modes, these activate only on a fresh input press
-    /// because the original input path fires the touched-ring array from `pushButton`.
+    /// factor table. Activation happens before movement because the original input path
+    /// fires the touched-ring array from `pushButton`; collision only maintains the array.
+    fn activate_flying_rings(&mut self, state: &mut PlayerState, input: InputState) {
+        let flying = matches!(
+            self.active_mode,
+            GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+        );
+        if !flying || self.cube.rings.is_empty() {
+            return;
+        }
+        if self.flying_touched_rings.len() != self.cube.rings.len() {
+            self.flying_touched_rings
+                .resize(self.cube.rings.len(), false);
+        }
+        use crate::world::RingKind;
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let can_activate = !state.dead
+            && input.jump_held
+            && !self.previous_jump_held
+            && !self.noncube_ring_input_consumed;
+        if !can_activate {
+            return;
+        }
+        let mut activated_index = None;
+        for (index, ring) in self.cube.rings.iter().enumerate() {
+            // pushButton fires rings that collision registered on a prior update;
+            // pressing on the same tick as first contact is too early.
+            if boxes_overlap(outer, ring.collision) && self.flying_touched_rings[index] {
+                activated_index = Some(index);
+                break;
+            }
+        }
+        let Some(index) = activated_index else {
+            return;
+        };
+        let ring = self.cube.rings[index];
+        if self.active_mode == GameMode::Swing {
+            state.upside_down = self.pre_mode_upside_down;
+        }
+        let mini = state.scale != 1.0;
+        let scale_factor = if mini { 0.8 } else { 1.0 };
+        let mode = self.active_mode;
+        // Exact non-mini impulses read immediately after the original `ringJump`
+        // activation path. Gravity orbs use half the intuitive 0.8 ring factor
+        // (net 0.4); swing applies its mode multiplier after the type factor.
+        let magnitude = match ring.kind {
+            RingKind::Yellow => {
+                if mode == GameMode::Swing {
+                    6.708_000_266_551_971
+                } else {
+                    11.18
+                }
+            }
+            RingKind::Pink => match mode {
+                GameMode::Ship => 4.137,
+                GameMode::Ufo => 4.696,
+                GameMode::Swing => 4.830_000_191_926_956,
+                _ => 8.05,
+            },
+            RingKind::Gravity => {
+                if mode == GameMode::Swing {
+                    2.683_200_106_620_788_4
+                } else {
+                    4.472
+                }
+            }
+            RingKind::Green => {
+                if mode == GameMode::Ship {
+                    7.826
+                } else if mode == GameMode::Swing {
+                    6.708_000_266_551_971
+                } else {
+                    11.18
+                }
+            }
+            RingKind::Red => match mode {
+                GameMode::Ship => 11.18,
+                GameMode::Ufo => 11.404,
+                GameMode::Swing => 9.256_800_367_832_184,
+                _ => 15.428,
+            },
+            RingKind::Black => {
+                if mode == GameMode::Ufo {
+                    11.2
+                } else {
+                    14.0
+                }
+            }
+            RingKind::Dash | RingKind::GravityDash => 0.0,
+        } * scale_factor;
+        match ring.kind {
+            RingKind::Yellow | RingKind::Pink | RingKind::Red => {
+                state.velocity_y = if state.upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+            }
+            RingKind::Green => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y = if state.upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+            }
+            RingKind::Gravity => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y = if state.upside_down {
+                    magnitude
+                } else {
+                    -magnitude
+                };
+            }
+            RingKind::Black => {
+                state.velocity_y = if state.upside_down {
+                    magnitude
+                } else {
+                    -magnitude
+                };
+            }
+            RingKind::Dash => {
+                state.velocity_y = 0.0;
+                state.dashing = true;
+            }
+            RingKind::GravityDash => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y = 0.0;
+                state.dashing = true;
+            }
+        }
+        if mode == GameMode::Ufo {
+            self.ufo.ring_input_consumed = true;
+            if !matches!(ring.kind, RingKind::Red | RingKind::Black) {
+                self.ufo.ring_clamp_this_tick = true;
+            }
+        } else if mode == GameMode::Swing {
+            self.swing.ring_input_consumed = true;
+        }
+        state.on_ground = false;
+        self.noncube_ring_input_consumed = true;
+        if ring.kind == RingKind::Red && mode == GameMode::Ship {
+            self.ship.red_ring_boosted = true;
+        }
+        self.flying_touched_rings[index] = false;
+    }
+
+    /// Collision registration for flying-mode rings. Contact must exist on a prior update
+    /// before `pushButton` can fire the ring.
     fn collide_flying_rings(&mut self, state: &mut PlayerState, input: InputState) {
         let flying = matches!(
             self.active_mode,
@@ -991,138 +1138,20 @@ impl GameplayKernel {
             return;
         }
         if self.flying_touched_rings.len() != self.cube.rings.len() {
-            self.flying_touched_rings.resize(self.cube.rings.len(), false);
+            self.flying_touched_rings
+                .resize(self.cube.rings.len(), false);
         }
-        use crate::world::RingKind;
+        // Direct kernel users historically exercised activation through this collision
+        // entry point. Runtime `step` already invokes activation before movement, where
+        // this call is a no-op because the input/ring has been consumed.
+        self.activate_flying_rings(state, input);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
-        let overlapping: Vec<bool> = self
-            .cube
-            .rings
-            .iter()
-            .map(|ring| boxes_overlap(outer, ring.collision))
-            .collect();
-        let can_activate = !state.dead
-            && input.jump_held
-            && !self.previous_jump_held
-            && !self.noncube_ring_input_consumed;
-        let mut activated_index = None;
-        if can_activate {
-            for (index, _ring) in self.cube.rings.iter().enumerate() {
-                // pushButton fires rings that collision registered on a prior update;
-                // pressing on the same tick as first contact is too early.
-                if !overlapping[index] || !self.flying_touched_rings[index] {
-                    continue;
-                }
-                activated_index = Some(index);
-                break;
-            }
-        }
-        if let Some(index) = activated_index {
-            let ring = self.cube.rings[index];
-            if self.active_mode == GameMode::Swing {
-                state.upside_down = self.pre_mode_upside_down;
-            }
-            let mini = state.scale != 1.0;
-            let base = 11.18 * if mini { 0.8 } else { 1.0 };
-            let mode = self.active_mode;
-            let magnitude = match ring.kind {
-                RingKind::Yellow | RingKind::Green => {
-                    let factor = if ring.kind == RingKind::Green && mode == GameMode::Ship {
-                        0.7
-                    } else {
-                        1.0
-                    };
-                    base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
-                }
-                RingKind::Pink => {
-                    let factor = match mode {
-                        GameMode::Ship => 0.37,
-                        GameMode::Ufo => 0.42,
-                        _ => 0.72,
-                    };
-                    base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
-                }
-                RingKind::Gravity => base * 0.8 * if mode == GameMode::Swing { 0.6 } else { 1.0 },
-                RingKind::Red => {
-                    let factor = match mode {
-                        GameMode::Ship => {
-                            if mini {
-                                1.4
-                            } else {
-                                1.0
-                            }
-                        }
-                        GameMode::Ufo => {
-                            if mini {
-                                1.36
-                            } else {
-                                1.02
-                            }
-                        }
-                        _ => 1.38,
-                    };
-                    base * factor * if mode == GameMode::Swing { 0.6 } else { 1.0 }
-                }
-                RingKind::Black => {
-                    if mode == GameMode::Ufo {
-                        11.2
-                    } else {
-                        14.0
-                    }
-                }
-                RingKind::Dash | RingKind::GravityDash => 0.0,
-            };
-            match ring.kind {
-                RingKind::Yellow | RingKind::Pink | RingKind::Red => {
-                    state.velocity_y = if state.upside_down {
-                        -magnitude
-                    } else {
-                        magnitude
-                    };
-                }
-                RingKind::Green => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y = if state.upside_down {
-                        -magnitude
-                    } else {
-                        magnitude
-                    };
-                }
-                RingKind::Gravity => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y = if state.upside_down {
-                        magnitude
-                    } else {
-                        -magnitude
-                    };
-                }
-                RingKind::Black => {
-                    state.velocity_y = if state.upside_down {
-                        magnitude
-                    } else {
-                        -magnitude
-                    };
-                }
-                RingKind::Dash => {
-                    state.velocity_y = 0.0;
-                    state.dashing = true;
-                }
-                RingKind::GravityDash => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y = 0.0;
-                    state.dashing = true;
-                }
-            }
-            state.on_ground = false;
-            self.noncube_ring_input_consumed = true;
-            self.flying_touched_rings[index] = false;
-        }
-        for (touched, overlapping) in self
+        for (touched, ring) in self
             .flying_touched_rings
             .iter_mut()
-            .zip(overlapping.iter().copied())
+            .zip(self.cube.rings.iter())
         {
-            *touched = overlapping;
+            *touched = boxes_overlap(outer, ring.collision);
         }
     }
 
@@ -1639,6 +1668,7 @@ impl PhysicsKernel for GameplayKernel {
         self.teleport_camera_ease = false;
         self.pre_mode_upside_down = state.upside_down;
         self.apply_pending_force(state, dt_seconds);
+        self.activate_flying_rings(state, input);
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
         if self.platformer_motion.enabled && state.x < -31.0 {
             state.dead = true;

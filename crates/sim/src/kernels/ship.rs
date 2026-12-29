@@ -2,7 +2,7 @@ use crate::kernels::static_collision::destroy_breakable_side_contacts;
 use crate::world::{
     CollisionList, HazardObject, boxes_overlap, player_inner_box, player_outer_box,
 };
-use crate::{GameMode, InputState, PhysicsKernel, PlayerState, PlatformerMotion};
+use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerState};
 
 /// Normal-size, normal-gravity ship movement in empty floor/ceiling bounds.
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +13,8 @@ pub struct ShipKernel {
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
+    /// Red-orb boost velocities are not clamped by ordinary ship thrust control.
+    pub red_ring_boosted: bool,
     solid_contact_latched: bool,
     previous_jump_held: bool,
 }
@@ -32,6 +34,7 @@ impl ShipKernel {
             ceiling_center_y: 375.0,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
+            red_ring_boosted: false,
             solid_contact_latched: false,
             previous_jump_held: false,
         }
@@ -68,21 +71,67 @@ impl PhysicsKernel for ShipKernel {
         let gravity_high = base_gravity_high * state.gravity_multiplier;
         let gravity_low = base_gravity_low * state.gravity_multiplier;
         let thrust_threshold = if state.scale == 1.0 { 1.9 } else { 2.0 };
-        if !grounded_press_reset {
+        let boost_velocity = if state.upside_down {
+            -state.velocity_y
+        } else {
+            state.velocity_y
+        };
+        let red_boosting = self.red_ring_boosted && boost_velocity > 8.0;
+        if self.red_ring_boosted && !red_boosting {
+            self.red_ring_boosted = false;
+        }
+        if red_boosting && !grounded_press_reset && !state.pad_gravity_suppressed {
+            let gravity = if input.jump_held {
+                gravity_low
+            } else {
+                gravity_high
+            };
+            if state.upside_down {
+                state.velocity_y += gravity;
+            } else {
+                state.velocity_y -= gravity;
+            }
+        } else if !grounded_press_reset {
             if state.upside_down {
                 if input.jump_held {
-                state.velocity_y -= if state.velocity_y >= thrust_threshold { thrust_low } else { thrust_high };
-                state.velocity_y = state.velocity_y.max(-8.0);
+                    state.velocity_y -= if state.velocity_y >= thrust_threshold {
+                        thrust_low
+                    } else {
+                        thrust_high
+                    };
+                    state.velocity_y = state.velocity_y.max(-8.0);
+                } else if !state.pad_gravity_suppressed {
+                    let before = state.velocity_y;
+                    state.velocity_y += if state.velocity_y < 1.95 {
+                        gravity_high
+                    } else {
+                        gravity_low
+                    };
+                    if before <= 6.4 {
+                        state.velocity_y = state.velocity_y.min(6.4);
+                    } else {
+                        state.velocity_y = before - thrust_high;
+                    }
+                }
+            } else if input.jump_held {
+                state.velocity_y += if state.velocity_y < thrust_threshold {
+                    thrust_low
+                } else {
+                    thrust_high
+                };
+                state.velocity_y = state.velocity_y.min(8.0);
             } else if !state.pad_gravity_suppressed {
-                state.velocity_y += if state.velocity_y < 1.95 { gravity_high } else { gravity_low };
-                state.velocity_y = state.velocity_y.min(6.4);
-            }
-        } else if input.jump_held {
-            state.velocity_y += if state.velocity_y < thrust_threshold { thrust_low } else { thrust_high };
-            state.velocity_y = state.velocity_y.min(8.0);
-        } else if !state.pad_gravity_suppressed {
-            state.velocity_y -= if state.velocity_y >= 1.9 { gravity_high } else { gravity_low };
-            state.velocity_y = state.velocity_y.max(-6.4);
+                let before = state.velocity_y;
+                state.velocity_y -= if state.velocity_y >= 1.9 {
+                    gravity_high
+                } else {
+                    gravity_low
+                };
+                if before >= -6.4 {
+                    state.velocity_y = state.velocity_y.max(-6.4);
+                } else {
+                    state.velocity_y = before + thrust_high;
+                }
             }
         }
 
@@ -315,5 +364,4 @@ mod tests {
             }
         }
     }
-
 }

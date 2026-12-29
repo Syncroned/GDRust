@@ -2,7 +2,7 @@ use crate::kernels::static_collision::{
     collide_rectangular_objects_for_mode, destroy_breakable_side_contacts,
 };
 use crate::world::{CollisionList, HazardObject};
-use crate::{GameMode, InputState, PhysicsKernel, PlayerState, PlatformerMotion};
+use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerState};
 
 /// Normal-size, normal-gravity swing-copter movement in empty floor/ceiling bounds.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,6 +14,7 @@ pub struct SwingKernel {
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
     previous_jump_held: bool,
+    pub ring_input_consumed: bool,
 }
 
 impl Default for SwingKernel {
@@ -32,6 +33,7 @@ impl SwingKernel {
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
             previous_jump_held: false,
+            ring_input_consumed: false,
         }
     }
 
@@ -53,21 +55,30 @@ impl PhysicsKernel for SwingKernel {
             state.velocity_x = self.speed_units_per_second;
         }
 
-        let fresh_press = input.jump_held && !self.previous_jump_held;
+        let fresh_press = input.jump_held && !self.previous_jump_held && !self.ring_input_consumed;
         let grounded_fresh_press = fresh_press && state.on_ground;
         if fresh_press {
             state.upside_down = !state.upside_down;
-            state.velocity_y = if grounded_fresh_press { 0.0 } else { state.velocity_y * if state.scale == 1.0 { 0.8 } else { 0.80008 } };
+            state.velocity_y = if grounded_fresh_press {
+                0.0
+            } else {
+                state.velocity_y * if state.scale == 1.0 { 0.8 } else { 0.80008 }
+            };
         }
+        let pre_gravity_velocity = state.velocity_y;
         if !state.pad_gravity_suppressed && !grounded_fresh_press {
-            let gravity = 0.086 * state.gravity_multiplier * if state.scale == 1.0 { 1.0 } else { 1.5 };
+            let gravity =
+                0.086 * state.gravity_multiplier * if state.scale == 1.0 { 1.0 } else { 1.5 };
             state.velocity_y += if state.upside_down { gravity } else { -gravity };
         }
         if state.upside_down {
-            state.velocity_y = state.velocity_y.min(8.0);
-        } else {
+            if pre_gravity_velocity <= 8.0 {
+                state.velocity_y = state.velocity_y.min(8.0);
+            }
+        } else if pre_gravity_velocity >= -8.0 {
             state.velocity_y = state.velocity_y.max(-8.0);
         }
+        self.ring_input_consumed = false;
         self.previous_jump_held = input.jump_held;
 
         if self.platformer_motion.enabled {

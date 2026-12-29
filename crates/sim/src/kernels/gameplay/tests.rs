@@ -1669,15 +1669,103 @@
     }
 
     #[test]
+    fn flying_rings_match_machine_oracle_traces() {
+        #[derive(Deserialize)]
+        struct FlyingOracleTrace {
+            cases: Vec<FlyingOracleCase>,
+        }
+        #[derive(Deserialize)]
+        struct FlyingOracleCase {
+            mode: String,
+            ring: String,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: FlyingOracleTrace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/flying_rings.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let mode = match case.mode.as_str() {
+                "ship" => GameMode::Ship,
+                "ufo" => GameMode::Ufo,
+                "wave" => GameMode::Wave,
+                "swing" => GameMode::Swing,
+                other => panic!("unknown mode {other}"),
+            };
+            let kind = match case.ring.as_str() {
+                "yellow" => crate::world::RingKind::Yellow,
+                "pink" => crate::world::RingKind::Pink,
+                "gravity" => crate::world::RingKind::Gravity,
+                "green" => crate::world::RingKind::Green,
+                "black" => crate::world::RingKind::Black,
+                "red" => crate::world::RingKind::Red,
+                other => panic!("unknown ring {other}"),
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+            });
+            let mut state = PlayerState {
+                y: 165.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..38).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.001),
+                    ("vy", state.velocity_y, sample.vy, 0.000_5),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        case.ring,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} {} tick {} upsideDown",
+                    case.mode, case.ring, sample.tick
+                );
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} {} tick {} onGround",
+                    case.mode, case.ring, sample.tick
+                );
+            }
+        }
+    }
+
+    #[test]
     fn flying_ring_impulses_follow_ring_jump_factor_table() {
         for (mode, kind, expected) in [
             (GameMode::Ship, crate::world::RingKind::Yellow, 11.18),
-            (GameMode::Ship, crate::world::RingKind::Pink, 4.1366),
+            (GameMode::Ship, crate::world::RingKind::Pink, 4.137),
             (GameMode::Ship, crate::world::RingKind::Green, -7.826),
-            (GameMode::Ufo, crate::world::RingKind::Pink, 4.6956),
+            (GameMode::Ufo, crate::world::RingKind::Pink, 4.696),
             (GameMode::Ufo, crate::world::RingKind::Black, -11.2),
-            (GameMode::Wave, crate::world::RingKind::Red, 15.4284),
-            (GameMode::Swing, crate::world::RingKind::Yellow, 6.708),
+            (GameMode::Wave, crate::world::RingKind::Red, 15.428),
+            (GameMode::Swing, crate::world::RingKind::Yellow, 6.708_000_266_551_971),
         ] {
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_start_mode(&mut PlayerState::default(), mode);
