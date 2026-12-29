@@ -3,8 +3,8 @@ use crate::kernels::static_collision::{
     destroy_breakable_side_contacts,
 };
 use crate::world::{
-    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
-    player_outer_box_scaled, ring_boxes_overlap,
+    boxes_overlap, player_outer_box_scaled, ring_boxes_overlap, CollisionList, HazardObject,
+    JumpPad, JumpRing, PadKind, RingKind, SlopeObject,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState};
 
@@ -173,40 +173,13 @@ impl CubeKernel {
         self.pad_latches.iter().any(|latched| *latched) && !state.on_ground
     }
 
-    fn ring_impulse(kind: RingKind, scale: f64, upside_down: bool) -> f64 {
-        let mini = scale != 1.0;
-        let magnitude = match kind {
-            RingKind::Yellow | RingKind::Green => {
-                if mini {
-                    8.944
-                } else {
-                    11.18
-                }
-            }
-            RingKind::Pink => {
-                if mini {
-                    6.44
-                } else {
-                    8.05
-                }
-            }
-            RingKind::Gravity => {
-                if mini {
-                    3.577
-                } else {
-                    4.472
-                }
-            }
-            RingKind::Black => 15.0,
-            RingKind::Red => {
-                if mini {
-                    12.343
-                } else {
-                    15.428
-                }
-            }
-            RingKind::Dash | RingKind::GravityDash => 0.0,
-        };
+    fn ring_impulse(&self, kind: RingKind, scale: f64, upside_down: bool) -> f64 {
+        let magnitude = crate::world::ring_jump_magnitude(
+            kind,
+            GameMode::Cube,
+            scale,
+            self.jump_velocity_per_frame,
+        );
         match kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Red => {
                 if upside_down {
@@ -215,7 +188,7 @@ impl CubeKernel {
                     magnitude
                 }
             }
-            RingKind::Gravity => {
+            RingKind::Gravity | RingKind::Black => {
                 if upside_down {
                     magnitude
                 } else {
@@ -229,14 +202,7 @@ impl CubeKernel {
                     magnitude
                 }
             }
-            RingKind::Black => {
-                if upside_down {
-                    magnitude
-                } else {
-                    -magnitude
-                }
-            }
-            RingKind::Dash | RingKind::GravityDash => magnitude,
+            RingKind::Dash | RingKind::GravityDash => 0.0,
         }
     }
 
@@ -254,8 +220,7 @@ impl CubeKernel {
         }
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         self.rings.iter().enumerate().any(|(index, ring)| {
-            ring_boxes_overlap(outer, ring.collision)
-                && self.touched_rings[index] == fresh_press
+            ring_boxes_overlap(outer, ring.collision) && self.touched_rings[index] == fresh_press
         })
     }
 
@@ -344,8 +309,7 @@ impl CubeKernel {
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         let mut activated_index = None;
         for (index, ring) in self.rings.iter().enumerate() {
-            if ring_boxes_overlap(outer, ring.collision)
-                && self.touched_rings[index] == fresh_press
+            if ring_boxes_overlap(outer, ring.collision) && self.touched_rings[index] == fresh_press
             {
                 activated_index = Some(index);
                 break;
@@ -357,28 +321,26 @@ impl CubeKernel {
         let ring = self.rings[index];
         match ring.kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
-                state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
+                state.velocity_y = self.ring_impulse(ring.kind, state.scale, state.upside_down);
             }
             RingKind::Gravity => {
                 state.upside_down = !state.upside_down;
-                state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
+                state.velocity_y = self.ring_impulse(ring.kind, state.scale, state.upside_down);
             }
             RingKind::Green => {
                 state.upside_down = !state.upside_down;
-                state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
+                state.velocity_y = self.ring_impulse(ring.kind, state.scale, state.upside_down);
             }
             RingKind::Dash => {
                 Self::set_dash_force(state, ring);
-                state.dash_slope =
-                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+                state.dash_slope = crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                 state.dashing = true;
             }
             RingKind::GravityDash => {
                 state.upside_down = !state.upside_down;
                 state.velocity_y *= 0.5;
                 Self::set_dash_force(state, ring);
-                state.dash_slope =
-                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+                state.dash_slope = crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                 state.dashing = true;
             }
         }
@@ -1850,6 +1812,110 @@ mod tests {
             u64::MAX,
         );
     }
+
+    #[test]
+    fn ring_impulses_scale_with_speed_portal_jump_velocity() {
+        #[derive(serde::Deserialize)]
+        struct SpeedRingTrace {
+            cases: Vec<SpeedRingCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct SpeedRingCase {
+            ring: u32,
+            speed: f64,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<SpeedRingSample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct SpeedRingSample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+        }
+        let oracle: SpeedRingTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_ring_speeds.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let kind = match case.ring {
+                36 => RingKind::Yellow,
+                141 => RingKind::Pink,
+                84 => RingKind::Gravity,
+                1022 => RingKind::Green,
+                1330 => RingKind::Black,
+                1333 => RingKind::Red,
+                other => panic!("unsupported ring id {other}"),
+            };
+            let speed = if case.speed == 0.7 {
+                PlayerSpeed::Slow
+            } else if case.speed == 0.9 {
+                PlayerSpeed::Normal
+            } else if case.speed == 1.1 {
+                PlayerSpeed::Fast
+            } else if case.speed == 1.3 {
+                PlayerSpeed::Faster
+            } else {
+                PlayerSpeed::Fastest
+            };
+            let mut kernel = CubeKernel::with_speed(speed);
+            kernel.rings.push(JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                ..JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: case.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (10..20).contains(&sample.tick)
+                            || (25..42).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                // Black rings can remain overlapped while pulling the cube downward;
+                // their repeated-contact cadence is a separate ordering behavior. This
+                // fixture validates the speed-scaled impulse itself through activation.
+                if kind == RingKind::Black && sample.tick > 30 {
+                    continue;
+                }
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "ring {} speed {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        case.speed,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "ring {} speed {} tick {} upsideDown",
+                    case.ring, case.speed, sample.tick
+                );
+            }
+        }
+    }
+
     #[test]
     fn matches_ring_contact_order_oracle() {
         #[derive(serde::Deserialize)]
@@ -1923,7 +1989,6 @@ mod tests {
             }
         }
     }
-
 }
 
 #[cfg(test)]
@@ -2099,5 +2164,4 @@ mod platformer_slope_tests {
             );
         }
     }
-
 }

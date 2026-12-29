@@ -50,6 +50,7 @@ pub struct GameplayKernel {
     pub swing: SwingKernel,
     platformer_motion: PlatformerMotion,
     secondary_platformer_motion: PlatformerMotion,
+    ring_base_velocity_per_frame: f64,
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
     pub gravity_portals: Vec<GravityPortal>,
@@ -205,6 +206,7 @@ impl GameplayKernel {
             swing: SwingKernel::normal_speed(),
             platformer_motion: PlatformerMotion::default(),
             secondary_platformer_motion: PlatformerMotion::default(),
+            ring_base_velocity_per_frame: PlayerSpeed::Normal.cube_jump_velocity(),
             mode_portals: Vec::new(),
             speed_portals: Vec::new(),
             gravity_portals: Vec::new(),
@@ -612,6 +614,7 @@ impl GameplayKernel {
     }
 
     pub fn set_speed(&mut self, speed: PlayerSpeed) {
+        self.ring_base_velocity_per_frame = speed.cube_jump_velocity();
         self.cube.set_speed(speed);
         self.secondary_cube.set_speed(speed);
         let units = speed.units_per_second();
@@ -809,34 +812,14 @@ impl GameplayKernel {
     fn apply_noncube_ring(&mut self, index: usize, state: &mut PlayerState) {
         let ring = self.cube.rings[index];
         use crate::world::RingKind;
-        let mini = state.scale != 1.0;
-        let ball = self.active_mode == GameMode::Ball;
-        let spider = self.active_mode == GameMode::Spider;
+        let magnitude = crate::world::ring_jump_magnitude(
+            ring.kind,
+            self.active_mode,
+            state.scale,
+            self.ring_base_velocity_per_frame,
+        );
         match ring.kind {
-            RingKind::Yellow => {
-                let magnitude = if ball || spider {
-                    if mini { 6.26 } else { 7.826 }
-                } else if mini {
-                    8.05
-                } else {
-                    10.062
-                };
-                state.velocity_y = if state.upside_down {
-                    -magnitude
-                } else {
-                    magnitude
-                };
-            }
-            RingKind::Pink => {
-                let magnitude = if ball {
-                    if mini { 4.821 } else { 6.026 }
-                } else if spider {
-                    if mini { 4.508 } else { 5.635 }
-                } else if mini {
-                    6.44
-                } else {
-                    8.05
-                };
+            RingKind::Yellow | RingKind::Pink | RingKind::Red => {
                 state.velocity_y = if state.upside_down {
                     -magnitude
                 } else {
@@ -845,13 +828,6 @@ impl GameplayKernel {
             }
             RingKind::Gravity => {
                 state.upside_down = !state.upside_down;
-                let magnitude = if ball || spider {
-                    if mini { 2.505 } else { 3.131 }
-                } else if mini {
-                    3.578
-                } else {
-                    4.472
-                };
                 state.velocity_y = if state.upside_down {
                     magnitude
                 } else {
@@ -860,13 +836,6 @@ impl GameplayKernel {
             }
             RingKind::Green => {
                 state.upside_down = !state.upside_down;
-                let magnitude = if ball || spider {
-                    if mini { 6.26 } else { 7.826 }
-                } else if mini {
-                    8.944
-                } else {
-                    11.18
-                };
                 state.velocity_y = if state.upside_down {
                     -magnitude
                 } else {
@@ -874,25 +843,10 @@ impl GameplayKernel {
                 };
             }
             RingKind::Black => {
-                let magnitude = if spider { 16.5 } else { 15.0 };
                 state.velocity_y = if state.upside_down {
                     magnitude
                 } else {
                     -magnitude
-                };
-            }
-            RingKind::Red => {
-                let magnitude = if ball || spider {
-                    if mini { 8.389 } else { 10.486 }
-                } else if mini {
-                    11.448
-                } else {
-                    14.31
-                };
-                state.velocity_y = if state.upside_down {
-                    -magnitude
-                } else {
-                    magnitude
                 };
             }
             RingKind::Dash => state.dashing = true,
@@ -1159,102 +1113,14 @@ impl GameplayKernel {
         let mini = state.scale != 1.0;
         let mode = self.active_mode;
         // Exact impulses represented by the original integer/fraction velocity encoding.
-        // Gravity orbs use net factor 0.4; swing applies its mode multiplier after the
-        // type factor. Black orbs are not mini-scaled, while red orbs have mode-specific
-        // mini factors rather than a uniform 0.8 multiplier.
-        let magnitude = if mini {
-            match ring.kind {
-                RingKind::Yellow => {
-                    if mode == GameMode::Swing {
-                        5.366
-                    } else {
-                        8.944
-                    }
-                }
-                RingKind::Pink => match mode {
-                    GameMode::Ship => 3.309,
-                    GameMode::Ufo => 3.756,
-                    GameMode::Swing => 3.864,
-                    _ => 6.44,
-                },
-                RingKind::Gravity => {
-                    if mode == GameMode::Swing {
-                        2.147
-                    } else {
-                        3.578
-                    }
-                }
-                RingKind::Green => {
-                    if mode == GameMode::Ship {
-                        6.261
-                    } else if mode == GameMode::Swing {
-                        5.366
-                    } else {
-                        8.944
-                    }
-                }
-                RingKind::Red => match mode {
-                    GameMode::Ship => 12.522,
-                    GameMode::Ufo => 12.164,
-                    GameMode::Swing => 7.405,
-                    _ => 12.343,
-                },
-                RingKind::Black => {
-                    if mode == GameMode::Ufo {
-                        11.2
-                    } else {
-                        14.0
-                    }
-                }
-                RingKind::Dash | RingKind::GravityDash => 0.0,
-            }
-        } else {
-            match ring.kind {
-                RingKind::Yellow => {
-                    if mode == GameMode::Swing {
-                        6.708
-                    } else {
-                        11.18
-                    }
-                }
-                RingKind::Pink => match mode {
-                    GameMode::Ship => 4.137,
-                    GameMode::Ufo => 4.696,
-                    GameMode::Swing => 4.83,
-                    _ => 8.05,
-                },
-                RingKind::Gravity => {
-                    if mode == GameMode::Swing {
-                        2.683
-                    } else {
-                        4.472
-                    }
-                }
-                RingKind::Green => {
-                    if mode == GameMode::Ship {
-                        7.826
-                    } else if mode == GameMode::Swing {
-                        6.708
-                    } else {
-                        11.18
-                    }
-                }
-                RingKind::Red => match mode {
-                    GameMode::Ship => 11.18,
-                    GameMode::Ufo => 11.404,
-                    GameMode::Swing => 9.257,
-                    _ => 15.428,
-                },
-                RingKind::Black => {
-                    if mode == GameMode::Ufo {
-                        11.2
-                    } else {
-                        14.0
-                    }
-                }
-                RingKind::Dash | RingKind::GravityDash => 0.0,
-            }
-        };
+        // Gravity orbs use net factor 0.4; swing/ball/spider mode multipliers are part
+        // of the factor table. Black orbs are not mini-scaled.
+        let magnitude = crate::world::ring_jump_magnitude(
+            ring.kind,
+            mode,
+            state.scale,
+            self.ring_base_velocity_per_frame,
+        );
         match ring.kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Red => {
                 state.velocity_y = if state.upside_down {

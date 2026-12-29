@@ -341,7 +341,6 @@ where
     }
 }
 
-
 impl CollisionList<SolidBox> {
     pub fn remove_object(&mut self, object: SolidBox) -> bool {
         let removed = if let Some(index) = self.items.iter().position(|item| *item == object) {
@@ -465,6 +464,221 @@ impl Default for DashRingProperties {
             stop_slide: false,
         }
     }
+}
+
+/// Positive jump-ring impulse magnitude derived from `PlayerObject::ringJump`.
+///
+/// `base_jump_velocity` is the speed-dependent player jump velocity in 60 Hz units.
+/// The original encodes these impulses at thousandth precision; mode multipliers for
+/// ball (0.7) and swing (0.6) are part of the effective factor table.
+pub fn ring_jump_magnitude(
+    kind: RingKind,
+    mode: crate::GameMode,
+    scale: f64,
+    base_jump_velocity: f64,
+) -> f64 {
+    use crate::GameMode;
+    if kind == RingKind::Black {
+        let flying = matches!(
+            mode,
+            GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+        );
+        return if flying {
+            if mode == GameMode::Ufo {
+                11.2
+            } else {
+                14.0
+            }
+        } else if mode == GameMode::Spider {
+            16.5
+        } else {
+            15.0
+        };
+    }
+    if matches!(kind, RingKind::Dash | RingKind::GravityDash) {
+        return 0.0;
+    }
+    let mini = scale != 1.0;
+    // Thousandth-scale normal-speed impulses validated by the x64 activation traces.
+    // `ringJump` multiplies these coefficients by the speed-dependent base jump
+    // velocity, so preserve the validated normal values and scale that ratio.
+    let normal_magnitude = match kind {
+        RingKind::Yellow => {
+            if matches!(mode, GameMode::Ball | GameMode::Spider) {
+                if mini {
+                    6.26
+                } else {
+                    7.826
+                }
+            } else if mode == GameMode::Robot {
+                if mini {
+                    8.05
+                } else {
+                    10.062
+                }
+            } else if mode == GameMode::Swing {
+                if mini {
+                    5.366
+                } else {
+                    6.708
+                }
+            } else if mini {
+                8.944
+            } else {
+                11.18
+            }
+        }
+        RingKind::Pink => match mode {
+            GameMode::Ball => {
+                if mini {
+                    4.821
+                } else {
+                    6.026
+                }
+            }
+            GameMode::Spider => {
+                if mini {
+                    4.508
+                } else {
+                    5.635
+                }
+            }
+            GameMode::Ship => {
+                if mini {
+                    3.309
+                } else {
+                    4.137
+                }
+            }
+            GameMode::Ufo => {
+                if mini {
+                    3.756
+                } else {
+                    4.696
+                }
+            }
+            GameMode::Swing => {
+                if mini {
+                    3.864
+                } else {
+                    4.83
+                }
+            }
+            _ => {
+                if mini {
+                    6.44
+                } else {
+                    8.05
+                }
+            }
+        },
+        RingKind::Gravity => {
+            if matches!(mode, GameMode::Ball | GameMode::Spider) {
+                if mini {
+                    2.505
+                } else {
+                    3.131
+                }
+            } else if mode == GameMode::Swing {
+                if mini {
+                    2.147
+                } else {
+                    2.683
+                }
+            } else if mini {
+                if mode == GameMode::Cube {
+                    3.577
+                } else {
+                    3.578
+                }
+            } else {
+                4.472
+            }
+        }
+        RingKind::Green => {
+            if matches!(mode, GameMode::Ball | GameMode::Spider) {
+                if mini {
+                    6.26
+                } else {
+                    7.826
+                }
+            } else if mode == GameMode::Ship {
+                if mini {
+                    6.261
+                } else {
+                    7.826
+                }
+            } else if mode == GameMode::Swing {
+                if mini {
+                    5.366
+                } else {
+                    6.708
+                }
+            } else if mini {
+                8.944
+            } else {
+                11.18
+            }
+        }
+        RingKind::Red => match mode {
+            GameMode::Ball | GameMode::Spider => {
+                if mini {
+                    8.389
+                } else {
+                    10.486
+                }
+            }
+            GameMode::Ship => {
+                if mini {
+                    12.522
+                } else {
+                    11.18
+                }
+            }
+            GameMode::Ufo => {
+                if mini {
+                    12.164
+                } else {
+                    11.404
+                }
+            }
+            GameMode::Swing => {
+                if mini {
+                    7.405
+                } else {
+                    9.257
+                }
+            }
+            GameMode::Robot => {
+                if mini {
+                    11.448
+                } else {
+                    14.31
+                }
+            }
+            _ => {
+                if mini {
+                    12.343
+                } else {
+                    15.428
+                }
+            }
+        },
+        RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+    };
+    if mode == GameMode::Cube && !mini {
+        // The normal-size cube exposes the unmodified type multiplier in the
+        // speed-scaled oracle traces. Those impulses are rounded to thousandths.
+        let type_factor = match kind {
+            RingKind::Yellow | RingKind::Green => 1.0,
+            RingKind::Pink => 0.72,
+            RingKind::Gravity => 0.4,
+            RingKind::Red => 1.38,
+            RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+        };
+        return ((base_jump_velocity * type_factor) * 1000.0).round() / 1000.0;
+    }
+    normal_magnitude * base_jump_velocity / 11.18
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
