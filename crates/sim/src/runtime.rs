@@ -169,24 +169,8 @@ impl LevelRuntime {
         );
         self.kernel
             .set_teleport_rand_state(self.trigger_runtime.teleport_rand_state());
-        if let Some(center) = self.trigger_runtime.static_camera_center {
-            self.camera.x = (center[0] - 569.6 / (2.0 * camera_zoom)) as f32;
-            self.camera.y = (center[1] - 320.0 / (2.0 * camera_zoom)) as f32;
-        }
-        let view_width = 569.6 / camera_zoom;
-        let view_height = 320.0 / camera_zoom;
-        if let Some(position) = self.trigger_runtime.camera_edge_position(1) {
-            self.camera.x = self.camera.x.max((position[0]) as f32);
-        }
-        if let Some(position) = self.trigger_runtime.camera_edge_position(2) {
-            self.camera.x = self.camera.x.min((position[0] - view_width) as f32);
-        }
-        if let Some(position) = self.trigger_runtime.camera_edge_position(3) {
-            self.camera.y = self.camera.y.min((position[1] - view_height) as f32);
-        }
-        if let Some(position) = self.trigger_runtime.camera_edge_position(4) {
-            self.camera.y = self.camera.y.max(position[1] as f32);
-        }
+        self.trigger_runtime
+            .apply_camera_constraints(&mut self.camera, camera_zoom);
         for event in self.trigger_runtime.gravity_events.drain(..) {
             if event.affect_primary {
                 self.player.gravity_multiplier = event.multiplier;

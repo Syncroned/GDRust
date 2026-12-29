@@ -18,7 +18,7 @@ Implemented:
 - Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
 - Player cube sprite composited at the initial state in static probe renders.
-- Camera zoom, offset and rotation transform support in the sprite projection path, matching the trigger timeline representation but not yet coupled to live trigger execution.
+- Camera zoom, offset and rotation transform support in the sprite projection path, coupled to fixed-step trigger execution in `render-level`; foundational static-camera centering and edge-camera clamps use the same runtime constraints as simulation.
 
 Not implemented / incomplete:
 
@@ -28,7 +28,7 @@ Not implemented / incomplete:
 - Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.
 - Moving objects and trigger-driven visual state.
 - Background/ground sprite geometry, parallax, line details and texture variation.
-- Camera-trigger composition with the follow camera, shake and free-object camera modes.
+- Exact camera-trigger composition with the follow camera, static-camera exits and free-object camera modes.
 - Particles, trails, screen effects, UI, text and editor/helper rendering.
 - Automated screenshot alignment, perceptual comparison and categorized pixel-difference reports.
 
@@ -95,8 +95,8 @@ Camera shake trigger 1520 is imported with duration/strength/interval keys 10/75
 
 ### Static camera foundation
 
-Static Camera trigger 1914 now parses keys 10/30/71/85/101/110/212/213/453/454/465 and implements a foundational center override: the camera tweens to the main object in group 71, honors the reconstructed axis-mode split, follows that object when key 212 is enabled, and key 110 exits static control. Smooth-velocity blending, exact exit transitions, camera bounds interaction, edge/mode/free camera systems and oracle validation remain incomplete.
+Static Camera trigger 1914 now parses keys 10/30/71/85/101/110/212/213/453/454/465 and implements a foundational center override: the camera tweens to the main object in group 71, honors the reconstructed axis-mode split, follows that object when key 212 is enabled, and key 110 exits static control. The resulting center constraint is shared by `LevelRuntime` and fixed-step `render-level` captures. Smooth-velocity blending, exact exit transitions, camera bounds interaction, edge/mode/free camera systems and oracle validation remain incomplete.
 
 ### Edge camera foundation
 
-Edge Camera trigger 2062 now parses direction key 164 and target group 51. Directions are reconstructed as left/right/top/bottom camera bounds using the group's main object position, with dynamic trigger motion respected each tick and clamping applied after normal/static camera control. Exact interaction with level-height defaults, zoom-dependent padding, free/edge camera modes and oracle validation remain incomplete.
+Edge Camera trigger 2062 now parses direction key 164 and target group 51. Directions are reconstructed as left/right/top/bottom camera bounds using the group's main object position, with dynamic trigger motion respected each tick and clamping applied after normal/static camera control. The same zoom-aware clamps are applied in `LevelRuntime` and fixed-step `render-level` captures. Exact interaction with level-height defaults, zoom-dependent padding, free/edge camera modes and oracle validation remain incomplete.

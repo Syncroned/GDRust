@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::easing::ease;
+use crate::CameraState;
 use super::color::{transform_color, HsvAdjust};
 use super::scene::{
     AreaPayload, AreaSpec, AreaTrigger, ColorChannelState, TriggerKind, TriggerObject,
@@ -1941,6 +1942,31 @@ impl TriggerRuntime {
             })?;
         let position = object.transformed_position();
         Some([position[0], position[1] + 90.0])
+    }
+
+
+    /// Apply static-camera positioning and directional edge clamps to a bottom-left camera state.
+    /// `zoom` is the already-clamped positive camera zoom for the reference 569.6x320 viewport.
+    pub fn apply_camera_constraints(&self, camera: &mut CameraState, zoom: f64) {
+        let zoom = zoom.max(0.05);
+        if let Some(center) = self.static_camera_center {
+            camera.x = (center[0] - 569.6 / (2.0 * zoom)) as f32;
+            camera.y = (center[1] - 320.0 / (2.0 * zoom)) as f32;
+        }
+        let view_width = 569.6 / zoom;
+        let view_height = 320.0 / zoom;
+        if let Some(position) = self.camera_edge_position(1) {
+            camera.x = camera.x.max(position[0] as f32);
+        }
+        if let Some(position) = self.camera_edge_position(2) {
+            camera.x = camera.x.min((position[0] - view_width) as f32);
+        }
+        if let Some(position) = self.camera_edge_position(3) {
+            camera.y = camera.y.min((position[1] - view_height) as f32);
+        }
+        if let Some(position) = self.camera_edge_position(4) {
+            camera.y = camera.y.max(position[1] as f32);
+        }
     }
 
     fn advance_static_camera(&mut self, dt_seconds: f64) {

@@ -253,6 +253,7 @@ for tick in 1..=ticks {
 }
 let color_channels = level_color_channels(&trigger_runtime);
 let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
+trigger_runtime.apply_camera_constraints(&mut camera, f64::from(camera_zoom));
 let camera_center_x = camera.x + 569.6 / (2.0 * camera_zoom);
 let camera_center_y = camera.y + 320.0 / (2.0 * camera_zoom);
 let view_width = 569.6 / camera_zoom;

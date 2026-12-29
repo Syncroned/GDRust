@@ -47,7 +47,7 @@ Not implemented / not canonical yet:
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and several unrotated descending-slope cases are covered across cube and non-cube modes, but rotated/ceiling slopes, broader slope-input combinations, generalized endpoint behavior, platforms, moving objects, brick-destruction visual effects and much richer original collision semantics are missing.
 - Toggle orbs, rotated spider interaction variants, complete platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport behavior exists but lacks oracle validation.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/area/toggle/spawn behavior exists, but pulse application/filtering, tint application, gameplay-coupled triggers, application of pulse/color state to rendered objects and oracle validation are missing.
-- Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces plus decompilation-backed camera zoom/offset/rotation trigger tweens, exact zoom target normalization/clamping, static/edge foundations and exact Mode Camera state transitions and padding-scaled vertical deadzones, but free-mode/grid integration, exact camera easing/static/mode motion and render integration are missing.
+- Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces plus decompilation-backed camera zoom/offset/rotation trigger tweens, exact zoom target normalization/clamping, static/edge foundations now shared by simulation and fixed-step rendering, and exact Mode Camera state transitions and padding-scaled vertical deadzones, but free-mode/grid integration and exact camera easing/static/mode motion are missing.
 - Object rendering is partial and still lacks generated glow assets/validation, exact color inheritance, detail-separated executable batch ordering, child hierarchies, particles, camera effects and exact visual parity.
 - Real user-supplied `.gmd` comparison fixtures are available locally but intentionally excluded from the public repository; no redistributable real-level regression corpus exists yet.
 - No binary-derived reverse-engineering notebook entries verified against Geometry Dash 2.2.
@@ -92,7 +92,7 @@ Recent runtime integration: the trigger runtime now advances inside `gdrt simula
 Renderer integration now supports fixed-step pre-simulation before capture, including follow-camera conversion and mode-specific visual player rotation. Robot/spider animated icons and vehicle rider composition remain incomplete.
 
 
-Pre-simulated rendering now applies reconstructed camera trigger zoom/offset/rotation transforms and mirror-portal screen mirroring to captures; camera triggers still await direct oracle validation.
+Pre-simulated rendering now applies reconstructed camera trigger zoom/offset/rotation transforms, static-camera centering, edge-camera clamps and mirror-portal screen mirroring to captures; camera triggers still await direct oracle validation.
 
 - LevelRuntime checkpoint orchestration now steps physics, follow camera and triggers together, captures trigger and Time Warp state in practice checkpoints, restores latest checkpoints, and falls back to a full attempt restart.
 
