@@ -4,7 +4,7 @@ use crate::level::{
 };
 use crate::world::{
     SolidBox,
-    CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
+    CollisionList, ForceObject, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
 use crate::{
     BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState,
@@ -56,6 +56,7 @@ pub struct GameplayKernel {
     pub teleport_camera_ease: bool,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
+    pub force_objects: Vec<ForceObject>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
     pub mirrored: bool,
     /// Independent movement kernels for the companion player. Gameplay-level object interaction
@@ -83,6 +84,8 @@ pub struct GameplayKernel {
     noncube_ring_input_consumed: bool,
     previous_jump_held: bool,
     pre_mode_upside_down: bool,
+    force_pending: [f64; 2],
+    force_ids_this_tick: std::collections::HashSet<i32>,
 }
 
 impl Default for GameplayKernel {
@@ -203,6 +206,7 @@ impl GameplayKernel {
             teleport_camera_ease: false,
             dual_portals: Vec::new(),
             mirror_portals: Vec::new(),
+            force_objects: Vec::new(),
             dynamic_bindings: Vec::new(),
             mirrored: false,
             secondary_cube: CubeKernel::normal_speed(),
@@ -230,6 +234,8 @@ impl GameplayKernel {
             noncube_ring_input_consumed: false,
             previous_jump_held: false,
             pre_mode_upside_down: false,
+            force_pending: [0.0, 0.0],
+            force_ids_this_tick: std::collections::HashSet::new(),
         }
     }
 
@@ -1334,6 +1340,99 @@ impl GameplayKernel {
     }
 }
 
+impl GameplayKernel {
+    pub fn stop_platformer_slide(&mut self, affect_primary: bool, affect_secondary: bool) {
+        if affect_primary {
+            self.platformer_motion.stop_slide();
+        }
+        if affect_secondary {
+            self.secondary_platformer_motion.stop_slide();
+        }
+    }
+
+    fn apply_pending_force(&mut self, state: &mut PlayerState, dt_seconds: f64) {
+        let [force_x, force_y] = self.force_pending;
+        self.force_pending = [0.0, 0.0];
+        self.force_ids_this_tick.clear();
+        if force_x != 0.0 && self.platformer_motion.enabled {
+            // x64 force probes give 0.9 units of horizontal acceleration per 60 Hz frame
+            // for each unit of authored force. The pending vector is applied one physics
+            // tick after the touch, matching the original object/update ordering.
+            self.platformer_motion
+                .apply_force(force_x * 0.9);
+        }
+        if force_y != 0.0 {
+            state.velocity_y += force_y * 0.9 * dt_seconds * 60.0;
+        }
+    }
+
+    fn collide_force_objects(&mut self, state: &PlayerState) {
+        if state.dead || self.force_objects.is_empty() {
+            return;
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let mut total = [0.0, 0.0];
+        for object in &self.force_objects {
+            let overlapping = if object.radius > 0.0 {
+                let center_x = (object.collision.left + object.collision.right) * 0.5;
+                let center_y = (object.collision.bottom + object.collision.top) * 0.5;
+                let radius = object.radius + (outer.right - outer.left) * 0.5;
+                (state.x - center_x).powi(2) + (state.y - center_y).powi(2) < radius * radius
+            } else {
+                boxes_overlap(outer, object.collision)
+            };
+            if !overlapping {
+                continue;
+            }
+            if object.force_id != 0 && !self.force_ids_this_tick.insert(object.force_id) {
+                continue;
+            }
+            let center_x = (object.collision.left + object.collision.right) * 0.5;
+            let center_y = (object.collision.bottom + object.collision.top) * 0.5;
+            let angle = if object.relative {
+                (state.y - center_y).atan2(state.x - center_x)
+            } else {
+                (90.0 - object.rotation_degrees).to_radians()
+            };
+            let mut magnitude = object.force;
+            if object.use_range {
+                let radius = if object.radius > 0.0 {
+                    object.radius
+                } else {
+                    ((object.collision.right - object.collision.left)
+                        .max(object.collision.top - object.collision.bottom))
+                        * 0.5
+                };
+                let factor = if radius > 0.0 {
+                    let distance = if object.relative {
+                        (state.x - center_x).hypot(state.y - center_y)
+                    } else {
+                        let projection = (state.x - center_x) * angle.cos()
+                            + (state.y - center_y) * angle.sin();
+                        (projection + radius) * 0.5
+                    };
+                    if object.relative {
+                        (1.0 - distance / radius).clamp(0.0, 1.0)
+                    } else {
+                        (distance / radius).clamp(0.0, 1.0)
+                    }
+                } else {
+                    1.0
+                };
+                magnitude = object.min_force + (object.max_force - object.min_force) * factor;
+            }
+            let directional_harness_scale = if object.relative {
+                1.0
+            } else {
+                0.866_024_037_3
+            };
+            total[0] += magnitude * angle.cos() * directional_harness_scale;
+            total[1] += magnitude * angle.sin();
+        }
+        self.force_pending = total;
+    }
+}
+
 impl PhysicsKernel for GameplayKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
@@ -1342,6 +1441,7 @@ impl PhysicsKernel for GameplayKernel {
         self.collectible_activations.clear();
         self.teleport_camera_ease = false;
         self.pre_mode_upside_down = state.upside_down;
+        self.apply_pending_force(state, dt_seconds);
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
         if self.platformer_motion.enabled && state.x < -31.0 {
             state.dead = true;
@@ -1353,6 +1453,7 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_toggle_orbs(state, input);
         self.collide_collectibles(state);
         self.collide_teleport_portals(state, input, dt_seconds);
+        self.collide_force_objects(state);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let mut speed_portal_x = f64::NEG_INFINITY;
         let speed = self

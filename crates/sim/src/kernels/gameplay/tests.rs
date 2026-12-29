@@ -2545,3 +2545,53 @@
         }
     }
 
+
+    #[test]
+    fn platformer_force_block_matches_x64_flat_ground_trace() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            x: f64,
+        }
+        for (fixture, relative) in [
+            (
+                include_str!("../../../../../fixtures/traces/platformer_force_block_right.json"),
+                false,
+            ),
+            (
+                include_str!("../../../../../fixtures/traces/platformer_force_block_relative.json"),
+                true,
+            ),
+        ] {
+            let oracle: Trace = serde_json::from_str(fixture).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_platformer(true);
+            kernel.force_objects.push(crate::world::ForceObject {
+                collision: crate::world::SolidBox::from_level_center(if relative { -30.0 } else { 0.0 }, 15.0, if relative { 80.0 } else { 30.0 }, if relative { 80.0 } else { 30.0 }),
+                radius: 0.0,
+                rotation_degrees: 90.0,
+                force: 10.0,
+                min_force: 0.0,
+                max_force: 0.0,
+                relative,
+                use_range: false,
+                force_id: 0,
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!(
+                    (state.x - sample.x).abs() < 0.000_2,
+                    "relative {relative}: {} vs {}",
+                    state.x,
+                    sample.x
+                );
+            }
+        }
+    }

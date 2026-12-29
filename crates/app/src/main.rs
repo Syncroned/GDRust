@@ -142,6 +142,7 @@ fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLeve
     kernel.collectibles = collision.collectibles.clone();
     kernel.dual_portals = collision.dual_portals.clone();
     kernel.mirror_portals = collision.mirror_portals.clone();
+    kernel.force_objects = collision.force_objects.clone();
     kernel.dynamic_bindings = collision.dynamic_bindings.clone();
 }
 

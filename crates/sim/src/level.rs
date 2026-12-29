@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::objectdb::object_hitbox;
 use crate::world::{
     CircularHazard, CollisionList, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
-    RingKind, SizePortal, SlopeObject, SolidBox, OrientedCollisionObject,
+    RingKind, SizePortal, SlopeObject, SolidBox, OrientedCollisionObject, ForceObject,
 };
 use crate::{GameMode, PlayerSpeed};
 
@@ -32,6 +32,7 @@ pub struct StaticLevelCollision {
     pub collectibles: Vec<Collectible>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
+    pub force_objects: Vec<ForceObject>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
     pub stats: StaticCollisionStats,
 }
@@ -356,6 +357,7 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 23
                 || hitbox.object_type == 24
                 || hitbox.object_type == 14
+                || hitbox.object_type == 40
                 || hitbox.object_type == 15
                 || id == 1829
                 || id == 2064;
@@ -395,6 +397,29 @@ impl StaticLevelCollision {
                 SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height)
                     .with_breakable(hitbox.object_type == 21)
                     .with_ice(ice);
+            if hitbox.object_type == 40 {
+                let numeric = |key: &str| {
+                    object
+                        .get(key)
+                        .and_then(|value| value.parse::<f64>().ok())
+                        .unwrap_or(0.0)
+                };
+                out.force_objects.push(ForceObject {
+                    collision: collision_box,
+                    radius: if hitbox.radius != 0.0 {
+                        hitbox.radius * scale_x.max(scale_y)
+                    } else {
+                        0.0
+                    },
+                    rotation_degrees: rotation,
+                    force: numeric("149"),
+                    min_force: numeric("526"),
+                    max_force: numeric("527"),
+                    relative: object.get("528") == Some("1"),
+                    use_range: object.get("529") == Some("1"),
+                    force_id: numeric("530") as i32,
+                });
+            }
             let dynamic_collision_shape = if hitbox.object_type == 0
                 || hitbox.object_type == 21
             {

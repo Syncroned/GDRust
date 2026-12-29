@@ -166,6 +166,10 @@ impl LevelRuntime {
                 self.kernel
                     .release_platformer_directions(event.affect_primary, event.affect_secondary);
             }
+            if event.player_command {
+                self.kernel
+                    .stop_platformer_slide(event.affect_primary, event.affect_secondary);
+            }
             if event.affect_primary {
                 self.release_jump_next_tick |= event.release_jump;
             }

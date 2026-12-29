@@ -429,6 +429,23 @@ pub struct JumpRing {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ForceObject {
+    pub collision: SolidBox,
+    /// Circular force objects use this radius instead of rectangular overlap.
+    pub radius: f64,
+    pub rotation_degrees: f64,
+    pub force: f64,
+    pub min_force: f64,
+    pub max_force: f64,
+    /// Geometry Dash's Relative option: direction follows the object/player center angle.
+    pub relative: bool,
+    /// Geometry Dash's Range option: interpolate between minimum and maximum force.
+    pub use_range: bool,
+    /// Blocks with the same nonzero Force ID do not stack within one physics update.
+    pub force_id: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GravityPortal {
     pub inverse: bool,
     /// 2.2's green gravity modulator toggles gravity on every overlapping physics tick.

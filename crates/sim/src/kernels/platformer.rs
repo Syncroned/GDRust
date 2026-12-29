@@ -15,6 +15,8 @@ pub struct PlatformerMotion {
     previous_move_right_held: bool,
     input_locked: bool,
     on_ice: bool,
+    sliding: bool,
+    pending_force_acceleration: f64,
 }
 
 impl Default for PlatformerMotion {
@@ -28,6 +30,8 @@ impl Default for PlatformerMotion {
             previous_move_right_held: false,
             input_locked: false,
             on_ice: false,
+            sliding: false,
+            pending_force_acceleration: 0.0,
         }
     }
 }
@@ -45,6 +49,17 @@ impl PlatformerMotion {
         self.direction = 0;
         self.friction_elapsed_frames = 0.0;
         self.input_locked = true;
+    }
+
+    pub fn apply_force(&mut self, acceleration_per_frame: f64) {
+        self.pending_force_acceleration += acceleration_per_frame;
+        if acceleration_per_frame != 0.0 {
+            self.sliding = true;
+        }
+    }
+
+    pub fn stop_slide(&mut self) {
+        self.sliding = false;
     }
 
     pub fn zero_velocity(&mut self) {
@@ -96,19 +111,34 @@ impl PlatformerMotion {
     ) {
         let dt_frames = dt_seconds * 60.0;
         self.update_input(input);
+        let force_acceleration = self.pending_force_acceleration;
+        self.pending_force_acceleration = 0.0;
+        self.x_velocity_per_frame += force_acceleration * dt_frames;
         if self.direction == 0 {
             // Empirical x64 2.2 flat-ground friction ramp: effective per-frame coefficient
             // starts at 0.18 and grows by 0.162 per 60 Hz frame up to 0.9. Ice instead uses
             // the constant low coefficient produced by the original ice/sliding multiplier path.
-            let coefficient = if self.on_ice {
+            let coefficient = if self.sliding {
+                // Force-block sliding uses the original's fixed 0.045 per 240 Hz physics step.
+                // `dt_frames` is 0.25 at the canonical fixed rate.
+                0.18
+            } else if self.on_ice {
                 0.027
             } else {
                 (0.18 + 0.162 * self.friction_elapsed_frames).min(0.9)
             };
             self.friction_elapsed_frames += dt_frames;
-            self.x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
+            if self.sliding {
+                self.x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
+                if self.x_velocity_per_frame.abs() < 0.5 {
+                    self.sliding = false;
+                }
+            } else {
+                self.x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
+            }
             if self.x_velocity_per_frame.abs() < 0.01 {
                 self.x_velocity_per_frame = 0.0;
+                self.sliding = false;
             }
         } else {
             self.friction_elapsed_frames = 0.0;
