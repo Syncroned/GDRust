@@ -1685,7 +1685,12 @@
             ring_x: f64,
             #[serde(rename = "ringY")]
             ring_y: f64,
+            #[serde(default = "default_ring_scale")]
+            scale: f64,
             samples: Vec<OracleSample>,
+        }
+        fn default_ring_scale() -> f64 {
+            1.0
         }
         let oracle: FlyingOracleTrace = serde_json::from_str(fixture_text).unwrap();
         for case in &oracle.cases {
@@ -1709,7 +1714,12 @@
             kernel.set_start_mode(&mut PlayerState::default(), mode);
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
-                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                collision: SolidBox::from_level_center(
+                    case.ring_x,
+                    case.ring_y,
+                    36.0 * case.scale,
+                    36.0 * case.scale,
+                ),
             });
             let mut state = PlayerState {
                 y: 165.0,
@@ -1776,6 +1786,16 @@
         );
     }
 
+
+
+    #[test]
+    fn scaled_flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_scaled.json"),
+            false,
+            |tick| (30..38).contains(&tick),
+        );
+    }
 
     #[test]
     fn repeated_flying_rings_match_machine_oracle_traces() {

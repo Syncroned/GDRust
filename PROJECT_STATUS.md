@@ -55,7 +55,7 @@ Not implemented / not canonical yet:
 
 ## Immediate priorities
 
-1. Resolve remaining oracle limitations for scaled/rotated/custom flying rings, dash custom properties, rotated slopes and trigger execution.
+1. Resolve remaining oracle limitations for non-uniformly scaled/rotated/custom flying rings, dash custom properties, rotated slopes and trigger execution.
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
 4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, broader slope-orientation and advanced collision response; implement checkpoint systems.
@@ -78,10 +78,10 @@ Not implemented / not canonical yet:
 
 ## Verification status
 
-Latest verification after repeated flying-ring oracle work:
+Latest verification after scaled flying-ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 251 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 252 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 
