@@ -97,6 +97,13 @@ impl CubeKernel {
         self.gravity_per_frame = speed.cube_gravity();
     }
 
+    /// Ring activation consumes the input's fresh-press bit without suppressing the
+    /// ordinary held-input cube jump. This changes the first jump from the fresh-press
+    /// 10.964 sequence to the already-held 11.18 impulse.
+    pub fn consume_fresh_jump_press(&mut self) {
+        self.previous_jump_held = true;
+    }
+
     pub fn set_platformer(&mut self, platformer: bool) {
         self.platformer_motion.set_enabled(platformer);
     }

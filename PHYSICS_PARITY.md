@@ -40,7 +40,7 @@ Partially implemented and oracle-probed:
 Not implemented:
 
 - Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-contact hysteresis is implemented for cube but not yet generalized or validated across non-cube modes.
-- Toggle orb behavior; rotated spider pad/orb orientation remains harness-limited; dash interaction with slopes, objects and mode-specific cases. Teleport portals/orbs have a decompilation-backed first implementation but remain oracle-unvalidated.
+- Toggle orb group side effects beyond basic key51/key56 activation; rotated spider pad/orb orientation remains harness-limited; dash interaction with slopes, objects and mode-specific cases. Teleport portals/orbs have a decompilation-backed first implementation but remain oracle-unvalidated.
 - General object collision for non-cube modes.
 - Full dual-mode object/mode interaction beyond foundational cube boundary, circular-hazard, yellow-pad, rectangular-solid, mini-portal and ship-portal probes.
 - Complete platformer movement: force-block rotation/range details, moving/rotated wall response, broader slope orientations/interactions and non-cube platformer interactions.
@@ -135,7 +135,7 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 - Oracle-validated breakable-brick side/underside traversal: object143 does not kill the cube on non-support contact, while ordinary solid support behavior is preserved. Physical brick removal persists within each static mode-kernel collision world; visual destruction effects, dual-kernel propagation and persistent removal of dynamically regrouped bricks remain incomplete.
 
-- Toggle Orb object1594 collision import and runtime group activation are implemented from reconstruction: overlapping with consumed jump input applies key51/key56 group state through the trigger runtime. Exact activation timing remains oracle-unvalidated.
+- Toggle Orb object1594 collision import and runtime group activation are implemented from reconstruction: overlapping with consumed jump input applies key51/key56 group state through the trigger runtime. Machine-oracle trace `cube_toggle_orb_input.json` validates pre-movement activation from the touched-ring array and the input-consumption quirk in which the cube still jumps but uses the already-held 11.18 impulse instead of the fresh-press 10.964 sequence.
 
 - Oracle-corrected Collision Block object1816: type39 collision blocks are nonphysical trigger-reference geometry, not solids; the cube passes through the oracle probe without death. They remain available to collision-trigger rectangle logic.
 

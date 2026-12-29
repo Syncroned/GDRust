@@ -1259,11 +1259,16 @@ impl GameplayKernel {
         }
     }
 
-    fn collide_toggle_orbs(&mut self, state: &PlayerState, input: InputState) {
+    fn activate_toggle_orbs(&mut self, state: &mut PlayerState, input: InputState) {
         if !input.jump_held {
             self.toggle_orb_input_consumed = false;
         }
-        if state.dead || self.toggle_orbs.is_empty() || !input.jump_held || self.toggle_orb_input_consumed {
+        if state.dead
+            || self.toggle_orbs.is_empty()
+            || !input.jump_held
+            || self.previous_jump_held
+            || self.toggle_orb_input_consumed
+        {
             return;
         }
         if self.toggle_orb_latches.len() != self.toggle_orbs.len() {
@@ -1272,10 +1277,40 @@ impl GameplayKernel {
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         for index in 0..self.toggle_orbs.len() {
             let orb = self.toggle_orbs[index];
-            if boxes_overlap(outer, orb.collision) {
+            if self.toggle_orb_latches[index] && boxes_overlap(outer, orb.collision) {
                 self.toggle_orb_activations
                     .push((orb.target_group, orb.activate_group));
                 self.toggle_orb_input_consumed = true;
+                if self.active_mode == GameMode::Cube {
+                    self.cube.consume_fresh_jump_press();
+                }
+                break;
+            }
+        }
+    }
+
+    fn collide_toggle_orbs(&mut self, state: &mut PlayerState, input: InputState) {
+        if !input.jump_held {
+            self.toggle_orb_input_consumed = false;
+        }
+        if state.dead || self.toggle_orbs.is_empty() {
+            return;
+        }
+        if self.toggle_orb_latches.len() != self.toggle_orbs.len() {
+            self.toggle_orb_latches.resize(self.toggle_orbs.len(), false);
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for index in 0..self.toggle_orbs.len() {
+            let orb = self.toggle_orbs[index];
+            let overlapping = boxes_overlap(outer, orb.collision);
+            self.toggle_orb_latches[index] = overlapping;
+            if overlapping && input.jump_held && !self.toggle_orb_input_consumed {
+                self.toggle_orb_activations
+                    .push((orb.target_group, orb.activate_group));
+                self.toggle_orb_input_consumed = true;
+                if self.active_mode == GameMode::Cube {
+                    self.cube.consume_fresh_jump_press();
+                }
                 break;
             }
         }
@@ -1719,6 +1754,7 @@ impl PhysicsKernel for GameplayKernel {
         self.pre_mode_upside_down = state.upside_down;
         self.apply_pending_force(state, dt_seconds);
         self.activate_flying_rings(state, input);
+        self.activate_toggle_orbs(state, input);
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
         if self.platformer_motion.enabled && state.x < -31.0 {
             state.dead = true;

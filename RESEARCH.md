@@ -251,6 +251,10 @@ The x64 platformer 30x30 unrotated descending-slope probe shows the same capped-
 - A yellow jump orb activates on the first tick its collision rectangle overlaps the player if the input is already held; the press does not need to begin inside the orb. In the probe, presses as early as tick1 still activate on first overlap at tick33, while a press released before overlap does not activate.
 - Activation is single-shot for that held input: continuing to hold does not repeatedly reset vertical velocity on subsequent overlapping ticks. Releasing clears the consumed orb-input state. This consumption does not suppress normal cube jumping after ordinary impulse orbs: the continuous-hold oracle jumps again immediately after landing, with the first post-landing jump using the already-held impulse 11.18 rather than the fresh-press 10.964 sequence. Dash-orb activation is different: the dash-stop oracle remains grounded while the same input is still held, so dash activation consumes the input for cube jumping until release.
 
+### Toggle orb input consumption
+
+`fixtures/traces/cube_toggle_orb_input.json` places toggle orb1594 on the cube path, touches it before a grounded press, then presses at tick60. The oracle activates the custom ring before cube movement through the touched-ring/`pushButton` path. Activation does not suppress the ordinary cube jump, but it consumes the fresh-press bit: the first jump uses the already-held impulse11.18 rather than the fresh-press10.964 sequence. GDRust now reproduces that ordering and impulse while preserving contact-triggered activation for input that is already held when overlap begins.
+
 ### Cube dual-portal activation and exit
 
 - Unlike mirror-portal probes, dual portal id286 and exit portal id287 execute in the machine-translated oracle. Dual activation copies the primary cube into a companion with opposite gravity. The companion is then stepped once during the activation tick, so its x position is one horizontal step ahead of the primary at the first visible dual sample; the one-step offset remains constant thereafter.

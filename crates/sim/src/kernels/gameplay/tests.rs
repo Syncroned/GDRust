@@ -597,6 +597,57 @@
         }
     }
 
+
+    #[test]
+    fn toggle_orb_consumes_fresh_press_before_cube_movement() {
+        let oracle: OracleTrace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/cube_toggle_orb_input.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.toggle_orbs.push(crate::level::ToggleOrb {
+            collision: SolidBox::from_level_center(85.0, 15.0, 36.0, 36.0),
+            target_group: 7,
+            activate_group: false,
+        });
+        let mut state = PlayerState {
+            y: oracle.samples.first().map(|sample| sample.y).unwrap_or(165.0),
+            ..PlayerState::default()
+        };
+        let mut activation = None;
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (60..72).contains(&sample.tick),
+                    player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+            assert_eq!(state.on_ground, sample.on_ground, "tick {} onGround", sample.tick);
+            if !kernel.toggle_orb_activations.is_empty() {
+                activation = Some((sample.tick, kernel.toggle_orb_activations.clone()));
+            }
+        }
+        assert_eq!(activation, Some((60, vec![(7, false)])));
+    }
+
     #[test]
     fn matches_dash_stop_modifier_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
