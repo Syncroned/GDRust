@@ -89,6 +89,8 @@ pub struct GameplayKernel {
     noncube_pad_latches: Vec<bool>,
     dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
     dynamic_transform_cache: crate::dynamic_collision::DynamicTransformCache,
+    dynamic_candidate_marks: Vec<u32>,
+    dynamic_candidate_generation: u32,
     noncube_ring_input_consumed: bool,
     noncube_touched_rings: Vec<bool>,
     noncube_on_slope: bool,
@@ -245,6 +247,8 @@ impl GameplayKernel {
             noncube_pad_latches: Vec::new(),
             dynamic_interaction_baseline: None,
             dynamic_transform_cache: Vec::new(),
+            dynamic_candidate_marks: Vec::new(),
+            dynamic_candidate_generation: 0,
             noncube_ring_input_consumed: false,
             noncube_touched_rings: Vec::new(),
             noncube_on_slope: false,
@@ -386,8 +390,27 @@ impl GameplayKernel {
         self.secondary_spider.spider_orbs.clear_dynamic();
         let mut template_solids = CollisionList::default();
         let mut template_hazards = CollisionList::default();
+        self.dynamic_candidate_generation = self.dynamic_candidate_generation.wrapping_add(1);
+        let generation = self.dynamic_candidate_generation.max(1);
+        if let Some(candidates) = candidates {
+            let len = candidates
+                .iter()
+                .copied()
+                .max()
+                .unwrap_or(0)
+                .max(self.dynamic_candidate_marks.len().saturating_sub(1))
+                + 1;
+            self.dynamic_candidate_marks.resize(len, 0);
+            for ordinal in candidates {
+                self.dynamic_candidate_marks[*ordinal] = generation;
+            }
+        }
         for binding in &self.dynamic_bindings {
-            let refresh = candidates.is_none_or(|set| set.binary_search(&binding.ordinal).is_ok());
+            let refresh = candidates.is_none_or(|_| {
+                self.dynamic_candidate_marks
+                    .get(binding.ordinal)
+                    .is_some_and(|mark| *mark == generation)
+            });
             let Some(([x, level_y], [scale_x, scale_y], rotation)) =
                 crate::dynamic_collision::cached_transformed_binding(
                     binding,
