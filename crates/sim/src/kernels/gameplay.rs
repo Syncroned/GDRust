@@ -3359,4 +3359,64 @@ mod tests {
         }
     }
 
+    fn assert_teleport_gravity_trace(trace: &str, level_text: &str) {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+        }
+        let oracle: Trace = serde_json::from_str(trace).unwrap();
+        let level = gd_level::parse_level_data(level_text);
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.gravity_portals = collision.gravity_portals;
+        kernel.teleport_portals = collision.teleport_portals;
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            assert!((state.x - sample.x).abs() < 0.000_001, "tick {} x {} vs {}", sample.tick, sample.x, state.x);
+            assert!((state.y - sample.y).abs() < 0.000_01, "tick {} y {} vs {}", sample.tick, sample.y, state.y);
+            assert!((state.velocity_y - sample.vy).abs() < 0.000_01, "tick {} vy {} vs {}", sample.tick, sample.vy, state.velocity_y);
+            assert_eq!(state.on_ground, sample.on_ground, "tick {} ground", sample.tick);
+            assert_eq!(state.upside_down, sample.upside_down, "tick {} gravity", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_normalizing_teleport_from_inverted_oracle() {
+        assert_teleport_gravity_trace(
+            include_str!("../../../../fixtures/traces/cube_teleport_normal_from_inverted.json"),
+            "kA6,0;1,11,2,90,3,15;1,747,2,110,3,15,54,135,354,1;",
+        );
+    }
+
+    #[test]
+    fn matches_toggle_teleport_from_normal_oracle() {
+        assert_teleport_gravity_trace(
+            include_str!("../../../../fixtures/traces/cube_teleport_toggle_from_normal.json"),
+            "kA6,0;1,747,2,100,3,15,54,135,354,3;",
+        );
+    }
+
+    #[test]
+    fn matches_toggle_teleport_from_inverted_oracle() {
+        assert_teleport_gravity_trace(
+            include_str!("../../../../fixtures/traces/cube_teleport_toggle_from_inverted.json"),
+            "kA6,0;1,11,2,90,3,15;1,747,2,110,3,15,54,135,354,3;",
+        );
+    }
+
 }

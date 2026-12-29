@@ -160,3 +160,6 @@ On Death trigger1812 now registers its Toggle/Spawn-style target action when the
 Slope endpoint update: contact uses a reconstructed four-unit step-down snap tolerance rather than an explicit horizontal exit distance. This matches both 30×30 and 60×30 downhill oracle traces through their permanent exits and is additionally validated on steep scaled 60×60 and 60×90 wide-slope traces. Shallow scaled-slope entry cadence remains unresolved.
 
 Teleport trigger 3022 now activates through the trigger runtime and moves the primary player to the first object in target group 51, with preserve-entry-offset key 351, keep-X/Y keys 352/353 and gravity-mode key 354 coupled through the same reconstruction as physical teleports. Multi-target random selection, smooth easing key 55, dual-player routing and oracle validation remain incomplete.
+
+
+Teleport gravity modes 1 and 3 are oracle-validated from both gravity orientations, including velocity halving when orientation changes.
