@@ -141,7 +141,7 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 - Oracle-validated circular hazard scaling: explicit radii scale by the larger absolute object-axis scale, including non-uniform scale combinations.
 
-- Wide-slope capped-entry behavior is now oracle-matched through tick109: aspect-dependent airborne cadence, millisecond-rounded slope-fall velocity, cap hysteresis and uncapped descent match the wide fixture; exact endpoint exit remains unresolved.
+- Wide-slope capped-entry behavior is oracle-matched through tick109, and the endpoint exit is now oracle-matched through tick160: aspect-dependent airborne cadence, millisecond-rounded slope-fall velocity, cap hysteresis, uncapped descent and permanent floor return match the wide fixture.
 
 - Gravity Trigger2066 key148 now drives a per-player gravity multiplier for cube/ship/ball/UFO/robot/spider/swing acceleration; default multiplier1 preserves oracle traces. Player-selector routing and exact terminal/impulse interactions remain reconstruction-only.
 - Type30 collectible objects now import their hitboxes, collide with the mode-specific outer rectangle, destroy their physical collision/scene visibility after first overlap and increment item key80 through the trigger item system. This is decompilation-backed reconstruction; exact pickup effects, unique-coin type31 behavior, checkpoint persistence and oracle validation remain open.
@@ -155,3 +155,6 @@ Player Control trigger1932 has a foundational key540 coupling: activation schedu
 Negative object-scale collision probes established two additional original-engine quirks. Rectangular solids with either negative axis scale pass through the player instead of using absolute dimensions. Explicit-radius circular hazards scale by the signed maximum object-axis scale: one negative axis can be dominated by the other positive axis, while jointly negative scales produce a nonpositive radius and no circular hazard. Positive-scale oracle regressions are unchanged. Dynamic regrouped negative-scale objects and radius-dependent edge cases remain incompletely validated.
 
 On Death trigger1812 now registers its Toggle/Spawn-style target action when the trigger is crossed, then executes that action on the first fixed step where the primary player transitions into death. A unit test covers target-group deactivation on hazard death. Stop-trigger cancellation for registered death actions is implemented and unit-tested; spawn remap inheritance, exact death-effect ordering, dual-player death semantics and oracle validation remain incomplete.
+
+
+Slope endpoint update: contact uses a reconstructed four-unit step-down snap tolerance rather than an explicit horizontal exit distance. This matches both 30×30 and 60×30 downhill oracle traces through their permanent exits and is additionally validated on steep scaled 60×60 and 60×90 wide-slope traces. Shallow scaled-slope entry cadence remains unresolved.

@@ -232,12 +232,6 @@ impl CubeKernel {
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
                 / (slope.bounds.right - slope.bounds.left)) as f32;
             let slope_angle = ratio.atan();
-            if was_on_slope && state.x > slope.bounds.right + radius * f64::from(slope_angle.cos())
-            {
-                state.velocity_y = -((self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0);
-                state.on_ground = false;
-                continue;
-            }
             let surface = slope.surface_y(state.x);
             let radius_on_slope = radius as f32 / slope_angle.cos();
             let uncapped_target = surface as f32 + radius_on_slope;
@@ -254,9 +248,12 @@ impl CubeKernel {
             if cap_suppressed {
                 self.slope_cap_cooldown -= 1;
             }
+            let step_down_gap = state.y - target;
             let can_snap = !cap_suppressed
                 && if was_on_slope {
-                    !stationary_target && !(state.velocity_y > 0.0 && target < state.y)
+                    step_down_gap < 4.0
+                        && !stationary_target
+                        && !(state.velocity_y > 0.0 && target < state.y)
                 } else {
                     state.y < target
                 };
@@ -275,7 +272,7 @@ impl CubeKernel {
                     .round();
                     self.slope_cap_cooldown = aspect.clamp(1.0, 255.0) as u8;
                 }
-            } else if stationary_target {
+            } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
                 let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
                 state.velocity_y = -slope_fall_velocity;
                 state.on_ground = false;
@@ -612,7 +609,7 @@ mod tests {
             .samples
             .iter()
             .skip(1)
-            .filter(|sample| sample.tick <= 109)
+            .filter(|sample| sample.tick <= 160)
         {
             kernel.step(
                 &mut state,
@@ -1083,6 +1080,61 @@ mod tests {
                 );
             }
         }
+    }
+
+    fn assert_wide_scaled_slope_trace(trace: &str, height: f64, first_tick: u64) {
+        let oracle: OracleTrace = serde_json::from_str(trace).unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 60.0, height),
+        });
+        let mut state = PlayerState::default();
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: false,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            if sample.tick < first_tick {
+                continue;
+            }
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                sample.tick,
+                sample.y,
+                state.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_01,
+                "tick {} vy expected {} got {}",
+                sample.tick,
+                sample.vy,
+                state.velocity_y
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_steep_wide_slope_scaled_oracle() {
+        assert_wide_scaled_slope_trace(
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy2.json"),
+            60.0,
+            1,
+        );
+    }
+
+    #[test]
+    fn matches_steeper_wide_slope_scaled_oracle() {
+        assert_wide_scaled_slope_trace(
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy3.json"),
+            90.0,
+            1,
+        );
     }
 
 }
