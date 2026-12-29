@@ -249,12 +249,8 @@ fn part_tint(
         }
         rgba
     };
-    let object_alpha = object
-        .get("35")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(1.0);
     if role == "black" {
-        return [0.0, 0.0, 0.0, object_alpha * resolve(base_channel)[3]];
+        return [0.0, 0.0, 0.0, resolve(base_channel)[3]];
     }
     if role == "detail" || (is_color_object && matches!(role, "base" | "glow")) {
         let channel = if is_color_object { base_channel } else { detail_channel };
@@ -281,11 +277,11 @@ fn part_tint(
             resolve(channel)
         };
         rgba = transform(rgba, hsv);
-        rgba[3] = object_alpha * opacity;
+        rgba[3] = opacity;
         return rgba;
     }
     let mut rgba = transform(resolve(base_channel), base_hsv);
-    rgba[3] = object_alpha * resolve(base_channel)[3];
+    rgba[3] = resolve(base_channel)[3];
     rgba
 }
 
