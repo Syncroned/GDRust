@@ -1881,6 +1881,15 @@
     }
 
     #[test]
+    fn horizontal_scale_boundary_flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_horizontal_scale_boundary.json"),
+            false,
+            |tick| (30..38).contains(&tick),
+        );
+    }
+
+    #[test]
     fn rotated_scaled_flying_rings_match_machine_oracle_traces() {
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_rings_rotated_scale.json"),
