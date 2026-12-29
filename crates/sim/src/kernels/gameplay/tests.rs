@@ -2030,6 +2030,15 @@
     }
 
     #[test]
+    fn arbitrary_ring_rotation_keeps_unrotated_hitbox_axes() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_arbitrary_rotation.json"),
+            false,
+            |tick| (1..20).contains(&tick) || (30..38).contains(&tick),
+        );
+    }
+
+    #[test]
     fn repeated_flying_rings_match_machine_oracle_traces() {
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_rings_repeat.json"),
