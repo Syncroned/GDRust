@@ -184,15 +184,18 @@ fn load_sheet(
         if x < 0 || y < 0 || w <= 0 || h <= 0 {
             continue;
         }
-        let (x, y, w, h) = (x as u32, y as u32, w as u32, h as u32);
-        if x + w > sheet.width() || y + h > sheet.height() {
-            continue;
-        }
-        let cropped = image::imageops::crop_imm(&sheet, x, y, w, h).to_image();
         let rotated = frame
             .get("textureRotated")
             .and_then(plist::Value::as_boolean)
             .unwrap_or(false);
+        let (x, y, w, h) = (x as u32, y as u32, w as u32, h as u32);
+        // Cocos stores the sheet allocation dimensions for rotated frames with width and
+        // height exchanged, while `textureRect` keeps the upright sprite dimensions.
+        let (crop_w, crop_h) = if rotated { (h, w) } else { (w, h) };
+        if x + crop_w > sheet.width() || y + crop_h > sheet.height() {
+            continue;
+        }
+        let cropped = image::imageops::crop_imm(&sheet, x, y, crop_w, crop_h).to_image();
         let upright = if rotated {
             image::imageops::rotate90(&cropped)
         } else {
