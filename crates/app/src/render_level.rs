@@ -914,14 +914,12 @@ if trigger_runtime.player_visible {
             &library,
             render_state,
             player_layer,
-            color_channels
-                .get(&1005)
-                .map(|channel| channel.rgba)
-                .unwrap_or([175.0 / 255.0, 1.0, 0.0, 1.0]),
-            color_channels
-                .get(&1006)
-                .map(|channel| channel.rgba)
-                .unwrap_or([0.0, 1.0, 1.0, 1.0]),
+            // Player icon colors are save-data preferences, not level color channels
+            // 1005/1006; those channels only let level objects reference the current
+            // player colors. Until save-file parsing exists use a fresh installation's
+            // default green/cyan icon colors.
+            [175.0 / 255.0, 1.0, 0.0, 1.0],
+            [0.0, 1.0, 1.0, 1.0],
         );
     }
 }

@@ -19,7 +19,7 @@ Implemented:
 - Initial background/ground color-channel rendering.
 - Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
-- Layered player icon compositing for cube/ship/UFO/ball/wave/swing primary, secondary and white detail frames, including reconstructed ship/UFO cube riders and level/player color channels1005/1006 with reconstructed default green/cyan fallback colors; robot/spider currently use the cube fallback pending animated composite sprites.
+- Layered player icon compositing for cube/ship/UFO/ball/wave/swing primary, secondary and white detail frames through the stock 2.2 `GJ_GameSheetIcons` atlas, including reconstructed ship/UFO cube riders and fresh-installation default green/cyan colors. Level channels1005/1006 remain object references to player colors rather than save-data overrides; robot/spider currently use the cube fallback pending animated composite sprites, and save-file icon/color selection is unimplemented.
 - Camera zoom, offset and rotation transform support in the sprite projection path, coupled to fixed-step trigger execution in `render-level`; foundational static-camera centering and edge-camera clamps use the same runtime constraints as simulation.
 - Foundational 2.2 UISettings object layout: target/reference groups, center and edge anchoring, group-parent deltas, screen-space projection above gameplay, and removal of UI objects from collision.
 
