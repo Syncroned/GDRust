@@ -98,11 +98,16 @@ impl PhysicsKernel for WaveKernel {
         }
         let floor_center_y = self.floor_center_y - 10.0 * (1.0 - state.scale);
         let ceiling_center_y = self.ceiling_center_y + 10.0 * (1.0 - state.scale);
-        if state.velocity_y < 0.0 && state.y <= floor_center_y {
+        if state.velocity_y < 0.0 && state.y < floor_center_y {
             state.y = floor_center_y;
-            state.on_ground = !state.pad_boosted;
-            self.ground_latched |= state.on_ground;
-        } else if state.velocity_y > 0.0 && state.y >= ceiling_center_y {
+            if state.upside_down {
+                state.velocity_y = 0.0;
+                state.on_ground = false;
+            } else {
+                state.on_ground = !state.pad_boosted;
+                self.ground_latched |= state.on_ground;
+            }
+        } else if state.velocity_y > 0.0 && state.y > ceiling_center_y {
             state.y = ceiling_center_y;
             state.velocity_y = 0.0;
         }

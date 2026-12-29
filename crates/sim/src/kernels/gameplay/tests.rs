@@ -1668,8 +1668,7 @@
         }
     }
 
-    #[test]
-    fn flying_rings_match_machine_oracle_traces() {
+    fn assert_flying_rings_match_machine_oracle_traces(fixture_text: &str, mini: bool) {
         #[derive(Deserialize)]
         struct FlyingOracleTrace {
             cases: Vec<FlyingOracleCase>,
@@ -1684,10 +1683,7 @@
             ring_y: f64,
             samples: Vec<OracleSample>,
         }
-        let oracle: FlyingOracleTrace = serde_json::from_str(include_str!(
-            "../../../../../fixtures/traces/flying_rings.json"
-        ))
-        .unwrap();
+        let oracle: FlyingOracleTrace = serde_json::from_str(fixture_text).unwrap();
         for case in &oracle.cases {
             let mode = match case.mode.as_str() {
                 "ship" => GameMode::Ship,
@@ -1713,6 +1709,8 @@
             });
             let mut state = PlayerState {
                 y: 165.0,
+                mini,
+                scale: if mini { 0.6 } else { 1.0 },
                 ..PlayerState::default()
             };
             for sample in case.samples.iter().skip(1) {
@@ -1754,6 +1752,22 @@
                 );
             }
         }
+    }
+
+    #[test]
+    fn flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings.json"),
+            false,
+        );
+    }
+
+    #[test]
+    fn mini_flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_mini.json"),
+            true,
+        );
     }
 
     #[test]

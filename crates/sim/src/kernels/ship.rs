@@ -71,12 +71,14 @@ impl PhysicsKernel for ShipKernel {
         let gravity_high = base_gravity_high * state.gravity_multiplier;
         let gravity_low = base_gravity_low * state.gravity_multiplier;
         let thrust_threshold = if state.scale == 1.0 { 1.9 } else { 2.0 };
+        let thrust_terminal = if state.scale == 1.0 { 8.0 } else { 9.412 };
+        let gravity_terminal = if state.scale == 1.0 { 6.4 } else { 7.529 };
         let boost_velocity = if state.upside_down {
             -state.velocity_y
         } else {
             state.velocity_y
         };
-        let red_boosting = self.red_ring_boosted && boost_velocity > 8.0;
+        let red_boosting = self.red_ring_boosted && boost_velocity > thrust_terminal;
         if self.red_ring_boosted && !red_boosting {
             self.red_ring_boosted = false;
         }
@@ -99,7 +101,7 @@ impl PhysicsKernel for ShipKernel {
                     } else {
                         thrust_high
                     };
-                    state.velocity_y = state.velocity_y.max(-8.0);
+                    state.velocity_y = state.velocity_y.max(-thrust_terminal);
                 } else if !state.pad_gravity_suppressed {
                     let before = state.velocity_y;
                     state.velocity_y += if state.velocity_y < 1.95 {
@@ -107,8 +109,8 @@ impl PhysicsKernel for ShipKernel {
                     } else {
                         gravity_low
                     };
-                    if before <= 6.4 {
-                        state.velocity_y = state.velocity_y.min(6.4);
+                    if before <= gravity_terminal {
+                        state.velocity_y = state.velocity_y.min(gravity_terminal);
                     } else {
                         state.velocity_y = before - thrust_high;
                     }
@@ -119,7 +121,7 @@ impl PhysicsKernel for ShipKernel {
                 } else {
                     thrust_high
                 };
-                state.velocity_y = state.velocity_y.min(8.0);
+                state.velocity_y = state.velocity_y.min(thrust_terminal);
             } else if !state.pad_gravity_suppressed {
                 let before = state.velocity_y;
                 state.velocity_y -= if state.velocity_y >= 1.9 {
@@ -127,8 +129,8 @@ impl PhysicsKernel for ShipKernel {
                 } else {
                     gravity_low
                 };
-                if before >= -6.4 {
-                    state.velocity_y = state.velocity_y.max(-6.4);
+                if before >= -gravity_terminal {
+                    state.velocity_y = state.velocity_y.max(-gravity_terminal);
                 } else {
                     state.velocity_y = before + thrust_high;
                 }

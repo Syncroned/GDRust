@@ -1019,56 +1019,104 @@ impl GameplayKernel {
             state.upside_down = self.pre_mode_upside_down;
         }
         let mini = state.scale != 1.0;
-        let scale_factor = if mini { 0.8 } else { 1.0 };
         let mode = self.active_mode;
-        // Exact non-mini impulses read immediately after the original `ringJump`
-        // activation path. Gravity orbs use half the intuitive 0.8 ring factor
-        // (net 0.4); swing applies its mode multiplier after the type factor.
-        let magnitude = match ring.kind {
-            RingKind::Yellow => {
-                if mode == GameMode::Swing {
-                    6.708_000_266_551_971
-                } else {
-                    11.18
+        // Exact impulses represented by the original integer/fraction velocity encoding.
+        // Gravity orbs use net factor 0.4; swing applies its mode multiplier after the
+        // type factor. Black orbs are not mini-scaled, while red orbs have mode-specific
+        // mini factors rather than a uniform 0.8 multiplier.
+        let magnitude = if mini {
+            match ring.kind {
+                RingKind::Yellow => {
+                    if mode == GameMode::Swing {
+                        5.366
+                    } else {
+                        8.944
+                    }
                 }
-            }
-            RingKind::Pink => match mode {
-                GameMode::Ship => 4.137,
-                GameMode::Ufo => 4.696,
-                GameMode::Swing => 4.830_000_191_926_956,
-                _ => 8.05,
-            },
-            RingKind::Gravity => {
-                if mode == GameMode::Swing {
-                    2.683_200_106_620_788_4
-                } else {
-                    4.472
+                RingKind::Pink => match mode {
+                    GameMode::Ship => 3.309,
+                    GameMode::Ufo => 3.756,
+                    GameMode::Swing => 3.864,
+                    _ => 6.44,
+                },
+                RingKind::Gravity => {
+                    if mode == GameMode::Swing {
+                        2.147
+                    } else {
+                        3.578
+                    }
                 }
-            }
-            RingKind::Green => {
-                if mode == GameMode::Ship {
-                    7.826
-                } else if mode == GameMode::Swing {
-                    6.708_000_266_551_971
-                } else {
-                    11.18
+                RingKind::Green => {
+                    if mode == GameMode::Ship {
+                        6.261
+                    } else if mode == GameMode::Swing {
+                        5.366
+                    } else {
+                        8.944
+                    }
                 }
-            }
-            RingKind::Red => match mode {
-                GameMode::Ship => 11.18,
-                GameMode::Ufo => 11.404,
-                GameMode::Swing => 9.256_800_367_832_184,
-                _ => 15.428,
-            },
-            RingKind::Black => {
-                if mode == GameMode::Ufo {
-                    11.2
-                } else {
-                    14.0
+                RingKind::Red => match mode {
+                    GameMode::Ship => 12.522,
+                    GameMode::Ufo => 12.164,
+                    GameMode::Swing => 7.405,
+                    _ => 12.343,
+                },
+                RingKind::Black => {
+                    if mode == GameMode::Ufo {
+                        11.2
+                    } else {
+                        14.0
+                    }
                 }
+                RingKind::Dash | RingKind::GravityDash => 0.0,
             }
-            RingKind::Dash | RingKind::GravityDash => 0.0,
-        } * scale_factor;
+        } else {
+            match ring.kind {
+                RingKind::Yellow => {
+                    if mode == GameMode::Swing {
+                        6.708
+                    } else {
+                        11.18
+                    }
+                }
+                RingKind::Pink => match mode {
+                    GameMode::Ship => 4.137,
+                    GameMode::Ufo => 4.696,
+                    GameMode::Swing => 4.83,
+                    _ => 8.05,
+                },
+                RingKind::Gravity => {
+                    if mode == GameMode::Swing {
+                        2.683
+                    } else {
+                        4.472
+                    }
+                }
+                RingKind::Green => {
+                    if mode == GameMode::Ship {
+                        7.826
+                    } else if mode == GameMode::Swing {
+                        6.708
+                    } else {
+                        11.18
+                    }
+                }
+                RingKind::Red => match mode {
+                    GameMode::Ship => 11.18,
+                    GameMode::Ufo => 11.404,
+                    GameMode::Swing => 9.257,
+                    _ => 15.428,
+                },
+                RingKind::Black => {
+                    if mode == GameMode::Ufo {
+                        11.2
+                    } else {
+                        14.0
+                    }
+                }
+                RingKind::Dash | RingKind::GravityDash => 0.0,
+            }
+        };
         match ring.kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Red => {
                 state.velocity_y = if state.upside_down {
@@ -1112,13 +1160,15 @@ impl GameplayKernel {
         }
         if mode == GameMode::Ufo {
             self.ufo.ring_input_consumed = true;
-            if !matches!(ring.kind, RingKind::Red | RingKind::Black) {
+            if !mini && !matches!(ring.kind, RingKind::Red | RingKind::Black) {
                 self.ufo.ring_clamp_this_tick = true;
             }
         } else if mode == GameMode::Swing {
             self.swing.ring_input_consumed = true;
         }
-        state.on_ground = false;
+        if ring.kind != RingKind::Black {
+            state.on_ground = false;
+        }
         self.noncube_ring_input_consumed = true;
         if ring.kind == RingKind::Red && mode == GameMode::Ship {
             self.ship.red_ring_boosted = true;
