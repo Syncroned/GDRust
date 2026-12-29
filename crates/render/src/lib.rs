@@ -3,6 +3,7 @@ use sprites::{SpriteInstance, SpriteRenderer, SpriteTextureId};
 
 pub mod assets;
 pub mod font;
+pub mod particles;
 pub mod sprites;
 pub mod zorder;
 

@@ -7,14 +7,15 @@ use gd_render::assets::{
     SpriteLibrary, load_object_animations, load_object_visuals, synthesize_glow_frame,
 };
 use gd_render::font::BitmapFont;
+use gd_render::particles::{load_particle_spec, ParticleEmitter};
 use gd_render::sprites::SpriteInstance;
 use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_level::LevelPackage;
 use gd_sim::{
-    AreaTintState, AreaTintValue, FollowCamera, GameplayKernel, HsvAdjust, InputState, PhysicsKernel,
-    PlayerState, PulseEffect, StaticLevelCollision, TriggerRuntime, TriggerScene, compute_ui_layout,
-    transform_color,
+    AreaTintState, AreaTintValue, FollowCamera, GameMode, GameplayKernel, HsvAdjust, InputState,
+    PhysicsKernel, PlayerState, PulseEffect, StaticLevelCollision, TriggerRuntime, TriggerScene,
+    compute_ui_layout, transform_color,
 };
 
 use super::{
@@ -326,6 +327,13 @@ let font_id = header_value(&package, "kA18")
     .unwrap_or(0);
 let bitmap_font = BitmapFont::load(&assets, font_id).ok();
 let mut renderer = HeadlessRenderer::new(width, height)?;
+let mut drag_particles = load_particle_spec(assets.join("dragEffect.plist"))
+    .ok()
+    .map(|spec| ParticleEmitter::new(spec, 0x4744_5253_5452_u64));
+let square_texture = image::open(assets.join("square.png"))
+    .ok()
+    .map(|image| image.to_rgba8())
+    .map(|image| renderer.upload_sprite(&image));
 let mut texture_cache = std::collections::HashMap::new();
 let mut missing_textures = std::collections::BTreeSet::new();
 let collision = StaticLevelCollision::from_level(&package.level);
@@ -377,6 +385,20 @@ for tick in 1..=ticks {
         hold && tick >= 2,
     );
     kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
+    if let (Some(emitter), Some(_)) = (&mut drag_particles, square_texture) {
+        let flying = matches!(
+            player_state.mode,
+            GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+        );
+        emitter.active = player_state.on_ground && !player_state.dead && !flying;
+        let scale = player_state.scale as f32;
+        let vertical_offset = (if player_state.upside_down { 13.0 } else { -13.0 }) * scale;
+        emitter.set_position(
+            player_state.x as f32 - 10.0 * scale,
+            player_state.y as f32 + vertical_offset,
+        );
+        emitter.update(1.0 / 240.0);
+    }
     if player_state.dead {
         break;
     }
@@ -928,6 +950,27 @@ if let Some(line_frame) = library.frame("floorLine_001.png") {
             additive: false,
         },
     );
+}
+if let (Some(emitter), Some(texture)) = (&drag_particles, square_texture) {
+    for particle in emitter.visuals() {
+        instances.insert(
+            (background_layer_count + 3).min(instances.len()),
+            SpriteInstance {
+                texture,
+                center_x: particle.x,
+                center_y: particle.y,
+                width: particle.size,
+                height: particle.size,
+                rotation_degrees: 0.0,
+                rotation_delta_degrees: 0.0,
+                flip_x: false,
+                flip_y: false,
+                tint: particle.rgba,
+                screen_space: false,
+                additive: particle.additive,
+            },
+        );
+    }
 }
 if trigger_runtime.player_visible {
     let mut players = vec![&player_state];
