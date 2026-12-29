@@ -4617,3 +4617,81 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             }
         }
     }
+
+
+    #[test]
+    fn teleport_orb_hitbox_boundaries_match_machine_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            mode: String,
+            axis: String,
+            scale: f64,
+            #[serde(rename = "orbX")]
+            orb_x: f64,
+            #[serde(rename = "orbY")]
+            orb_y: f64,
+            #[serde(rename = "targetX")]
+            target_x: f64,
+            #[serde(rename = "targetY")]
+            target_y: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/teleport_orb_hitbox_boundaries.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            let size = 36.0 * case.scale;
+            kernel.teleport_portals.push(crate::level::TeleportPortal {
+                collision: SolidBox::from_level_center(case.orb_x, case.orb_y, size, size),
+                target_x: Some(case.target_x),
+                target_y: Some(case.target_y + 90.0),
+                target_candidates: Vec::new(),
+                preserve_entry_offset: false,
+                keep_x: false,
+                keep_y: false,
+                gravity_mode: 0,
+                smooth_camera_ease: false,
+                orb: true,
+            });
+            let mut state = PlayerState {
+                y: if case.mode == "ship" { 165.0 } else { 105.0 },
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, oracle_mode(&case.mode));
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..33).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_5,
+                        "{} {} scale{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        case.axis,
+                        case.scale,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+            }
+        }
+    }

@@ -144,7 +144,7 @@ fn collide_teleport_portals_for_mode(
     for index in 0..teleport_portals.len() {
         let portal = &teleport_portals[index];
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, active_mode);
-        let overlapping = boxes_overlap(outer, portal.collision);
+        let overlapping = crate::world::ring_boxes_overlap(outer, portal.collision);
         if !overlapping {
             context.latches[index] = false;
             if !context.pre_movement {
@@ -161,7 +161,9 @@ fn collide_teleport_portals_for_mode(
             let ordering_matches = if context.pre_movement {
                 context.fresh_press && context.touched[index]
             } else if context.fresh_press {
-                !context.touched[index] && !context.ordinary_action_available
+                active_mode == GameMode::Spider
+                    && !context.touched[index]
+                    && !context.ordinary_action_available
             } else {
                 !context.touched[index]
             };
