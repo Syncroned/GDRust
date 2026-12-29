@@ -89,7 +89,13 @@ impl PhysicsKernel for UfoKernel {
             }
             if !state.pad_gravity_suppressed && !(fresh_press && state.scale != 1.0) {
                 let before = state.velocity_y;
-                state.velocity_y -= if state.velocity_y >= 1.9 {
+                state.velocity_y -= if state.dual_active && state.on_ground {
+                    if state.velocity_y <= -1.9 {
+                        gravity_low
+                    } else {
+                        gravity_high
+                    }
+                } else if state.velocity_y >= 1.9 {
                     gravity_high
                 } else {
                     gravity_low

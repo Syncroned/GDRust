@@ -4871,6 +4871,7 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         #[derive(Deserialize)]
         struct Sample {
             tick: u64,
+            player1: PlayerSample,
             player2: PlayerSample,
         }
         #[derive(Deserialize)]
@@ -4880,6 +4881,8 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             vy: f64,
             #[serde(rename = "upsideDown")]
             upside_down: bool,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
         }
         let oracle: Trace = serde_json::from_str(include_str!(
             "../../../../../fixtures/traces/noncube_dual_teleport_orb_input.json"
@@ -4933,22 +4936,30 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
                     },
                     1.0 / 240.0,
                 );
-                if tick == 1 && mode != GameMode::Wave {
-                    let oracle_tick1 = case.samples.iter().find(|sample| sample.tick == 1).unwrap();
+                let activation_tick = if mode == GameMode::Wave { 4 } else { 1 };
+                if tick >= activation_tick {
+                    let oracle_sample = case.samples.iter().find(|sample| sample.tick == tick).unwrap();
                     let dual = state.dual_player.as_deref().unwrap();
-                    for (field, actual, expected) in [
-                        ("x", dual.x, oracle_tick1.player2.x),
-                        ("y", dual.y, oracle_tick1.player2.y),
-                        ("vy", dual.velocity_y, oracle_tick1.player2.vy),
+                    for (label, actual, expected) in [
+                        ("p1", (state.x, state.y, state.velocity_y), (oracle_sample.player1.x, oracle_sample.player1.y, oracle_sample.player1.vy)),
+                        ("p2", (dual.x, dual.y, dual.velocity_y), (oracle_sample.player2.x, oracle_sample.player2.y, oracle_sample.player2.vy)),
                     ] {
-                        assert!(
-                            (actual - expected).abs() < 0.000_5,
-                            "{} tick1 {}: actual {actual}, oracle {expected}",
-                            case.mode,
-                            field
-                        );
+                        for (field, actual, expected) in [
+                            ("x", actual.0, expected.0),
+                            ("y", actual.1, expected.1),
+                            ("vy", actual.2, expected.2),
+                        ] {
+                            assert!(
+                                (actual - expected).abs() < 0.000_5,
+                                "{} tick{tick} {label} {field}: {actual} vs {expected}",
+                                case.mode
+                            );
+                        }
                     }
-                    assert_eq!(dual.upside_down, oracle_tick1.player2.upside_down);
+                    assert_eq!(state.upside_down, oracle_sample.player1.upside_down, "{} tick{tick} p1 gravity", case.mode);
+                    assert_eq!(dual.upside_down, oracle_sample.player2.upside_down, "{} tick{tick} p2 gravity", case.mode);
+                    assert_eq!(state.on_ground, oracle_sample.player1.on_ground, "{} tick{tick} p1 ground", case.mode);
+                    assert_eq!(dual.on_ground, oracle_sample.player2.on_ground, "{} tick{tick} p2 ground", case.mode);
                 }
                 if tick == 70 {
                     activation_sample = Some((
