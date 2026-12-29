@@ -366,6 +366,21 @@ impl CubeKernel {
                     state.velocity_x = 0.0;
                 }
             }
+            let outer = crate::world::player_outer_box_scaled(state.x, state.y, state.scale);
+            for solid in self.solids.overlapping(outer) {
+                if !boxes_overlap(outer, solid) {
+                    continue;
+                }
+                let half_size = 15.0 * state.scale;
+                let center_y = (solid.bottom + solid.top) * 0.5;
+                if !state.upside_down && state.y < center_y && outer.top > solid.bottom {
+                    state.y = state.y.min(solid.bottom - half_size);
+                    state.velocity_y = state.velocity_y.min(0.0);
+                } else if state.upside_down && state.y > center_y && outer.bottom < solid.top {
+                    state.y = state.y.max(solid.top + half_size);
+                    state.velocity_y = state.velocity_y.max(0.0);
+                }
+            }
         }
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Cube);
         let landed = collide_rectangular_objects(state, &self.solids, &self.hazards);
@@ -892,6 +907,34 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_jump_right.json"),
             CubeKernel::normal_speed(),
+            |_| (true, false, true),
+            0.000_05,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_ceiling_stop() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(0.0, 75.0, 30.0, 30.0));
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_ceiling.json"),
+            kernel,
+            |_| (false, false, true),
+            0.000_05,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_jump_wall() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0));
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_jump_wall.json"),
+            kernel,
             |_| (true, false, true),
             0.000_05,
         );

@@ -204,4 +204,44 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn matches_translated_executable_left_boundary_death() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            x: f64,
+            dead: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_left_boundary.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_platformer(true);
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_left_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_05,
+                "{} vs {}",
+                state.x,
+                sample.x
+            );
+            assert_eq!(state.dead, sample.dead);
+        }
+    }
 }

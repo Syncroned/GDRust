@@ -1343,6 +1343,9 @@ impl PhysicsKernel for GameplayKernel {
         self.teleport_camera_ease = false;
         self.pre_mode_upside_down = state.upside_down;
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
+        if self.platformer_motion.enabled && state.x < -31.0 {
+            state.dead = true;
+        }
 
         self.collide_noncube_rings(state, input);
         self.collide_flying_rings(state, input);
