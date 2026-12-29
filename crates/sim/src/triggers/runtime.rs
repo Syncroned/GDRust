@@ -218,6 +218,7 @@ pub struct TriggerRuntime {
     camera_tweens: Vec<CameraTween>,
     shake: Option<CameraShake>,
     static_camera: Option<StaticCamera>,
+    camera_edge_groups: [i32; 4],
     camera_rotation_target: f64,
     pub camera_transform: CameraTransform,
     pub camera_shake_offset: [f64; 2],
@@ -275,6 +276,7 @@ impl TriggerRuntime {
             camera_tweens: Vec::new(),
             shake: None,
             static_camera: None,
+            camera_edge_groups: [0; 4],
             camera_rotation_target: 0.0,
             camera_transform: CameraTransform::default(),
             camera_shake_offset: [0.0, 0.0],
@@ -1367,6 +1369,11 @@ impl TriggerRuntime {
                     });
                 }
             }
+            TriggerKind::EdgeCamera => {
+                if (1..=4).contains(&trigger.edge_direction) {
+                    self.camera_edge_groups[(trigger.edge_direction - 1) as usize] = trigger.target_group;
+                }
+            }
             TriggerKind::StaticCamera => {
                 if trigger.static_exit {
                     self.static_camera = None;
@@ -1816,6 +1823,28 @@ impl TriggerRuntime {
     }
 
 
+
+
+    pub fn camera_edge_position(&self, direction: usize) -> Option<[f64; 2]> {
+        let group = *self.camera_edge_groups.get(direction.wrapping_sub(1))?;
+        if group <= 0 {
+            return None;
+        }
+        let object = self
+            .scene
+            .objects
+            .iter()
+            .filter(|object| object.groups.contains(&group))
+            .find(|object| object.group_parent)
+            .or_else(|| {
+                self.scene
+                    .objects
+                    .iter()
+                    .find(|object| object.groups.contains(&group))
+            })?;
+        let position = object.transformed_position();
+        Some([position[0], position[1] + 90.0])
+    }
 
     fn advance_static_camera(&mut self, dt_seconds: f64) {
         let Some(static_camera) = &mut self.static_camera else {

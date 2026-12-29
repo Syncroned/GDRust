@@ -111,6 +111,20 @@ impl LevelRuntime {
             self.camera.x = (center[0] - 569.6 / (2.0 * camera_zoom)) as f32;
             self.camera.y = (center[1] - 320.0 / (2.0 * camera_zoom)) as f32;
         }
+        let view_width = 569.6 / camera_zoom;
+        let view_height = 320.0 / camera_zoom;
+        if let Some(position) = self.trigger_runtime.camera_edge_position(1) {
+            self.camera.x = self.camera.x.max((position[0]) as f32);
+        }
+        if let Some(position) = self.trigger_runtime.camera_edge_position(2) {
+            self.camera.x = self.camera.x.min((position[0] - view_width) as f32);
+        }
+        if let Some(position) = self.trigger_runtime.camera_edge_position(3) {
+            self.camera.y = self.camera.y.min((position[1] - view_height) as f32);
+        }
+        if let Some(position) = self.trigger_runtime.camera_edge_position(4) {
+            self.camera.y = self.camera.y.max(position[1] as f32);
+        }
         for multiplier in self.trigger_runtime.gravity_events.drain(..) {
             self.player.gravity_multiplier = multiplier.max(0.0);
         }
@@ -616,6 +630,24 @@ mod tests {
             runtime.step(InputState::default(), 1.0 / 240.0);
         }
         assert!(runtime.trigger_runtime.static_camera_center.is_none());
+    }
+
+    #[test]
+    fn edge_camera_trigger_clamps_camera_to_grouped_edge_objects() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,100,3,15,57,7,34,1;1,2062,2,-10,3,15,164,1,51,7;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.camera.x >= 100.0);
     }
 
 }

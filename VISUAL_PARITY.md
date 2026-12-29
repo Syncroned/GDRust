@@ -96,3 +96,7 @@ Camera shake trigger 1520 is imported with duration/strength/interval keys 10/75
 ### Static camera foundation
 
 Static Camera trigger 1914 now parses keys 10/30/71/85/101/110/212/213/453/454/465 and implements a foundational center override: the camera tweens to the main object in group 71, honors the reconstructed axis-mode split, follows that object when key 212 is enabled, and key 110 exits static control. Smooth-velocity blending, exact exit transitions, camera bounds interaction, edge/mode/free camera systems and oracle validation remain incomplete.
+
+### Edge camera foundation
+
+Edge Camera trigger 2062 now parses direction key 164 and target group 51. Directions are reconstructed as left/right/top/bottom camera bounds using the group's main object position, with dynamic trigger motion respected each tick and clamping applied after normal/static camera control. Exact interaction with level-height defaults, zoom-dependent padding, free/edge camera modes and oracle validation remain incomplete.
