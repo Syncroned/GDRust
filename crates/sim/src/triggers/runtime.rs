@@ -181,6 +181,20 @@ pub struct TeleportEvent {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+struct StaticCamera {
+    target_ordinal: usize,
+    target_position: [f64; 2],
+    from: [f64; 2],
+    elapsed: f64,
+    duration: f64,
+    easing: i32,
+    easing_rate: f64,
+    control_x: bool,
+    control_y: bool,
+    follow_object: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct CameraShake {
     elapsed: f64,
     duration: f64,
@@ -203,9 +217,11 @@ pub struct TriggerRuntime {
     tweens: Vec<Tween>,
     camera_tweens: Vec<CameraTween>,
     shake: Option<CameraShake>,
+    static_camera: Option<StaticCamera>,
     camera_rotation_target: f64,
     pub camera_transform: CameraTransform,
     pub camera_shake_offset: [f64; 2],
+    pub static_camera_center: Option<[f64; 2]>,
     pub background_id: i32,
     pub ground_id: i32,
     pub middleground_id: i32,
@@ -258,9 +274,11 @@ impl TriggerRuntime {
             tweens: Vec::new(),
             camera_tweens: Vec::new(),
             shake: None,
+            static_camera: None,
             camera_rotation_target: 0.0,
             camera_transform: CameraTransform::default(),
             camera_shake_offset: [0.0, 0.0],
+            static_camera_center: None,
             background_id: 0,
             ground_id: 0,
             middleground_id: 0,
@@ -441,6 +459,7 @@ impl TriggerRuntime {
         self.advance_tweens(dt_seconds, player_delta, camera_delta);
         self.advance_camera_tweens(dt_seconds);
         self.advance_camera_shake(dt_seconds);
+        self.advance_static_camera(dt_seconds);
         for pulse in &mut self.pulses {
             pulse.elapsed += dt_seconds;
         }
@@ -1348,6 +1367,40 @@ impl TriggerRuntime {
                     });
                 }
             }
+            TriggerKind::StaticCamera => {
+                if trigger.static_exit {
+                    self.static_camera = None;
+                    self.static_camera_center = None;
+                } else {
+                    let target = self
+                        .scene
+                        .objects
+                        .iter()
+                        .filter(|object| object.groups.contains(&trigger.static_center_group))
+                        .find(|object| object.group_parent)
+                        .or_else(|| {
+                            self.scene
+                                .objects
+                                .iter()
+                                .find(|object| object.groups.contains(&trigger.static_center_group))
+                        });
+                    if let Some(target) = target {
+                        let position = target.transformed_position();
+                        self.static_camera = Some(StaticCamera {
+                            target_ordinal: target.ordinal,
+                            target_position: [position[0], position[1] + 90.0],
+                            from: [self.camera_x, self.camera_y],
+                            elapsed: 0.0,
+                            duration: trigger.duration,
+                            easing: trigger.easing,
+                            easing_rate: trigger.easing_rate,
+                            control_x: trigger.static_axis_mode != 2,
+                            control_y: trigger.static_axis_mode != 1,
+                            follow_object: trigger.static_follow_object,
+                        });
+                    }
+                }
+            }
             TriggerKind::Toggle => {
                 self.set_group_active(trigger.target_group, trigger.activate_group);
             }
@@ -1762,6 +1815,42 @@ impl TriggerRuntime {
         });
     }
 
+
+
+    fn advance_static_camera(&mut self, dt_seconds: f64) {
+        let Some(static_camera) = &mut self.static_camera else {
+            self.static_camera_center = None;
+            return;
+        };
+        static_camera.elapsed += dt_seconds;
+        if static_camera.follow_object
+            && let Some(target) = self
+                .scene
+                .objects
+                .iter()
+                .find(|object| object.ordinal == static_camera.target_ordinal)
+        {
+            let position = target.transformed_position();
+            static_camera.target_position = [position[0], position[1] + 90.0];
+        }
+        let progress = if static_camera.duration <= 0.0 {
+            1.0
+        } else {
+            ease(
+                (static_camera.elapsed / static_camera.duration).clamp(0.0, 1.0),
+                static_camera.easing,
+                static_camera.easing_rate,
+            )
+        };
+        let target = static_camera.target_position;
+        let from = static_camera.from;
+        let x = from[0] + (target[0] - from[0]) * progress;
+        let y = from[1] + (target[1] - from[1]) * progress;
+        self.static_camera_center = Some([
+            if static_camera.control_x { x } else { self.camera_x },
+            if static_camera.control_y { y } else { self.camera_y },
+        ]);
+    }
 
     fn advance_camera_shake(&mut self, dt_seconds: f64) {
         let Some(shake) = &mut self.shake else {

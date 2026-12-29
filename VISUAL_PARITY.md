@@ -92,3 +92,7 @@ Hide Player1612 and Show Player1613 now control runtime player visibility, inclu
 ### Camera shake foundation
 
 Camera shake trigger 1520 is imported with duration/strength/interval keys 10/75/84, capped at strength 100, advanced deterministically and composited into the rendered camera offset. The noise sequence is a deterministic reconstruction rather than the original process-global `rand()` sequence; exact frame-update timing and randomized sign-mode behavior remain unvalidated.
+
+### Static camera foundation
+
+Static Camera trigger 1914 now parses keys 10/30/71/85/101/110/212/213/453/454/465 and implements a foundational center override: the camera tweens to the main object in group 71, honors the reconstructed axis-mode split, follows that object when key 212 is enabled, and key 110 exits static control. Smooth-velocity blending, exact exit transitions, camera bounds interaction, edge/mode/free camera systems and oracle validation remain incomplete.

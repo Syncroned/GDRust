@@ -93,6 +93,13 @@ impl LevelRuntime {
             }
         }
         FollowCamera::default().update(&self.player, &mut self.camera);
+        let camera_zoom = f64::from(self.camera.zoom).max(0.05);
+        self.trigger_runtime.set_camera(
+            f64::from(self.camera.x) + 569.6 / (2.0 * camera_zoom),
+            f64::from(self.camera.y) + 320.0 / (2.0 * camera_zoom),
+            569.6 / (2.0 * camera_zoom),
+            320.0 / (2.0 * camera_zoom),
+        );
         self.trigger_runtime.advance_with_player_input(
             self.player.x,
             self.player.y,
@@ -100,6 +107,10 @@ impl LevelRuntime {
             jump_pressed,
             input.jump_held,
         );
+        if let Some(center) = self.trigger_runtime.static_camera_center {
+            self.camera.x = (center[0] - 569.6 / (2.0 * camera_zoom)) as f32;
+            self.camera.y = (center[1] - 320.0 / (2.0 * camera_zoom)) as f32;
+        }
         for multiplier in self.trigger_runtime.gravity_events.drain(..) {
             self.player.gravity_multiplier = multiplier.max(0.0);
         }
@@ -566,6 +577,45 @@ mod tests {
         assert!(runtime.player.x > 300.0);
         assert!(runtime.player.y < 110.0);
         assert!(runtime.player.upside_down);
+    }
+
+    #[test]
+    fn static_camera_trigger_moves_camera_to_group_main_object() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,500,3,200,57,7,34,1;1,1914,2,-10,3,15,71,7;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!((f64::from(runtime.camera.x) - (500.0 - 284.8)).abs() < 0.000_1);
+        assert!((f64::from(runtime.camera.y) - (290.0 - 160.0)).abs() < 0.000_1);
+    }
+
+    #[test]
+    fn static_camera_exit_restores_follow_camera_control() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,500,3,200,57,7,34,1;1,1914,2,-10,3,15,71,7;1,1914,2,2,3,15,110,1;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        for _ in 0..4 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert!(runtime.trigger_runtime.static_camera_center.is_none());
     }
 
 }
