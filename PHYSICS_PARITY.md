@@ -42,6 +42,7 @@ Partially implemented and oracle-probed:
 Not implemented:
 
 - 2.2 hand-drawn spike objects 3034-3037 are oracle-validated hazards: machine object-memory extraction confirms type-2 hazard classification with classic spike hitbox multipliers, and end-to-end death probes match classic spike id8 exactly (tick 64); the colored/outlined variants 3038-3049 and the gdh platform/chain/crystal art families are executable-confirmed type-7 non-colliding decoration.
+- Object hitbox metadata comprehensively validated against the machine oracle: full-range object-memory extraction (ids 1-4539) matches all 1,147 non-default entries in type and multipliers exactly, including the counterintuitive type-7 decoration classification of block-textured id5.
 - Complete collision resolution: wall slopes (directions 4-7), oracle validation of mirrored slope orientations, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-contact hysteresis is implemented for cube but not yet generalized or validated across non-cube modes.
 - Toggle orb group side effects beyond basic key51/key56 activation; rotated spider pad/orb orientation remains harness-limited; custom dash properties and dash interaction with slopes/objects. Teleport orb negative horizontal boundary validation remains open.
 - General object collision for non-cube modes.
