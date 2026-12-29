@@ -190,20 +190,70 @@ fn load_sheet(
             .unwrap_or(false);
         let (x, y, w, h) = (x as u32, y as u32, w as u32, h as u32);
         // Cocos stores the sheet allocation dimensions for rotated frames with width and
-        // height exchanged, while `textureRect` keeps the upright sprite dimensions.
+        // height exchanged, while `textureRect` keeps the upright sprite dimensions. The
+        // packed texels are the upright sprite rotated clockwise, so restoring them uses
+        // a counter-clockwise quarter turn.
         let (crop_w, crop_h) = if rotated { (h, w) } else { (w, h) };
         if x + crop_w > sheet.width() || y + crop_h > sheet.height() {
             continue;
         }
         let cropped = image::imageops::crop_imm(&sheet, x, y, crop_w, crop_h).to_image();
         let upright = if rotated {
-            image::imageops::rotate90(&cropped)
+            image::imageops::rotate270(&cropped)
         } else {
             cropped
         };
-        frames.entry(name.clone()).or_insert(upright);
+        let source_size = frame
+            .get("spriteSourceSize")
+            .and_then(plist::Value::as_string)
+            .and_then(parse_pair);
+        let sprite_offset = frame
+            .get("spriteOffset")
+            .and_then(plist::Value::as_string)
+            .and_then(parse_pair)
+            .unwrap_or((0.0, 0.0));
+        let untrimmed = if let Some((source_w, source_h)) = source_size {
+            let source_w = source_w.round().max(1.0) as u32;
+            let source_h = source_h.round().max(1.0) as u32;
+            if source_w == upright.width() && source_h == upright.height() {
+                upright
+            } else {
+                let mut canvas = RgbaImage::new(source_w, source_h);
+                // Positive cocos sprite offsets move the trimmed image center right/up in
+                // the untrimmed canvas; image rows count downward, hence the y negation.
+                let paste_x = (source_w as f32 - upright.width() as f32) * 0.5
+                    + sprite_offset.0;
+                let paste_y = (source_h as f32 - upright.height() as f32) * 0.5
+                    - sprite_offset.1;
+                image::imageops::overlay(
+                    &mut canvas,
+                    &upright,
+                    paste_x.round() as i64,
+                    paste_y.round() as i64,
+                );
+                canvas
+            }
+        } else {
+            upright
+        };
+        frames.entry(name.clone()).or_insert(untrimmed);
     }
     Ok(())
+}
+
+
+fn parse_pair(text: &str) -> Option<(f32, f32)> {
+    let numbers: Vec<f32> = text
+        .split(|character: char| {
+            !character.is_ascii_digit() && character != '-' && character != '.'
+        })
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse().ok())
+        .collect();
+    match numbers.as_slice() {
+        [x, y] => Some((*x, *y)),
+        _ => None,
+    }
 }
 
 fn parse_rect(text: &str) -> Option<(i32, i32, i32, i32)> {

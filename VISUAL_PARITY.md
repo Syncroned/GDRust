@@ -75,6 +75,9 @@ The renderer can produce recognizable static object compositions for local compa
 
 
 
-Cocos rotated sprite-sheet frames now use the width/height-exchanged sheet allocation before rotation. This imports frames such as `d_gradient_01_001.png` whose upright texture rectangle would otherwise fall outside sheet bounds; the local signal-drift render consequently reports no missing textures. Rotation direction is implemented as the existing quarter-turn path and still requires visual comparison against original gameplay.
+
+Sprite extraction now reconstructs untrimmed cocos frames using `spriteSourceSize` and `spriteOffset` before upload. This preserves authored content sizes for heavily trimmed objects (for example cogwheels and blade traps) instead of shrinking them to their cropped atlas rectangles. Rotated packed texels are restored counter-clockwise, matching cocos2d-x's rotated-frame UV mapping.
+
+Cocos rotated sprite-sheet frames now use the width/height-exchanged sheet allocation before rotation. This imports frames such as `d_gradient_01_001.png` whose upright texture rectangle would otherwise fall outside sheet bounds; the local signal-drift render consequently reports no missing textures. Rotation direction now follows the documented cocos2d-x mapping, but still requires visual comparison against original gameplay.
 
 Runtime-generated additive glow silhouettes are now synthesized for object glow frames absent from the supplied sprite sheets. The generated frame uses the source sprite alpha, a circular dilation kernel, target dimensions reconstructed from object metadata, and white RGB so color-channel tinting still applies. This removes missing glow textures in the local gamemode-test render, but the exact original dilation/blur filter is not yet reverse engineered and remains a visual approximation.
