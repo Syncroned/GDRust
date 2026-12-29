@@ -50,7 +50,7 @@ pub struct GameplayKernel {
     pub toggle_orbs: Vec<ToggleOrb>,
     pub toggle_orb_activations: Vec<(i32, bool)>,
     pub collectibles: Vec<Collectible>,
-    pub collectible_activations: Vec<i32>,
+    pub collectible_activations: Vec<(usize, i32)>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
@@ -260,7 +260,11 @@ impl GameplayKernel {
                     activate_group,
                 }),
                 DynamicCollisionShape::Collectible { item_id } => {
-                    self.collectibles.push(Collectible { collision, item_id });
+                    self.collectibles.push(Collectible {
+                        collision,
+                        ordinal: binding.ordinal,
+                        item_id,
+                    });
                     self.collectible_collected.push(false);
                 }
                 DynamicCollisionShape::DashStop => self.dash_stops.push_dynamic(collision),
@@ -712,7 +716,10 @@ impl GameplayKernel {
             if boxes_overlap(outer, self.collectibles[index].collision) {
                 self.collectible_collected[index] = true;
                 self.collectible_activations
-                    .push(self.collectibles[index].item_id);
+                    .push((
+                        self.collectibles[index].ordinal,
+                        self.collectibles[index].item_id,
+                    ));
             }
         }
     }

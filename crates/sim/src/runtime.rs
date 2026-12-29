@@ -64,7 +64,12 @@ impl LevelRuntime {
             self.trigger_runtime.apply_toggle_orb(group, active);
         }
         let collectibles = std::mem::take(&mut self.kernel.collectible_activations);
-        for item in collectibles {
+        for (ordinal, item) in collectibles {
+            if let Some(object) = self.trigger_runtime.scene.objects.get_mut(ordinal)
+                && object.ordinal == ordinal
+            {
+                object.active = false;
+            }
             self.trigger_runtime.add_item(item, 1);
         }
         FollowCamera::default().update(&self.player, &mut self.camera);
@@ -329,6 +334,7 @@ mod tests {
             runtime.step(InputState::default(), 1.0 / 240.0);
         }
         assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 1);
+        assert!(!runtime.trigger_runtime.scene.objects[0].active);
     }
 
 }

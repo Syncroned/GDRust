@@ -109,6 +109,7 @@ pub struct ToggleOrb {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Collectible {
     pub collision: SolidBox,
+    pub ordinal: usize,
     pub item_id: i32,
 }
 
@@ -390,6 +391,7 @@ impl StaticLevelCollision {
                 if !dynamic_collision {
                     out.collectibles.push(Collectible {
                         collision: collision_box,
+                        ordinal: object.ordinal,
                         item_id: object
                             .get("80")
                             .and_then(|value| value.parse::<i32>().ok())
