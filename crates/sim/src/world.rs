@@ -295,6 +295,18 @@ pub fn slope_direction(rotation_degrees: f64, flip_x: bool, flip_y: bool) -> Opt
     Some(dir)
 }
 
+impl SlopeObject {
+    /// Decompiled `GameObject::slopeWallLeft`: true for directions 2, 3, 4 and 6.
+    pub fn wall_left(&self) -> bool {
+        matches!(self.direction, 2 | 3 | 4 | 6)
+    }
+
+    /// Decompiled `GameObject::slopeFloorTop`: true for directions 1, 3, 5 and 6.
+    pub fn floor_top(&self) -> bool {
+        matches!(self.direction, 1 | 3 | 5 | 6)
+    }
+}
+
 impl CollisionBounds for SlopeObject {
     fn bounds(&self) -> SolidBox {
         self.bounds

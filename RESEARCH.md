@@ -2,6 +2,18 @@
 
 Last updated: 2026-12-29
 
+## Slope strip collision decompilation transcription (preSlopeCollision)
+
+The ARM32-decompiled `PlayerObject::preSlopeCollision` (lines 154084-154380, ~242 effective lines) establishes the original slope edge-contact architecture:
+
+- Slope collision is rectangle-strip-based, not triangle-based, for edge contact. Thin strips (1 unit wide/tall) are constructed at the slope bounding-box edges and passed to the standard `collidedWithObjectInternal` response — the same routine as solid objects.
+- Vertical strip placement depends on `slopeWallLeft` (decompiled true for directions 2/3/4/6): when false the strip sits at the bounding box RIGHT edge (`x+width−1`, width 1), when true at the LEFT edge. Height is the full bounding height minus twice a small inset (inset is 1.0 only for non-platformer gravity-flipped players and 5.0 for upside-down platformer players; upright platformer players use zero inset).
+- Horizontal strip placement depends on `slopeFloorTop` (true for directions 1/3/5/6): a strip across the bounding width sits at the bottom edge (or top edge for floorTop), again minus insets.
+- Guards: the vertical strip is skipped once the player center passes inside the bounding box on the approach side (for the right-edge strip, collision requires player center x strictly greater than the bounding maxX); moving-object delta and speed-distance guards can skip strips for fast-moving objects.
+- When neither strip collides, the routine registers the slope in a player-side lookup map and tracks a "current slope object" (player field 345) with position-based priority — the surface-following logic in `collidedWithSlopeInternal` (~815 effective lines) then handles the sloped-surface snap.
+
+Unsolved implementation contradiction: inserting the vertical strip with standard platformer wall response (positional pushout plus horizontal velocity zeroing) blocks slope entry entirely — the player pins at the strip boundary — while the oracle demonstrably climbs continuously through the edge region. Either the strip response in `collidedWithObjectInternal` is not a full positional reset (velocity-only or partial resolution), the resolution axis for thin strips is vertical in the entry geometry, or the surface-snap interplay lifts the player over the strip before horizontal contact. The exact interaction requires memory-read tracing of the x64 slice during oracle ascent (observing which collision branches fire per tick) rather than further static analysis; this is the documented next step for the slope port.
+
 ## Canonical policy
 
 Geometry Dash 2.2 is the definitive reference implementation. Older versions are compatibility targets only. Differences must be documented and isolated behind explicit version-aware seams; they must not weaken or complicate the canonical 2.2 runtime.
