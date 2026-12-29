@@ -2120,7 +2120,7 @@
             kernel.set_start_mode(&mut PlayerState::default(), mode);
             kernel.cube.slopes.push(crate::world::SlopeObject {
                 bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
-                direction: 0,
+                direction: 2,
         });
             let mut state = PlayerState {
                 y: 105.0,
@@ -2168,7 +2168,7 @@
             kernel.set_start_mode(&mut PlayerState::default(), mode);
             kernel.cube.slopes.push(crate::world::SlopeObject {
                 bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
-                direction: 0,
+                direction: 2,
             });
             let mut state = PlayerState {
                 y: 105.0,
@@ -2235,7 +2235,7 @@
         kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
         kernel.cube.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
-            direction: 0,
+            direction: 2,
         });
         let mut state = PlayerState {
             y: 105.0,
@@ -2301,7 +2301,7 @@
             kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
             kernel.cube.slopes.push(crate::world::SlopeObject {
                 bounds: SolidBox::from_level_center(100.0, 15.0, width, height),
-                direction: 0,
+                direction: 2,
         });
             let mut state = PlayerState {
                 y: 105.0,
@@ -2340,7 +2340,7 @@
         kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
         kernel.cube.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
-            direction: 0,
+            direction: 2,
         });
         let mut state = PlayerState {
             y: 105.0,

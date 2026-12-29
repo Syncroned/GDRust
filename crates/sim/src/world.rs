@@ -112,8 +112,10 @@ impl CollisionBounds for SolidBox {
 /// `direction` is the original orientation index 0-7 computed by
 /// `GameObject::determineSlopeDirection` from quarter rotation and flip state. Directions 0-3
 /// are vertical-response floor/ceiling orientations; 4-7 are axis-swapped wall orientations.
-/// Only direction 0 (unrotated descending floor slope) is machine-oracle validated so far;
-/// the other orientations are derived from the decompiled original geometry and mirror algebra.
+/// Direction 0 is the canonical unrotated object-289 footprint whose surface ascends
+/// left-to-right. Orientation geometric validation is in flux: early oracle probes used a
+/// harness whose slope metadata was uninitialized (see RESEARCH.md), so fixture provenance
+/// is being regenerated with canonical metadata.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SlopeObject {
     pub bounds: SolidBox,
@@ -142,11 +144,13 @@ impl SlopeObject {
         self.direction >= 4
     }
 
-    /// Canonical descending-floor surface height in the slope's local (unmirrored) frame.
+    /// Canonical ascending-floor surface height in the slope's local (unmirrored) frame.
+    /// Direction 0 is the unrotated object-289 triangle, whose edge ascends left-to-right
+    /// (verified against the 2.2091 sprite alpha mask and the decompiled `slopeYPos`).
     /// `x` here is the player x already mirrored into the local frame.
     pub fn local_surface_y(&self, x: f64) -> f64 {
         let ratio = (self.bounds.top - self.bounds.bottom) / (self.bounds.right - self.bounds.left);
-        self.bounds.bottom + (self.bounds.right - x) * ratio
+        self.bounds.bottom + (x - self.bounds.left) * ratio
     }
 
     /// World-frame surface height of the slope edge line at world x. Extrapolates beyond the
@@ -170,8 +174,8 @@ impl SlopeObject {
 
 
     /// Solid triangle vertices in internal coordinates, honoring the orientation mirrors.
-    /// The canonical floor slope fills below the descending edge; horizontal and vertical
-    /// mirrors move the right-angle corner accordingly.
+    /// The canonical floor slope fills below the ascending edge (right-angle corner at the
+    /// bottom-right); horizontal and vertical mirrors move the right-angle corner accordingly.
     pub fn solid_triangle(&self) -> [[f64; 2]; 3] {
         let (l, r, b, t) = (
             self.bounds.left,
@@ -180,10 +184,10 @@ impl SlopeObject {
             self.bounds.top,
         );
         match (self.mirrored_horizontal(), self.ceiling()) {
-            (false, false) => [[l, b], [r, b], [l, t]],
-            (true, false) => [[l, b], [r, b], [r, t]],
-            (false, true) => [[l, t], [r, t], [l, b]],
-            (true, true) => [[l, t], [r, t], [r, b]],
+            (false, false) => [[l, b], [r, b], [r, t]],
+            (true, false) => [[l, b], [r, b], [l, t]],
+            (false, true) => [[l, t], [r, t], [r, b]],
+            (true, true) => [[l, t], [r, t], [l, b]],
         }
     }
 

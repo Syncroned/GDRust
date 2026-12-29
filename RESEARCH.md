@@ -563,3 +563,46 @@ At capped shallow ascent exit the oracle clears the slope state immediately rath
 ## Platformer slope release control flow (x64 2.2091)
 
 The x64 horizontal controller does not globally skip friction after executing slope force. Its control flow suppresses the no-input/sliding proportional-friction path when the slope-force branch is active, but the separate terminal-overspeed comparison can still enter friction. A steep-slope left-input-release oracle trace confirms this distinction: release deceleration is exactly the velocity-independent opposing slope force (`0.129375` units/frame per tick for a 30x30 slope) rather than proportional friction, while pre-release capped ascent still requires terminal friction. After the horizontal velocity crosses zero, the oracle performs a one-tick gravity/penetration-recovery sequence before resuming downhill slope force; that sequence is collision-routine strip behavior and remains part of the `collidedWithSlopeInternal` port rather than horizontal-controller logic.
+
+## Canonical slope harness correction (x64 2.2091)
+
+A decisive harness defect was found in the legacy slope probes: `gdsim.js` writes slope
+metadata to object+2936/2940, but the real x64 fields are the uphill byte at object+0x440
+and the direction dword at object+0x444 (both verified against zword disassembly of the
+2.2091 binary and the decompiled `GameObject::determineSlopeDirection`). The misplaced
+writes also landed outside the 0x800 object slot. As a result every legacy slope probe ran
+with direction 0 and uphill=false, a combination no real object can have: canonical
+direction 0 is always uphill=true. Additionally the harness assigns unique id 0 to the
+first placed object, which equals the player's initial colliding-slope id and disables the
+entire `preSlopeCollision` strip routine through its identity early-out.
+
+Canonical geometry, verified three independent ways (GJ_GameSheet sprite alpha mask,
+decompiled `slopeYPos`, and the corrected machine harness): unrotated object 289 is a
+triangle whose surface ascends left-to-right. All legacy "unrotated" fixtures therefore
+described a horizontally mirrored world geometry that canonically belongs to flipX/rot180
+orientations, with strip collision dormant and the crest/interior response partly
+noncanonical.
+
+Corrected-harness behavior (metadata patched to the real offsets, slope given a nonzero
+unique id via a preceding dummy object):
+
+- Object 289, input right: the player climbs the ascending surface, decelerating through
+  terminal-overshoot friction plus the opposing slope force, oscillates across the crest,
+  exits and returns to the floor. This is the first genuine ascent validation.
+- Object 289, input left (approaching the high side): the player pins against the wall at
+  the object edge with zero velocity. Wall pinning is genuine canonical behavior.
+- flipX object 289 mirrors both results exactly.
+- Canonical x64 memory reads during ascent show both slope-contact side flags raised
+  together from the second contact tick (player+0x9b8 and +0x9b9), float+0x5f8 = pi/4 for a
+  30x30 slope, byte+0x694 clear. The both-flags state makes the horizontal controller's
+  flag-A-priority branch execute the opposing slope force even with input held; the
+  resulting steady-state net deceleration is exactly input acceleration minus the
+  1.4375-scaled opposing impulse (0.04921875 units/frame at 45 degrees with input held).
+- The first five contact ticks additionally apply strong velocity-proportional overspeed
+  friction whose exact coefficient interaction (the one-write/two-write friction pattern)
+  is still being reconciled against the x64 controller disassembly.
+
+The patched harness lives at `~/oracle/gdsimcanon.js` on the VM (not redistributed).
+Canonical probes: `tools/probe_platformer_slope_canonical.js`. Legacy platformer slope
+tests are ignored pending canonical regeneration; their fixtures are kept only as
+historical artifacts of the defected harness state.
