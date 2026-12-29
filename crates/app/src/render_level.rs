@@ -286,7 +286,7 @@ pub(crate) fn render_level_command(request: RenderLevelRequest) -> Result<()> {
     } = request;
 let package = LevelPackage::open(&path)
     .with_context(|| format!("failed to load {}", path.display()))?;
-let visuals = load_object_visuals(&objects)
+let mut visuals = load_object_visuals(&objects)
     .with_context(|| format!("failed to load {}", objects.display()))?;
 let animations_path = objects.with_file_name("animations.json");
 let animations = load_object_animations(&animations_path).unwrap_or_default();
@@ -314,6 +314,12 @@ let generated_glows: Vec<(String, image::RgbaImage)> = visuals
 for (name, frame) in generated_glows {
     library.insert_frame(name, frame);
 }
+let supplemental_visual_count = {
+    let library_ref = &library;
+    gd_render::assets::supplement_missing_visuals(&mut visuals, |name| {
+        library_ref.frame(name).map(|frame| (frame.width(), frame.height()))
+    })
+};
 let font_id = header_value(&package, "kA18")
     .and_then(|value| value.parse::<u32>().ok())
     .filter(|id| *id <= 59)
@@ -961,6 +967,7 @@ println!(
             "rotation_degrees": trigger_runtime.camera_transform.rotation_degrees
         },
         "sprite_instances": instances.len(),
+        "supplemental_visuals": supplemental_visual_count,
         "library_frames": library.len(),
         "missing_textures": missing_textures,
         "warning": "initial sprite compositor: exact generated-glow filtering, color-channel inheritance, child-object hierarchies and camera effects are incomplete"

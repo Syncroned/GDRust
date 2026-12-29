@@ -184,6 +184,70 @@ fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVi
     Ok(out)
 }
 
+
+/// Community-authored Geometry Dash 2.2 object-id to texture-name mapping
+/// (frqubit/objectids.yml reference data), vendored in `data/object_textures_2_2.yml`.
+/// Maps every placeable object id to its primary texture frame.
+pub fn object_texture_names_2_2() -> HashMap<u32, &'static str> {
+    let mut out = HashMap::new();
+    for line in include_str!("../data/object_textures_2_2.yml").lines() {
+        let line = line.trim();
+        let Some((texture, id)) = line.rsplit_once(": ") else {
+            continue;
+        };
+        if let Ok(id) = id.parse::<u32>()
+            && texture.ends_with(".png")
+        {
+            out.insert(id, texture);
+        }
+    }
+    out
+}
+
+/// Fill in single-sprite visual entries for 2.2 objects missing from the reference database,
+/// using the actual atlas frame dimensions (HD pixels halved into GD units). Objects absent
+/// from the atlas still get an entry so callers can report the missing texture explicitly.
+pub fn supplement_missing_visuals(
+    visuals: &mut HashMap<u32, ObjectVisuals>,
+    frame_size: impl Fn(&str) -> Option<(u32, u32)>,
+) -> usize {
+    let mut added = 0;
+    for (id, texture) in object_texture_names_2_2() {
+        if visuals.contains_key(&id) {
+            continue;
+        }
+        let Some((width, height)) = frame_size(texture) else {
+            continue;
+        };
+        let w = width as f32 * 0.5;
+        let h = height as f32 * 0.5;
+        visuals.insert(id, ObjectVisuals {
+            texture_name: texture.to_string(),
+            color_channel: None,
+            sprites: vec![ObjectSprite {
+                texture_name: texture.to_string(),
+                role: "base".to_string(),
+                x: -w * 0.5,
+                y: -h * 0.5,
+                w,
+                h,
+                rot: 0.0,
+                sx: 1.0,
+                sy: 1.0,
+                flip_x: false,
+                flip_y: false,
+                off: [0.0, 0.0],
+            }],
+            default_z_layer: 5,
+            default_z_order: 0,
+            default_primary_channel: 0,
+            default_secondary_channel: -1,
+        });
+        added += 1;
+    }
+    added
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct ObjectAnimation {
     #[serde(default)]

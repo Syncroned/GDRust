@@ -10,6 +10,7 @@ Geometry Dash 2.2 rendering is the primary visual reference. The goal is elimina
 
 Implemented:
 
+- Mass supplemental 2.2 object rendering: the vendored community object-id/texture mapping (frqubit `objectids.yml` reference data) now fills single-sprite visuals for objects missing from the GDPlayer database — 426 supplemental object types in the local stress level — using actual atlas frame dimensions. Layering, color channels, multi-part composition and editor-only texture filtering are not yet correct for these entries, but previously invisible 2.2 decorations, platforms, spikes and particles now render at all.
 - 2.2 checkpoint objects (id2063) now render through hand-authored supplemental visual metadata (base/color/glow frames at 17x31.5/19x33.5/24.5x39 GD units), verified end-to-end in a synthetic headless render; the supplemental table in `gd_render::assets` is the extension point for further 2.2 objects missing from the GDPlayer reference database.
 - Custom headless `wgpu` renderer with offscreen render targets and PNG readback.
 - External sprite-atlas/plist ingestion without committing proprietary assets.
