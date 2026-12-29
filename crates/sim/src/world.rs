@@ -471,6 +471,19 @@ impl Default for DashRingProperties {
 /// `base_jump_velocity` is the speed-dependent player jump velocity in 60 Hz units.
 /// The original encodes these impulses at thousandth precision; mode multipliers for
 /// ball (0.7) and swing (0.6) are part of the effective factor table.
+/// `PlayerObject::setYVelocity` thousandth encoding. The original splits the
+/// integer and fractional parts, rounds fractional milliseconds, and stores the
+/// recombined value. Later ball/swing post-multipliers bypass this until the next
+/// ordinary velocity addition re-encodes the total.
+pub fn encoded_y_velocity(value: f64) -> f64 {
+    let integer = value.trunc();
+    if value == integer {
+        value
+    } else {
+        integer + ((value - integer) * 1000.0).round() / 1000.0
+    }
+}
+
 pub fn ring_jump_magnitude(
     kind: RingKind,
     mode: crate::GameMode,
@@ -666,6 +679,22 @@ pub fn ring_jump_magnitude(
         },
         RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
     };
+    if mode == GameMode::Ball {
+        // Ball impulses expose the original two-stage encoding exactly in
+        // activation-memory probes: the type/mini impulse is float-rounded,
+        // thousandth-encoded by `setYVelocity`, and only then multiplied by the
+        // ball-family post factor without another encoding pass.
+        let type_factor = match kind {
+            RingKind::Yellow | RingKind::Green => 1.0,
+            RingKind::Pink => 0.77,
+            RingKind::Gravity => 0.4,
+            RingKind::Red => 1.34,
+            RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+        };
+        let mini_factor = if mini { 0.8 } else { 1.0 };
+        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        return encoded_y_velocity(pre_encoded) * 0.699_999_988_079_071;
+    }
     if matches!(mode, GameMode::Cube | GameMode::Robot) && !mini {
         // The normal-size cube exposes the unmodified type multiplier in the
         // speed-scaled oracle traces. Those impulses are rounded to thousandths.

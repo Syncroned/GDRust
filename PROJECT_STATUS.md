@@ -79,10 +79,10 @@ Not implemented / not canonical yet:
 
 ## Verification status
 
-Latest verification after speed-scaled normal/mini ring oracle work:
+Latest verification after ball fixed-point ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 271 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 274 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 

@@ -75,12 +75,18 @@ impl PhysicsKernel for BallKernel {
                 // A fresh pushButton flip happens before central movement, so the same
                 // tick still integrates gravity in the newly flipped direction. A delayed
                 // buffered flip is already inside that movement pass and skips it once.
-                state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
+                state.velocity_y = crate::world::encoded_y_velocity(
+                    state.velocity_y
+                        + if state.upside_down { 0.1293 * state.gravity_multiplier } else { -0.1293 * state.gravity_multiplier },
+                );
             }
             state.on_ground = false;
             self.press_consumed = true;
         } else {
-            state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
+            state.velocity_y = crate::world::encoded_y_velocity(
+                state.velocity_y
+                    + if state.upside_down { 0.1293 * state.gravity_multiplier } else { -0.1293 * state.gravity_multiplier },
+            );
         }
         state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
         if !input.jump_held {
@@ -95,7 +101,7 @@ impl PhysicsKernel for BallKernel {
             let dx = (self.speed_units_per_second * dt_seconds) as f32;
             state.x = ((state.x as f32) + dx) as f64;
         }
-        let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
+        let dy = (state.velocity_y * ((dt_frames * 0.9) as f32) as f64) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Ball);
