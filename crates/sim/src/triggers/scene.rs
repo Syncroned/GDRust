@@ -24,6 +24,7 @@ pub enum TriggerKind {
     CameraShake,
     StaticCamera,
     EdgeCamera,
+    ModeCamera,
     Gravity,
     End,
     Reset,
@@ -196,6 +197,11 @@ pub struct TriggerObject {
     pub static_velocity_modifier: f64,
     pub static_exit_instant: bool,
     pub edge_direction: i32,
+    pub camera_free_mode: bool,
+    pub camera_edit_settings: bool,
+    pub camera_mode_easing: f64,
+    pub camera_padding: f64,
+    pub camera_disable_gridsnap: bool,
     pub gravity_multiplier: f64,
     pub gravity_player1_key: bool,
     pub gravity_player2_key: bool,
@@ -389,6 +395,7 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         1520 => Some(TriggerKind::CameraShake),
         1914 => Some(TriggerKind::StaticCamera),
         2062 => Some(TriggerKind::EdgeCamera),
+        2925 => Some(TriggerKind::ModeCamera),
         2066 => Some(TriggerKind::Gravity),
         3600 => Some(TriggerKind::End),
         3618 => Some(TriggerKind::Reset),
@@ -679,7 +686,9 @@ impl TriggerScene {
                     pulse_detail_only: bool_property(object, "66"),
                     area: area_trigger(object),
                     area_stop_effect_id: numeric_property(object, "225").unwrap_or(0.0) as i32,
-                    camera_zoom: numeric_property(object, "371").unwrap_or(1.0),
+                    camera_zoom: numeric_property(object, "371")
+                        .map(|zoom| if zoom <= 0.0 { 1.0 } else { zoom.clamp(0.4, 3.0) })
+                        .unwrap_or(1.0),
                     camera_offset: [
                         numeric_property(object, "28").unwrap_or(0.0),
                         numeric_property(object, "29").unwrap_or(0.0),
@@ -697,6 +706,11 @@ impl TriggerScene {
             static_velocity_modifier: numeric_property(object, "454").unwrap_or(0.0),
             static_exit_instant: bool_property(object, "465"),
             edge_direction: numeric_property(object, "164").unwrap_or(0.0) as i32,
+            camera_free_mode: bool_property(object, "111"),
+            camera_edit_settings: bool_property(object, "112"),
+            camera_mode_easing: numeric_property(object, "113").unwrap_or(10.0),
+            camera_padding: numeric_property(object, "114").unwrap_or(0.5),
+            camera_disable_gridsnap: bool_property(object, "370"),
                     gravity_multiplier: numeric_property(object, "148")
                         .filter(|value| *value > 0.1)
                         .unwrap_or(0.1)

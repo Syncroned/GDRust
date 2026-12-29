@@ -99,7 +99,7 @@ Confidence: medium-high for the oracle's behavior; direct 2.2 binary verificatio
 - The horizontal camera-left position after each 240 Hz step is `playerX + 75 - viewportWidth / 2`; at the reference 569.6-unit-wide viewport this is the exact oracle offset.
 - Vertical camera movement is stateful rather than a direct function of player height. Once the player is more than 226 units above camera y, the camera moves up to `playerY - 226`. In ship, UFO, wave, spider and swing modes, crossing below a 94-unit lower deadzone similarly moves the camera to `playerY - 94`.
 - Cube, ball and robot instead reattach to the ground camera at y=0 while normally grounded, but still use the upper deadzone when inverted or launched high enough. This simple stateful rule matches every existing empty-level mode/input oracle trace within 1e-4.
-- Camera easing, manual camera triggers, zoom, rotation, free mode and section-dependent bounds remain separate unimplemented systems.
+- Camera easing, manual camera-trigger camera-motion integration, rotation, free mode and section-dependent bounds remain separate unimplemented systems.
 
 ### Inverted-gravity mode movement and swing input
 
@@ -258,8 +258,12 @@ Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB
 
 ### Camera trigger timing reconstruction
 
-`gd-level-viewer`'s trigger timeline implements zoom trigger 1913 property 371, offset trigger 1916 properties 28/29 and rotation trigger 2015 property 68 with the same duration/easing fields as object tweens. Camera values fold sequentially: when a new action starts, it begins from the value the prior action had reached at that instant. Rotation property 70 is additive against the previous rotation target rather than merely adding the degrees to the current visible angle. This semantic is now represented in GDRust's trigger runtime with unit tests, but it is not executable-oracle validated and is not yet coupled to rendering or follow-camera composition.
+`gd-level-viewer`'s trigger timeline implements zoom trigger 1913 property 371, offset trigger 1916 properties 28/29 and rotation trigger 2015 property 68 with the same duration/easing fields as object tweens. Camera values fold sequentially: when a new action starts, it begins from the value the prior action had reached at that instant. Rotation property 70 is additive against the previous rotation target rather than merely adding the degrees to the current visible angle. This semantic is now represented in GDRust's trigger runtime with unit tests, but it is not executable-oracle validated and is not yet coupled to rendering or follow-camera composition. Decompiled `updateZoom` normalizes nonpositive zoom targets to1 and clamps positive targets to0.4–3.0; GDRust now applies that normalization while parsing camera-zoom triggers.
 
+
+### Mode Camera state
+
+Decompiled `updateCameraMode` always copies free-mode key111 and disable-gridsnap key370 into layer state. Key112 gates copying camera easing key113 and padding key114; easing clamps to1–40, padding to0–1, with defaults10 and0.5. GDRust now reproduces that trigger state transition exactly, but the resulting free-mode/grid/padding values are not yet coupled into the follow-camera deadzone solver.
 
 ## Dual multi-mode portal probes
 

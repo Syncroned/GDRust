@@ -23,6 +23,37 @@
     }
 
     #[test]
+    fn camera_zoom_target_uses_original_zero_and_range_clamps() {
+        for (input, expected) in [(0.0, 1.0), (-2.0, 1.0), (0.1, 0.4), (2.5, 2.5), (10.0, 3.0)] {
+            let scene = TriggerScene::from_level(&parse_level_data(&format!(
+                "kA6,0;1,1913,2,10,3,15,371,{input};"
+            )));
+            assert_eq!(scene.triggers[0].camera_zoom, expected);
+        }
+    }
+
+    #[test]
+    fn mode_camera_trigger_updates_exact_state_and_clamped_settings() {
+        let mut with_edit = runtime(
+            "kA6,0;1,2925,2,10,3,15,111,1,112,1,113,80,114,2,370,1;",
+        );
+        with_edit.advance(11.0, 0.0);
+        assert!(with_edit.camera_free_mode);
+        assert!(with_edit.camera_disable_gridsnap);
+        assert_eq!(with_edit.camera_mode_easing, 40.0);
+        assert_eq!(with_edit.camera_mode_padding, 1.0);
+
+        let mut without_edit = runtime(
+            "kA6,0;1,2925,2,10,3,15,111,1,113,80,114,2,370,1;",
+        );
+        without_edit.advance(11.0, 0.0);
+        assert!(without_edit.camera_free_mode);
+        assert!(without_edit.camera_disable_gridsnap);
+        assert_eq!(without_edit.camera_mode_easing, 10.0);
+        assert_eq!(without_edit.camera_mode_padding, 0.5);
+    }
+
+    #[test]
     fn pickup_count_and_instant_count_update_items_and_groups() {
         let mut runtime = runtime(
             "kA6,0;1,1,2,0,3,0,57,7;1,1817,2,0,3,0,80,1,77,5;1,1611,2,1,3,0,80,1,77,5,51,7;1,1811,2,2,3,0,80,1,77,5,51,7;",

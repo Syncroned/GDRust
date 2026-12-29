@@ -240,6 +240,10 @@ pub struct TriggerRuntime {
     pub camera_transform: CameraTransform,
     pub camera_shake_offset: [f64; 2],
     pub static_camera_center: Option<[f64; 2]>,
+    pub camera_free_mode: bool,
+    pub camera_disable_gridsnap: bool,
+    pub camera_mode_easing: f64,
+    pub camera_mode_padding: f64,
     pub background_id: i32,
     pub ground_id: i32,
     pub middleground_id: i32,
@@ -299,6 +303,10 @@ impl TriggerRuntime {
             camera_transform: CameraTransform::default(),
             camera_shake_offset: [0.0, 0.0],
             static_camera_center: None,
+            camera_free_mode: false,
+            camera_disable_gridsnap: false,
+            camera_mode_easing: 10.0,
+            camera_mode_padding: 0.5,
             background_id: 0,
             ground_id: 0,
             middleground_id: 0,
@@ -1458,6 +1466,14 @@ impl TriggerRuntime {
                             follow_object: trigger.static_follow_object,
                         });
                     }
+                }
+            }
+            TriggerKind::ModeCamera => {
+                self.camera_free_mode = trigger.camera_free_mode;
+                self.camera_disable_gridsnap = trigger.camera_disable_gridsnap;
+                if trigger.camera_edit_settings {
+                    self.camera_mode_easing = trigger.camera_mode_easing.clamp(1.0, 40.0);
+                    self.camera_mode_padding = trigger.camera_padding.clamp(0.0, 1.0);
                 }
             }
             TriggerKind::Toggle => {
