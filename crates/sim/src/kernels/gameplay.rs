@@ -3282,4 +3282,39 @@ mod tests {
         }
     }
 
+    #[test]
+    fn teleport_preserve_and_keep_modifiers_match_oracle_positions() {
+        for (properties, expected_x, expected_y) in [
+            ("351,1", 272.7020568847656, 240.0),
+            ("352,1", 72.7020492553711, 240.0),
+            ("353,1", 300.0, 105.0),
+            ("352,1,353,1", 72.7020492553711, 105.0),
+        ] {
+            let level_text = format!(
+                "kA6,0;1,2902,2,100,3,15,51,7,{properties};1,1,2,300,3,150,57,7;"
+            );
+            let level = gd_level::parse_level_data(&level_text);
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.teleport_portals = collision.teleport_portals;
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for _ in 0..56 {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            }
+            assert!(
+                (state.x - expected_x).abs() < 0.000_01,
+                "{properties}: x expected {expected_x} got {}",
+                state.x
+            );
+            assert!(
+                (state.y - expected_y).abs() < 0.000_01,
+                "{properties}: y expected {expected_y} got {}",
+                state.y
+            );
+        }
+    }
+
 }
