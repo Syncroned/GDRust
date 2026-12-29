@@ -1838,6 +1838,7 @@ impl GameplayKernel {
                     dual.dual_active = true;
                     dual.upside_down = !state.upside_down;
                     dual.gravity_sign = -dual.gravity_sign;
+                    dual.velocity_y = -dual.velocity_y;
                     dual.on_ground = false;
                     state.dual_player = Some(Box::new(dual));
                     self.secondary_active_mode = self.active_mode;

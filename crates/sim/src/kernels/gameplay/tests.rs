@@ -4877,6 +4877,9 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         struct PlayerSample {
             x: f64,
             y: f64,
+            vy: f64,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
         }
         let oracle: Trace = serde_json::from_str(include_str!(
             "../../../../../fixtures/traces/noncube_dual_teleport_orb_input.json"
@@ -4930,6 +4933,23 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
                     },
                     1.0 / 240.0,
                 );
+                if tick == 1 && mode != GameMode::Wave {
+                    let oracle_tick1 = case.samples.iter().find(|sample| sample.tick == 1).unwrap();
+                    let dual = state.dual_player.as_deref().unwrap();
+                    for (field, actual, expected) in [
+                        ("x", dual.x, oracle_tick1.player2.x),
+                        ("y", dual.y, oracle_tick1.player2.y),
+                        ("vy", dual.velocity_y, oracle_tick1.player2.vy),
+                    ] {
+                        assert!(
+                            (actual - expected).abs() < 0.000_5,
+                            "{} tick1 {}: actual {actual}, oracle {expected}",
+                            case.mode,
+                            field
+                        );
+                    }
+                    assert_eq!(dual.upside_down, oracle_tick1.player2.upside_down);
+                }
                 if tick == 70 {
                     activation_sample = Some((
                         state.x,
