@@ -19,6 +19,7 @@ pub struct CubeKernel {
     /// Calibrated effective horizontal speed; the public rounded value is 311.58 units/s.
     pub speed_units_per_second: f64,
     pub jump_velocity_per_frame: f64,
+    pub ring_base_velocity_per_frame: f64,
     pub gravity_per_frame: f64,
     pub ground_y: f64,
     pub solids: CollisionList,
@@ -64,6 +65,7 @@ impl CubeKernel {
         Self {
             speed_units_per_second: speed.units_per_second(),
             jump_velocity_per_frame: speed.cube_jump_velocity(),
+            ring_base_velocity_per_frame: speed.ring_jump_velocity(),
             gravity_per_frame: speed.cube_gravity(),
             ground_y: 105.0,
             solids: CollisionList::default(),
@@ -98,6 +100,7 @@ impl CubeKernel {
     pub fn set_speed(&mut self, speed: PlayerSpeed) {
         self.speed_units_per_second = speed.units_per_second();
         self.jump_velocity_per_frame = speed.cube_jump_velocity();
+        self.ring_base_velocity_per_frame = speed.ring_jump_velocity();
         self.gravity_per_frame = speed.cube_gravity();
     }
 
@@ -178,7 +181,7 @@ impl CubeKernel {
             kind,
             GameMode::Cube,
             scale,
-            self.jump_velocity_per_frame,
+            self.ring_base_velocity_per_frame,
         );
         match kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Red => {
@@ -1893,9 +1896,7 @@ mod tests {
                 // Black rings can remain overlapped while pulling the cube downward;
                 // their repeated-contact cadence is a separate ordering behavior. This
                 // fixture validates the speed-scaled impulse itself through activation.
-                if (kind == RingKind::Black
-                    || (kind == RingKind::Red && case.speed == 0.7))
-                    && sample.tick > 30
+                if kind == RingKind::Black && sample.tick > 30
                 {
                     continue;
                 }
@@ -1905,7 +1906,7 @@ mod tests {
                     ("vy", state.velocity_y, sample.vy),
                 ] {
                     assert!(
-                        (actual - expected).abs() < 0.002,
+                        (actual - expected).abs() < 0.000_01,
                         "ring {} speed {} tick {} {}: actual {:?}, oracle {:?}",
                         case.ring,
                         case.speed,

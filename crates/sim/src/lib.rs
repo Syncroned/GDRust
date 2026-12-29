@@ -62,6 +62,18 @@ impl PlayerSpeed {
         }
     }
 
+    /// Raw jump velocity memory used by `PlayerObject::ringJump`. Ordinary cube
+    /// jumps expose the effective thousandth values above, but ring impulses read
+    /// this unrounded player field before fixed-point encoding.
+    pub fn ring_jump_velocity(self) -> f64 {
+        match self {
+            Self::Slow => 10.620032,
+            Self::Normal => 11.180031776428223,
+            Self::Fast => 11.420032,
+            Self::Faster | Self::Fastest => 11.230032,
+        }
+    }
+
     pub fn cube_gravity(self) -> f64 {
         match self {
             Self::Slow => 0.848,

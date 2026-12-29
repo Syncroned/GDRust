@@ -487,3 +487,8 @@ The same fixtures resolved a vertical-integration precision detail: displacement
 ## Ship and UFO speed-scaled rings
 
 `fixtures/traces/ship_ufo_ring_speeds.json` validates sixty cases: six ring types across all five speeds in both ship and UFO. Their impulses use the same float-rounded plus thousandth-encoded `setYVelocity` path without a ball/swing post-multiplier. Normal-size type coefficients are ship yellow1.0, pink0.37, gravity0.4, green0.7, red1.0 and UFO yellow/green1.0, pink0.42, gravity0.4, red1.02. Mini red rings use the scale-dependent coefficients from `PlayerObject::ringJump`: ship1.4 and UFO1.36 before the common0.8 mini scale. Ship and UFO vertical displacement also use the combined f32 `dt_frames*0.9` multiplier ordering. Yellow impulses are often hidden by the ordinary 8-unit terminal clamp in this probe family, but the clamp interaction itself is part of the validated traces.
+
+
+## Raw ring jump velocity memory
+
+Direct x64 player-memory scans show that `PlayerObject::ringJump` reads slightly unrounded speed-table jump velocities: slow10.620032, normal11.180031776428223, fast11.420032 and faster/fastest11.230032. Ordinary cube jumping exposes effective thousandth behavior and therefore keeps the existing calibrated values, but ring impulses must use the raw memory values before float rounding and `setYVelocity` encoding. This resolves the previously documented mini-cube red/slow one-thousandth boundary residual: the mini speed sweep is now compared at1e-5 without skipping that case. The same scan confirms the decompiled multiplication order: the type/flip product is rounded to `f32` before the mini0.8 factor is applied in float precision.

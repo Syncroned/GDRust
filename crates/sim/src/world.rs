@@ -484,6 +484,13 @@ pub fn encoded_y_velocity(value: f64) -> f64 {
     }
 }
 
+fn ring_pre_encoded_impulse(base_jump_velocity: f64, type_factor: f64, mini_factor: f64) -> f64 {
+    // `ringJump` first rounds the type/flip product to float precision, then
+    // applies the mini factor in float precision before `setYVelocity` encoding.
+    let typed = (base_jump_velocity * type_factor) as f32;
+    (typed * mini_factor as f32) as f64
+}
+
 pub fn ring_jump_magnitude(
     kind: RingKind,
     mode: crate::GameMode,
@@ -692,7 +699,7 @@ pub fn ring_jump_magnitude(
             RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
         };
         let mini_factor = if mini { 0.8 } else { 1.0 };
-        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        let pre_encoded = ring_pre_encoded_impulse(base_jump_velocity, type_factor, mini_factor);
         return encoded_y_velocity(pre_encoded) * 0.699_999_988_079_071;
     }
     if mode == GameMode::Spider {
@@ -706,7 +713,7 @@ pub fn ring_jump_magnitude(
             RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
         };
         let mini_factor = if mini { 0.8 } else { 1.0 };
-        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        let pre_encoded = ring_pre_encoded_impulse(base_jump_velocity, type_factor, mini_factor);
         return encoded_y_velocity(pre_encoded) * 0.699_999_988_079_071;
     }
     if mode == GameMode::Swing {
@@ -720,7 +727,7 @@ pub fn ring_jump_magnitude(
             RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
         };
         let mini_factor = if mini { 0.8 } else { 1.0 };
-        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        let pre_encoded = ring_pre_encoded_impulse(base_jump_velocity, type_factor, mini_factor);
         return encoded_y_velocity(pre_encoded) * 0.600_000_023_841_857_9;
     }
     if matches!(mode, GameMode::Ship | GameMode::Ufo) {
@@ -745,8 +752,23 @@ pub fn ring_jump_magnitude(
             RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
         };
         let mini_factor = if mini { 0.8 } else { 1.0 };
-        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        let pre_encoded = ring_pre_encoded_impulse(base_jump_velocity, type_factor, mini_factor);
         return encoded_y_velocity(pre_encoded);
+    }
+    if mode == GameMode::Wave {
+        let type_factor = match kind {
+            RingKind::Yellow | RingKind::Green => 1.0,
+            RingKind::Pink => 0.72,
+            RingKind::Gravity => 0.4,
+            RingKind::Red => 1.38,
+            RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+        };
+        let mini_factor = if mini { 0.8 } else { 1.0 };
+        return encoded_y_velocity(ring_pre_encoded_impulse(
+            base_jump_velocity,
+            type_factor,
+            mini_factor,
+        ));
     }
     if matches!(mode, GameMode::Cube | GameMode::Robot) && !mini {
         // The normal-size cube exposes the unmodified type multiplier in the
@@ -785,8 +807,11 @@ pub fn ring_jump_magnitude(
             RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
         };
         if kind != RingKind::Gravity {
-            let magnitude = base_jump_velocity * type_factor * 0.8;
-            return (magnitude * 1000.0).round() / 1000.0;
+            return encoded_y_velocity(ring_pre_encoded_impulse(
+                base_jump_velocity,
+                type_factor,
+                0.8,
+            ));
         }
     }
     normal_magnitude * base_jump_velocity / 11.18

@@ -206,7 +206,7 @@ impl GameplayKernel {
             swing: SwingKernel::normal_speed(),
             platformer_motion: PlatformerMotion::default(),
             secondary_platformer_motion: PlatformerMotion::default(),
-            ring_base_velocity_per_frame: PlayerSpeed::Normal.cube_jump_velocity(),
+            ring_base_velocity_per_frame: PlayerSpeed::Normal.ring_jump_velocity(),
             mode_portals: Vec::new(),
             speed_portals: Vec::new(),
             gravity_portals: Vec::new(),
@@ -614,7 +614,7 @@ impl GameplayKernel {
     }
 
     pub fn set_speed(&mut self, speed: PlayerSpeed) {
-        self.ring_base_velocity_per_frame = speed.cube_jump_velocity();
+        self.ring_base_velocity_per_frame = speed.ring_jump_velocity();
         self.cube.set_speed(speed);
         self.secondary_cube.set_speed(speed);
         let units = speed.units_per_second();
