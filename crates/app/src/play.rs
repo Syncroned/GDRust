@@ -788,11 +788,8 @@ impl PlayApp {
         let camera = CameraStateLike {
             x: center_x,
             y: center_y,
-            zoom: 1.0,
-            offset_x: 0.0,
-            offset_y: 0.0,
-            rotation_degrees: 0.0,
-            mirrored: false,
+            mirrored: self.kernel.mirrored,
+            ..self.camera_state
         };
         let _ = gpu.sprites.draw(
             &gpu.device,
@@ -924,9 +921,24 @@ impl ApplicationHandler for PlayApp {
                     .as_ref()
                     .map(|gpu| gpu.config.width as f32 / gpu.config.height as f32)
                     .unwrap_or(1139.0 / 640.0);
-                let view_width = 360.0 * aspect;
+                // Camera trigger effects mirror the headless pipeline: zoom clamps
+                // and constraints apply to the simulation camera before the view
+                // center is derived, and offset/rotation flow into the shader.
+                let zoom = self.trigger_runtime.camera_transform.zoom.max(0.05) as f32;
+                self.trigger_runtime
+                    .apply_camera_constraints(&mut self.sim_camera, f64::from(zoom));
+                let view_width = 360.0 * aspect / zoom;
                 self.camera_state.x = self.sim_camera.x + view_width * 0.5;
-                self.camera_state.y = self.sim_camera.y + 180.0;
+                self.camera_state.y = self.sim_camera.y + 180.0 / zoom;
+                self.camera_state.zoom = zoom;
+                self.camera_state.offset_x = (self.trigger_runtime.camera_transform.offset[0]
+                    + self.trigger_runtime.camera_shake_offset[0])
+                    as f32;
+                self.camera_state.offset_y = (self.trigger_runtime.camera_transform.offset[1]
+                    + self.trigger_runtime.camera_shake_offset[1])
+                    as f32;
+                self.camera_state.rotation_degrees =
+                    self.trigger_runtime.camera_transform.rotation_degrees as f32;
                 self.render_frame();
             }
             _ => {}
