@@ -2,9 +2,10 @@ use crate::{CameraState, GameMode, PlayerState};
 
 /// First canonical-camera approximation for normal horizontally scrolling cube gameplay.
 ///
-/// Geometry Dash views a 320-unit-tall playfield. At zoom 1 and the reference 569.6-unit-wide
-/// viewport, the horizontal camera-left position is `player_x + 75 - width / 2`; the flat-ground
-/// oracle trace confirms the resulting -209.8 unit offset exactly after each 240 Hz step. Vertical
+/// Geometry Dash views a 360-unit-tall playfield whose width follows the display aspect ratio.
+/// The machine-oracle harness uses the legacy 569.6-unit reference width preserved in this
+/// default; render callers substitute the aspect-correct width. At zoom 1 the horizontal
+/// camera-left position is `player_x + 75 - width / 2`. Vertical
 /// deadzones, free mode, easing, camera triggers, rotation and zoom are intentionally separate
 /// unimplemented systems.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -59,6 +60,7 @@ impl FollowCamera {
 
         let player_y = state.y as f32;
         let vertical_offset = player_y - camera.y;
+        // Deadzone limits are legacy camera constants, not half of the 360-unit viewport height.
         let half_height = 160.0;
         let deadzone_half_height = half_height - (self.padding.clamp(0.0, 1.0) * (half_height - 32.0) + 30.0);
         let upper_deadzone = half_height + deadzone_half_height;

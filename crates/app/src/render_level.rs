@@ -342,7 +342,12 @@ player_state.mini = header_value(&package, "kA3") == Some("1");
 player_state.scale = if player_state.mini { 0.6 } else { 1.0 };
 player_state.upside_down = header_value(&package, "kA11") == Some("1");
 let mut camera = gd_sim::CameraState::default();
-let follow_camera = FollowCamera::default();
+let logical_view_height = 360.0_f32;
+let logical_view_width = logical_view_height * width as f32 / height as f32;
+let follow_camera = FollowCamera {
+    viewport_width: logical_view_width,
+    ..FollowCamera::default()
+};
 let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
 kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
 for tick in 1..=ticks {
@@ -378,10 +383,10 @@ for tick in 1..=ticks {
 let color_channels = level_color_channels(&trigger_runtime);
 let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
 trigger_runtime.apply_camera_constraints(&mut camera, f64::from(camera_zoom));
-let camera_center_x = camera.x + 569.6 / (2.0 * camera_zoom);
-let camera_center_y = camera.y + 320.0 / (2.0 * camera_zoom);
-let view_width = 569.6 / camera_zoom;
-let view_height = 320.0 / camera_zoom;
+let camera_center_x = camera.x + logical_view_width / (2.0 * camera_zoom);
+let camera_center_y = camera.y + logical_view_height / (2.0 * camera_zoom);
+let view_width = logical_view_width / camera_zoom;
+let view_height = logical_view_height / camera_zoom;
 let view_left = camera_center_x - view_width * 0.5;
 let view_right = camera_center_x + view_width * 0.5;
 let view_bottom = camera_center_y - view_height * 0.5;
@@ -439,8 +444,8 @@ for object in &package.level.objects {
             .unwrap_or(1.0)
             .abs();
         let cull_margin = 180.0 * uniform_scale.max(1.0) / camera_zoom;
-        let half_width = 569.6 * 0.5 / camera_zoom + cull_margin;
-        let half_height = 320.0 * 0.5 / camera_zoom + cull_margin;
+        let half_width = logical_view_width * 0.5 / camera_zoom + cull_margin;
+        let half_height = logical_view_height * 0.5 / camera_zoom + cull_margin;
         if (x - camera_center_x).abs() > half_width
             || (y + 90.0 - camera_center_y).abs() > half_height
         {
@@ -879,26 +884,50 @@ if let Some(ground_image) = ground_image {
         },
     );
 }
-instances.insert(
-    background_layer_count + 2,
-    SpriteInstance {
-        texture: white_texture,
-        center_x: camera_center_x,
-        center_y: 90.0,
-        width: view_width,
-        height: 1.0,
-        rotation_degrees: 0.0,
-        rotation_delta_degrees: 0.0,
-        flip_x: false,
-        flip_y: false,
-        tint: color_channels
-            .get(&1002)
-            .map(|channel| channel.rgba)
-            .unwrap_or([1.0, 1.0, 1.0, 1.0]),
-        screen_space: false,
-        additive: false,
-    },
-);
+let line_tint = color_channels
+    .get(&1002)
+    .map(|channel| channel.rgba)
+    .unwrap_or([1.0, 1.0, 1.0, 1.0]);
+if let Some(line_frame) = library.frame("floorLine_001.png") {
+    let line_texture = renderer.upload_sprite(line_frame);
+    // The stock floor-line texture is a single horizontally stretched screen-width strip;
+    // its opaque center and fading endpoints are not a repeating world-space tile.
+    instances.insert(
+        background_layer_count + 2,
+        SpriteInstance {
+            texture: line_texture,
+            center_x: camera_center_x,
+            center_y: 90.0,
+            width: view_width,
+            height: line_frame.height() as f32 * 0.5,
+            rotation_degrees: 0.0,
+            rotation_delta_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint: line_tint,
+            screen_space: false,
+            additive: false,
+        },
+    );
+} else {
+    instances.insert(
+        background_layer_count + 2,
+        SpriteInstance {
+            texture: white_texture,
+            center_x: camera_center_x,
+            center_y: 90.0,
+            width: view_width,
+            height: 1.5,
+            rotation_degrees: 0.0,
+            rotation_delta_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint: line_tint,
+            screen_space: false,
+            additive: false,
+        },
+    );
+}
 if trigger_runtime.player_visible {
     let mut players = vec![&player_state];
     if let Some(dual) = player_state.dual_player.as_deref() {

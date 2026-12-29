@@ -247,8 +247,11 @@ fn fragment_main(input: VertexOutput) -> @location(0) vec4<f32> {
         clear: [f64; 4],
     ) -> Result<()> {
         let mut vertices = Vec::with_capacity(instances.len() * 6);
-        let scale_x = viewport_width as f32 / 569.6;
-        let scale_y = viewport_height as f32 / 320.0;
+        // Geometry Dash uses a fixed 360-unit vertical viewport and derives horizontal
+        // visibility from aspect ratio, so world-to-pixel scale is uniform.
+        let scale = viewport_height as f32 / 360.0;
+        let scale_x = scale;
+        let scale_y = scale;
         for instance in instances {
             let Some(_) = self.textures.get(instance.texture) else {
                 continue;
@@ -427,7 +430,7 @@ mod tests {
     #[test]
     fn camera_center_projects_to_ndc_origin() {
         let mut vertices = Vec::new();
-        push_sprite_vertices(&mut vertices, instance(0.0, 0.0), camera(), 570, 640, 1.0, 2.0);
+        push_sprite_vertices(&mut vertices, instance(0.0, 0.0), camera(), 570, 640, 1.0, 1.0);
         let mean_x = vertices.iter().map(|vertex| vertex.position[0]).sum::<f32>() / 6.0;
         let mean_y = vertices.iter().map(|vertex| vertex.position[1]).sum::<f32>() / 6.0;
         assert!(mean_x.abs() < 0.02, "mean_x={mean_x}");
@@ -439,7 +442,7 @@ mod tests {
         let mut warped = instance(0.0, 0.0);
         warped.rotation_delta_degrees = 90.0;
         let mut vertices = Vec::new();
-        push_sprite_vertices(&mut vertices, warped, camera(), 570, 640, 1.0, 2.0);
+        push_sprite_vertices(&mut vertices, warped, camera(), 570, 640, 1.0, 1.0);
         assert!(
             vertices[2].position[0] > vertices[1].position[0],
             "top-right x {} should shear right of bottom-right x {}",

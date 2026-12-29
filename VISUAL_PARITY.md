@@ -21,6 +21,7 @@ Implemented:
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
 - Layered player icon compositing for cube/ship/UFO/ball/wave/swing primary, secondary and white detail frames through the stock 2.2 `GJ_GameSheetIcons` atlas, including reconstructed ship/UFO cube riders and fresh-installation default green/cyan colors. Level channels1005/1006 remain object references to player colors rather than save-data overrides; robot/spider currently use the cube fallback pending animated composite sprites, and save-file icon/color selection is unimplemented.
 - Non-sRGB byte-space texture sampling and render-target compositing, matching cocos2d/OpenGL multiplication semantics; validated quantitatively against live Geometry Dash 2.2091 Stereo Madness captures, with dominant ground texels aligning at approximately `(0, 14, 160)`.
+- Aspect-correct 360-unit-high gameplay projection: horizontal visibility now derives from output aspect ratio, matching live 2.2091 geometry (at 4:3 the ground line sits 75% down the screen and the default cube follows at 34.4% across, matching the original capture within a pixel). The stock `floorLine_001` strip is stretched across the gameplay width instead of the prior approximate rectangle.
 - Camera zoom, offset and rotation transform support in the sprite projection path, coupled to fixed-step trigger execution in `render-level`; foundational static-camera centering and edge-camera clamps use the same runtime constraints as simulation.
 - Foundational 2.2 UISettings object layout: target/reference groups, center and edge anchoring, group-parent deltas, screen-space projection above gameplay, and removal of UI objects from collision.
 
@@ -32,7 +33,7 @@ Not implemented / incomplete:
 - Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.
 - Moving objects and trigger-driven visual state.
 - Background/ground sprite geometry, parallax, line details and texture variation.
-- Exact camera-trigger composition with the follow camera, static-camera exits and free-object camera modes.
+- Exact camera-trigger composition with the follow camera, static-camera exits, free-object camera modes, and full aspect-aware propagation through trigger screen-anchor/camera-constraint code (several internal trigger paths still use the legacy 569.6x320 oracle-reference constants).
 - Particles, trails, screen effects, exact UI layering/resizing behavior, text spacing and editor/helper rendering.
 - Automated screenshot alignment, perceptual comparison and categorized pixel-difference reports.
 

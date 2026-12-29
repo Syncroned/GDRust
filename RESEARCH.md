@@ -541,3 +541,8 @@ The same fixtures resolved a vertical-integration precision detail: displacement
 ## Raw ring jump velocity memory
 
 Direct x64 player-memory scans show that `PlayerObject::ringJump` reads slightly unrounded speed-table jump velocities: slow10.620032, normal11.180031776428223, fast11.420032 and faster/fastest11.230032. Ordinary cube jumping exposes effective thousandth behavior and therefore keeps the existing calibrated values, but ring impulses must use the raw memory values before float rounding and `setYVelocity` encoding. This resolves the previously documented mini-cube red/slow one-thousandth boundary residual: the mini speed sweep is now compared at1e-5 without skipping that case. The same scan confirms the decompiled multiplication order: the type/flip product is rounded to `f32` before the mini0.8 factor is applied in float precision.
+
+## Viewport Geometry (2.2091 visual validation)
+
+Live Geometry Dash 2.2091 Stereo Madness captures establish that gameplay uses a 360-unit-high viewport whose width follows display aspect ratio. At 4:3, the ground surface at world y=90 with camera bottom y=0 lands exactly 75% down the screen, and the default cube follow position is 34.4% across the screen, consistent with a 480-unit-wide viewport and the 75-unit player lead. The machine-oracle harness instead uses the legacy 569.6-unit reference width, so oracle camera fixtures remain valid for camera arithmetic but do not define the output aspect. Vertical deadzone constants are legacy camera tuning values and are not half the viewport height.
+
