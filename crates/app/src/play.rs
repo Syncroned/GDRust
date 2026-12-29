@@ -16,6 +16,7 @@ use gd_level::LevelPackage;
 use gd_render::assets::{
     SpriteLibrary, load_object_visuals, supplement_missing_visuals, synthesize_glow_frame,
 };
+use gd_render::particles::{ParticleEmitter, load_particle_spec, strong_color};
 use gd_render::sprites::{SpriteInstance, SpriteRenderer, SpriteTextureId};
 use gd_render::CameraStateLike;
 use gd_sim::{
@@ -82,6 +83,11 @@ struct PlayApp {
     assets_dir: PathBuf,
     kernel: GameplayKernel,
     start_params: StartParams,
+    drag_particles: Option<ParticleEmitter>,
+    land_particles: Option<[ParticleEmitter; 2]>,
+    land_particle_index: usize,
+    previous_on_ground: Option<bool>,
+    square_texture: Option<SpriteTextureId>,
     player: PlayerState,
     camera: FollowCamera,
     sim_camera: gd_sim::CameraState,
@@ -178,6 +184,18 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
     };
     let trigger_runtime = TriggerRuntime::new(trigger_scene);
 
+    let drag_particles = load_particle_spec(assets.join("dragEffect.plist"))
+        .ok()
+        .map(|spec| ParticleEmitter::new(spec, 0x4744_5253_5452_u64));
+    let land_particles = load_particle_spec(assets.join("landEffect.plist"))
+        .ok()
+        .map(|spec| {
+            [
+                ParticleEmitter::new(spec, 0x4744_4c41_4e44_u64),
+                ParticleEmitter::new(spec, 0x4744_4c41_4e45_u64),
+            ]
+        });
+
     let bg_rgb = channel_rgb(&package, "kA6", [0.04, 0.16, 0.63]);
     let ground_rgb = channel_rgb(&package, "kA7", [0.05, 0.20, 0.75]);
 
@@ -197,6 +215,11 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         icon_textures: std::collections::HashMap::new(),
         kernel,
         start_params,
+        drag_particles,
+        land_particles,
+        land_particle_index: 0,
+        previous_on_ground: None,
+        square_texture: None,
         player,
         camera: FollowCamera::default(),
         sim_camera: gd_sim::CameraState::default(),
@@ -331,6 +354,11 @@ impl PlayApp {
         let white = image::RgbaImage::from_pixel(2, 2, image::Rgba([255, 255, 255, 255]));
         self.white_texture =
             Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &white));
+        if let Ok(square) = image::open(self.assets_dir.join("square.png")) {
+            let square = square.to_rgba8();
+            self.square_texture =
+                Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &square));
+        }
         if let Some(frame) = self.library.frame("floorLine_001.png") {
             self.line_texture =
                 Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame));
@@ -403,6 +431,49 @@ impl PlayApp {
         );
         self.kernel
             .sync_dynamic_collision(&self.trigger_runtime.scene, self.player.x, None);
+        // Drag and landing particles mirror the headless pipeline exactly: stock
+        // 2.2091 plist emitters with primary-colored additive square particles.
+        let flying = matches!(
+            self.player.mode,
+            gd_sim::GameMode::Ship | gd_sim::GameMode::Ufo | gd_sim::GameMode::Wave | gd_sim::GameMode::Swing
+        );
+        if let Some(emitter) = self.drag_particles.as_mut() {
+            emitter.active = self.player.on_ground && !self.player.dead && !flying;
+            let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+            emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
+            let scale = self.player.scale as f32;
+            let vertical_offset = (if self.player.upside_down { 13.0 } else { -13.0 }) * scale;
+            emitter.set_position(
+                self.player.x as f32 - 10.0 * scale,
+                self.player.y as f32 + vertical_offset,
+            );
+            emitter.update(FIXED_DT as f32);
+        }
+        if let Some(emitters) = self.land_particles.as_mut() {
+            let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+            let flip = if self.player.upside_down { -1.0 } else { 1.0 };
+            let scale = self.player.scale as f32;
+            for emitter in emitters.iter_mut() {
+                emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
+                emitter.spec.angle_degrees = 90.0 * flip;
+                emitter.spec.gravity[1] = -500.0 * flip;
+                emitter.set_position(
+                    self.player.x as f32,
+                    self.player.y as f32 - 15.0 * flip * scale,
+                );
+            }
+            if self.player.on_ground
+                && self.previous_on_ground == Some(false)
+                && !self.player.dead
+            {
+                emitters[self.land_particle_index].reset_system();
+                self.land_particle_index ^= 1;
+            }
+            for emitter in emitters.iter_mut() {
+                emitter.update(FIXED_DT as f32);
+            }
+        }
+        self.previous_on_ground = Some(self.player.on_ground);
         if self.player.dead {
             self.dead_timer += FIXED_DT;
             if self.dead_timer > 0.6 {
@@ -436,6 +507,15 @@ impl PlayApp {
         self.trigger_runtime = TriggerRuntime::new(params.trigger_scene.clone());
         self.sim_camera = gd_sim::CameraState::default();
         self.camera = FollowCamera::default();
+        if let Some(emitter) = self.drag_particles.as_mut() {
+            emitter.clear();
+        }
+        if let Some(emitters) = self.land_particles.as_mut() {
+            for emitter in emitters.iter_mut() {
+                emitter.clear();
+            }
+        }
+        self.previous_on_ground = None;
         self.dead_timer = 0.0;
     }
 
@@ -592,6 +672,35 @@ impl PlayApp {
                     );
                 }
                 instances.push(instance);
+            }
+        }
+
+        if let Some(square) = self.square_texture {
+            let particle_visuals = self
+                .drag_particles
+                .iter()
+                .flat_map(|emitter| emitter.visuals())
+                .chain(
+                    self.land_particles
+                        .iter()
+                        .flat_map(|emitters| emitters.iter())
+                        .flat_map(|emitter| emitter.visuals()),
+                );
+            for particle in particle_visuals {
+                instances.push(SpriteInstance {
+                    texture: square,
+                    center_x: particle.x,
+                    center_y: particle.y,
+                    width: particle.size,
+                    height: particle.size,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: particle.rgba,
+                    screen_space: false,
+                    additive: particle.additive,
+                });
             }
         }
 
