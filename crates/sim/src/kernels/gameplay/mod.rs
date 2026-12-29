@@ -1548,8 +1548,12 @@ impl GameplayKernel {
             let overlapping = if object.radius > 0.0 {
                 let center_x = (object.collision.left + object.collision.right) * 0.5;
                 let center_y = (object.collision.bottom + object.collision.top) * 0.5;
-                let radius = object.radius + (outer.right - outer.left) * 0.5;
-                (state.x - center_x).powi(2) + (state.y - center_y).powi(2) < radius * radius
+                // Circular force hitboxes test the player center against the authored object
+                // radius directly; unlike rectangular solids they are not expanded by the
+                // player half-extents. The x64 force-circle probe loses force application as
+                // soon as the center distance crosses radius15.
+                (state.x - center_x).powi(2) + (state.y - center_y).powi(2)
+                    <= object.radius * object.radius
             } else {
                 boxes_overlap(outer, object.collision)
             };
