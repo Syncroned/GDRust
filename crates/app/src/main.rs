@@ -139,6 +139,7 @@ fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLeve
     kernel.dash_stops = collision.dash_stops.clone();
     kernel.teleport_portals = collision.teleport_portals.clone();
     kernel.toggle_orbs = collision.toggle_orbs.clone();
+    kernel.collectibles = collision.collectibles.clone();
     kernel.dual_portals = collision.dual_portals.clone();
     kernel.mirror_portals = collision.mirror_portals.clone();
     kernel.dynamic_bindings = collision.dynamic_bindings.clone();

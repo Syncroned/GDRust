@@ -49,3 +49,4 @@ Every supplied real level must become a regression fixture. Four user-supplied G
 - Gravity trigger2066: key148 runtime coupling implemented; player1/player2 selector routing and oracle validation remain open.
 
 - End trigger3600 currently implements completion gating only; target-position pull, spawn-ID routing, instant mode and end animation remain unimplemented.
+- Collectible type30: foundational physical pickup coupling implemented for ordinary item collectibles; visual destruction and persistence semantics remain incomplete.

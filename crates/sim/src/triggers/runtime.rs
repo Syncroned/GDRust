@@ -679,6 +679,11 @@ impl TriggerRuntime {
         }
     }
 
+    pub fn add_item(&mut self, item: i32, count: i64) {
+        let value = self.item_value(item) + count;
+        self.set_item(item, value as f64);
+    }
+
     pub fn apply_toggle_orb(&mut self, group: i32, active: bool) {
         if group != 0 {
             self.set_group_active(group, active);

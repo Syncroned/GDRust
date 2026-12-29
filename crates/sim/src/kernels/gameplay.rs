@@ -1,6 +1,6 @@
 use crate::level::{
     DualPortal, DynamicCollisionBinding, DynamicCollisionShape, MirrorPortal, ModePortal,
-    SpeedPortal, TeleportPortal, ToggleOrb,
+    SpeedPortal, TeleportPortal, ToggleOrb, Collectible,
 };
 use crate::world::{
     SolidBox,
@@ -19,6 +19,7 @@ struct DynamicInteractionBaseline {
     size_portals: usize,
     teleport_portals: usize,
     toggle_orbs: usize,
+    collectibles: usize,
     dual_portals: usize,
     mirror_portals: usize,
     pads: usize,
@@ -48,6 +49,8 @@ pub struct GameplayKernel {
     pub teleport_portals: Vec<TeleportPortal>,
     pub toggle_orbs: Vec<ToggleOrb>,
     pub toggle_orb_activations: Vec<(i32, bool)>,
+    pub collectibles: Vec<Collectible>,
+    pub collectible_activations: Vec<i32>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
@@ -64,6 +67,7 @@ pub struct GameplayKernel {
     pub secondary_swing: SwingKernel,
     teleport_latches: Vec<bool>,
     toggle_orb_latches: Vec<bool>,
+    collectible_collected: Vec<bool>,
     toggle_orb_input_consumed: bool,
     dual_latches: Vec<bool>,
     active_mode: GameMode,
@@ -101,6 +105,8 @@ impl GameplayKernel {
             teleport_portals: Vec::new(),
             toggle_orbs: Vec::new(),
             toggle_orb_activations: Vec::new(),
+            collectibles: Vec::new(),
+            collectible_activations: Vec::new(),
             dual_portals: Vec::new(),
             mirror_portals: Vec::new(),
             dynamic_bindings: Vec::new(),
@@ -115,6 +121,7 @@ impl GameplayKernel {
             secondary_swing: SwingKernel::normal_speed(),
             teleport_latches: Vec::new(),
             toggle_orb_latches: Vec::new(),
+            collectible_collected: Vec::new(),
             toggle_orb_input_consumed: false,
             dual_latches: Vec::new(),
             active_mode: GameMode::Cube,
@@ -148,6 +155,7 @@ impl GameplayKernel {
             size_portals: self.size_portals.len(),
             teleport_portals: self.teleport_portals.len(),
             toggle_orbs: self.toggle_orbs.len(),
+            collectibles: self.collectibles.len(),
             dual_portals: self.dual_portals.len(),
             mirror_portals: self.mirror_portals.len(),
             pads: self.cube.pads.len(),
@@ -160,6 +168,8 @@ impl GameplayKernel {
         self.size_portals.truncate(baseline.size_portals);
         self.teleport_portals.truncate(baseline.teleport_portals);
         self.toggle_orbs.truncate(baseline.toggle_orbs);
+        self.collectibles.truncate(baseline.collectibles);
+        self.collectible_collected.truncate(baseline.collectibles);
         self.dual_portals.truncate(baseline.dual_portals);
         self.mirror_portals.truncate(baseline.mirror_portals);
         self.cube.pads.truncate(baseline.pads);
@@ -249,6 +259,10 @@ impl GameplayKernel {
                     target_group,
                     activate_group,
                 }),
+                DynamicCollisionShape::Collectible { item_id } => {
+                    self.collectibles.push(Collectible { collision, item_id });
+                    self.collectible_collected.push(false);
+                }
                 DynamicCollisionShape::DashStop => self.dash_stops.push_dynamic(collision),
                 DynamicCollisionShape::DualPortal { exit } => {
                     self.dual_portals.push(DualPortal { collision, exit });
@@ -682,6 +696,27 @@ impl GameplayKernel {
         }
     }
 
+    fn collide_collectibles(&mut self, state: &PlayerState) {
+        if state.dead || self.collectibles.is_empty() {
+            return;
+        }
+        if self.collectible_collected.len() < self.collectibles.len() {
+            self.collectible_collected
+                .resize(self.collectibles.len(), false);
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for index in 0..self.collectibles.len() {
+            if self.collectible_collected[index] {
+                continue;
+            }
+            if boxes_overlap(outer, self.collectibles[index].collision) {
+                self.collectible_collected[index] = true;
+                self.collectible_activations
+                    .push(self.collectibles[index].item_id);
+            }
+        }
+    }
+
     fn collide_toggle_orbs(&mut self, state: &PlayerState, input: InputState) {
         if !input.jump_held {
             self.toggle_orb_input_consumed = false;
@@ -923,6 +958,7 @@ impl PhysicsKernel for GameplayKernel {
         state.pad_gravity_suppressed = self.noncube_pad_overlap(state);
         state.dual_active = state.dual_player.is_some();
         self.toggle_orb_activations.clear();
+        self.collectible_activations.clear();
         self.pre_mode_upside_down = state.upside_down;
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
 
@@ -930,6 +966,7 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_flying_rings(state, input);
         self.collide_noncube_pads(state);
         self.collide_toggle_orbs(state, input);
+        self.collide_collectibles(state);
         self.collide_teleport_portals(state, input);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let mut speed_portal_x = f64::NEG_INFINITY;

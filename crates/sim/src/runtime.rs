@@ -63,6 +63,10 @@ impl LevelRuntime {
         for (group, active) in toggle_orbs {
             self.trigger_runtime.apply_toggle_orb(group, active);
         }
+        let collectibles = std::mem::take(&mut self.kernel.collectible_activations);
+        for item in collectibles {
+            self.trigger_runtime.add_item(item, 1);
+        }
         FollowCamera::default().update(&self.player, &mut self.camera);
         self.trigger_runtime.advance_with_player_input(
             self.player.x,
@@ -299,6 +303,32 @@ mod tests {
         let x = runtime.player.x;
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.x, x);
+    }
+
+    #[test]
+    fn collectible_collision_increments_item_once() {
+        let level = parse_level_data("kA6,0;1,1275,2,20,3,15,80,5;");
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.stats.imported_collectibles, 1);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.collectibles = collision.collectibles.clone();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        for _ in 0..12 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 1);
+        for _ in 0..18 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 1);
     }
 
 }

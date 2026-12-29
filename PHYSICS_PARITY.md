@@ -144,3 +144,4 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 - Wide-slope capped-entry behavior is now oracle-matched through tick109: aspect-dependent airborne cadence, millisecond-rounded slope-fall velocity, cap hysteresis and uncapped descent match the wide fixture; exact endpoint exit remains unresolved.
 
 - Gravity Trigger2066 key148 now drives a per-player gravity multiplier for cube/ship/ball/UFO/robot/spider/swing acceleration; default multiplier1 preserves oracle traces. Player-selector routing and exact terminal/impulse interactions remain reconstruction-only.
+- Type30 collectible objects now import their hitboxes, collide with the mode-specific outer rectangle, destroy their physical collision after first overlap and increment item key80 through the trigger item system. This is decompilation-backed reconstruction; exact pickup effects, unique-coin type31 behavior, checkpoint persistence and oracle validation remain open.

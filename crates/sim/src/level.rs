@@ -29,6 +29,7 @@ pub struct StaticLevelCollision {
     pub dash_stops: CollisionList,
     pub teleport_portals: Vec<TeleportPortal>,
     pub toggle_orbs: Vec<ToggleOrb>,
+    pub collectibles: Vec<Collectible>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
@@ -81,6 +82,7 @@ pub enum DynamicCollisionShape {
         target_group: i32,
         activate_group: bool,
     },
+    Collectible { item_id: i32 },
     DualPortal { exit: bool },
     MirrorPortal { mirrored: bool },
 }
@@ -102,6 +104,12 @@ pub struct ToggleOrb {
     pub collision: SolidBox,
     pub target_group: i32,
     pub activate_group: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Collectible {
+    pub collision: SolidBox,
+    pub item_id: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -135,6 +143,7 @@ pub struct StaticCollisionStats {
     pub imported_dash_stops: usize,
     pub imported_teleport_portals: usize,
     pub imported_toggle_orbs: usize,
+    pub imported_collectibles: usize,
     pub imported_dual_portals: usize,
     pub imported_mirror_portals: usize,
     pub arbitrary_angle_objects: usize,
@@ -252,6 +261,7 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 44
                 || hitbox.object_type == 28
                 || hitbox.object_type == 36
+                || hitbox.object_type == 30
                 || hitbox.object_type == 46
                 || hitbox.object_type == 23
                 || hitbox.object_type == 24
@@ -345,6 +355,13 @@ impl StaticLevelCollision {
                 Some(DynamicCollisionShape::DualPortal {
                     exit: hitbox.object_type == 24,
                 })
+            } else if hitbox.object_type == 30 {
+                Some(DynamicCollisionShape::Collectible {
+                    item_id: object
+                        .get("80")
+                        .and_then(|value| value.parse::<i32>().ok())
+                        .unwrap_or(0),
+                })
             } else if hitbox.object_type == 36 {
                 Some(DynamicCollisionShape::ToggleOrb {
                     target_group: object
@@ -369,7 +386,18 @@ impl StaticLevelCollision {
                     height,
                 });
             }
-            if hitbox.object_type == 39 {
+            if hitbox.object_type == 30 {
+                if !dynamic_collision {
+                    out.collectibles.push(Collectible {
+                        collision: collision_box,
+                        item_id: object
+                            .get("80")
+                            .and_then(|value| value.parse::<i32>().ok())
+                            .unwrap_or(0),
+                    });
+                }
+                out.stats.imported_collectibles += 1;
+            } else if hitbox.object_type == 39 {
                 out.stats.imported_collision_blocks += 1;
             } else if hitbox.object_type == 0 || hitbox.object_type == 21 {
                 if !dynamic_collision {
