@@ -903,7 +903,8 @@ impl GameplayKernel {
             let target = f64::from(target);
             let stationary_target =
                 was_on_slope && (target - self.noncube_last_slope_target).abs() < 0.000_001;
-            let cap_suppressed = capped_region && self.noncube_slope_cap_cooldown > 0;
+            let cap_suppressed = self.noncube_slope_cap_cooldown > 0
+                && (capped_region || ratio < 0.35);
             if cap_suppressed {
                 self.noncube_slope_cap_cooldown -= 1;
             }
@@ -931,7 +932,7 @@ impl GameplayKernel {
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
                         / (slope.bounds.right - slope.bounds.left);
                     self.noncube_slope_cap_cooldown = if slope_ratio < 0.35 {
-                        3
+                        4
                     } else if slope_ratio < 0.75 {
                         2
                     } else {

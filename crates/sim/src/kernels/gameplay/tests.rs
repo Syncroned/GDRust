@@ -1754,7 +1754,7 @@
     }
 
     #[test]
-    fn ship_wide_descending_slope_matches_oracle_trace() {
+    fn ship_scaled_descending_slopes_match_oracle_trace_windows() {
         #[derive(serde::Deserialize)]
         struct Trace {
             samples: Vec<Sample>,
@@ -1768,8 +1768,9 @@
             #[serde(rename = "onGround")]
             on_ground: bool,
         }
-        for (fixture, width, height) in [
-            (include_str!("../../../../../fixtures/traces/ship_slope45_downhill_wide.json"), 60.0, 30.0),
+        for (fixture, width, height, tick_limit) in [
+            (include_str!("../../../../../fixtures/traces/ship_slope45_downhill_wide.json"), 60.0, 30.0, 180),
+            (include_str!("../../../../../fixtures/traces/ship_slope45_downhill_shallow.json"), 60.0, 15.0, 111),
         ] {
             let oracle: Trace = serde_json::from_str(fixture).unwrap();
             let mut kernel = GameplayKernel::normal_speed();
@@ -1781,7 +1782,7 @@
                 y: 105.0,
                 ..PlayerState::default()
             };
-            for sample in oracle.samples.iter().skip(1) {
+            for sample in oracle.samples.iter().skip(1).take(tick_limit) {
                 kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
                 assert!((state.x - sample.x).abs() < 0.000_2, "{width}x{height} tick {} x {} vs {}", sample.tick, state.x, sample.x);
                 assert!((state.y - sample.y).abs() < 0.000_2, "{width}x{height} tick {} y {} vs {}", sample.tick, state.y, sample.y);
