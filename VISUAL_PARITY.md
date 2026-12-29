@@ -86,3 +86,5 @@ Cocos rotated sprite-sheet frames now use the width/height-exchanged sheet alloc
 Runtime-generated additive glow silhouettes are now synthesized for object glow frames absent from the supplied sprite sheets. The generated frame uses the source sprite alpha, a circular dilation kernel, target dimensions reconstructed from object metadata, and white RGB so color-channel tinting still applies. This removes missing glow textures in the local gamemode-test render, but the exact original dilation/blur filter is not yet reverse engineered and remains a visual approximation.
 
 Background/Ground/MiddleGround triggers3029–3031 now update runtime environment IDs from key533. The renderer uses triggered background/ground IDs after pre-simulation, falling back to header values when no trigger fired. MiddleGround state is tracked but a middleground layer renderer, transition timing and activation oracle validation remain missing.
+
+Hide Player1612 and Show Player1613 now control runtime player visibility, including renderer omission after pre-simulation. Exact dual-player routing, transition ordering and oracle validation remain open.

@@ -1050,7 +1050,9 @@ fn main() -> Result<()> {
                 GameMode::Swing => "swing_01_001.png",
                 GameMode::Cube | GameMode::Robot | GameMode::Spider => "player_01_001.png",
             };
-            if let Some(player_frame) = library.frame(player_frame_name) {
+            if trigger_runtime.player_visible
+                && let Some(player_frame) = library.frame(player_frame_name)
+            {
                 let player_texture = renderer.upload_sprite(player_frame);
                 let player_layer = (player_insertion + 1).min(instances.len());
                 let player_scale = if player_state.mini { 0.6 } else { 1.0 };

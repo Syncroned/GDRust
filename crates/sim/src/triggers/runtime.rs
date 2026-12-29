@@ -185,6 +185,7 @@ pub struct TriggerRuntime {
     pub background_id: i32,
     pub ground_id: i32,
     pub middleground_id: i32,
+    pub player_visible: bool,
     pub gravity_events: Vec<f64>,
     pub end_events: usize,
     pub reset_events: Vec<i32>,
@@ -235,6 +236,7 @@ impl TriggerRuntime {
             background_id: 0,
             ground_id: 0,
             middleground_id: 0,
+            player_visible: true,
             gravity_events: Vec::new(),
             end_events: 0,
             reset_events: Vec::new(),
@@ -1238,6 +1240,12 @@ impl TriggerRuntime {
             }
             TriggerKind::MiddleGround => {
                 self.middleground_id = trigger.environment_id;
+            }
+            TriggerKind::HidePlayer => {
+                self.player_visible = false;
+            }
+            TriggerKind::ShowPlayer => {
+                self.player_visible = true;
             }
             TriggerKind::PlayerControl => {
                 self.player_control_events.push((
@@ -2513,6 +2521,16 @@ mod tests {
         assert_eq!(runtime.background_id, 7);
         assert_eq!(runtime.ground_id, 4);
         assert_eq!(runtime.middleground_id, 2);
+    }
+
+    #[test]
+    fn hide_and_show_player_triggers_update_visibility() {
+        let level = parse_level_data("kA6,0;1,1612,2,10,3,15;1,1613,2,30,3,15;");
+        let mut runtime = TriggerRuntime::new(TriggerScene::from_level(&level));
+        runtime.advance_with_player_input(20.0, 105.0, 1.0 / 240.0, false, false);
+        assert!(!runtime.player_visible);
+        runtime.advance_with_player_input(40.0, 105.0, 1.0 / 240.0, false, false);
+        assert!(runtime.player_visible);
     }
 
 }
