@@ -450,3 +450,8 @@ Extending the engaged descending edge beyond the rectangular object end also rep
 ## Runtime camera trigger composition
 
 Camera zoom, offset, rotation and shake triggers already advanced reconstruction-backed trigger state, but `LevelRuntime` previously left the canonical camera at zoom1/rotation0 and did not reflect positional effects in its exported camera state. The runtime now synchronizes the trigger camera transform after each fixed step: zoom and rotation are copied into `CameraState`, zoom participates in static/edge-camera viewport constraints, and camera offset plus deterministic shake displacement are applied after those constraints. This is reconstruction-backed integration rather than executable-oracle validation; exact original ordering relative to edge/static cameras and free-mode motion remains open.
+
+
+## Cube visual rotation speeds
+
+Direct x64 player-memory probes after a normal jump expose the original rotation-speed field as415.3846 degrees/second for normal-size cube and540 degrees/second for mini cube. The value is positive in normal gravity and negative upside down, and did not vary across the five horizontal speed settings in the probe family. This validates the decompiled `runNormalRotation` coefficient path (`180 / 0.43333` normal, `180 / 0.33333` mini) independently of the still-incomplete visual rotation action state machine. Player Control key542 clears this rotation-speed state in the original; GDRust does not yet model the full restart/landing rotation-action lifecycle needed for that trigger effect.

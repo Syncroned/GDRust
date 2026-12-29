@@ -54,7 +54,7 @@ For equivalent level positions and input/camera state:
 
 The renderer can produce recognizable static object compositions for local comparison levels, but it is not yet visually equivalent to Geometry Dash 2.2. Major ordering, color, generated-glow, background/ground, animation, camera-effect and particle gaps remain.
 
-- Mode-specific visual player rotation is reconstructed and advanced independently from collision hitboxes.
+- Mode-specific visual player rotation is reconstructed and advanced independently from collision hitboxes; airborne cube rotation now uses x64 oracle rotation speeds of 415.3846 degrees/second normal-size and 540 degrees/second mini, with gravity-dependent sign.
 
 - Static level rendering now uses level-selected tiled background/ground textures, ground line coloring, black below-ground fill, and center-based internal camera projection.
 
