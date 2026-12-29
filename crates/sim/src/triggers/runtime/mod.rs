@@ -222,6 +222,15 @@ pub struct GravityEvent {
     pub affect_secondary: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EndEvent {
+    pub x: f64,
+    pub y: f64,
+    pub target_group: i32,
+    pub spawn_group: i32,
+    pub instant: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct TriggerRuntime {
     pub scene: TriggerScene,
@@ -251,7 +260,7 @@ pub struct TriggerRuntime {
     pub player_visible: bool,
     death_actions: Vec<(i32, bool, Vec<i32>)>,
     pub gravity_events: Vec<GravityEvent>,
-    pub end_events: usize,
+    pub end_events: Vec<EndEvent>,
     pub reset_events: Vec<i32>,
     pub time_warp_events: Vec<f64>,
     pub player_control_events: Vec<PlayerControlEvent>,
@@ -314,7 +323,7 @@ impl TriggerRuntime {
             player_visible: true,
             death_actions: Vec::new(),
             gravity_events: Vec::new(),
-            end_events: 0,
+            end_events: Vec::new(),
             reset_events: Vec::new(),
             time_warp_events: Vec::new(),
             player_control_events: Vec::new(),
@@ -456,7 +465,7 @@ impl TriggerRuntime {
         jump_held: bool,
     ) {
         self.gravity_events.clear();
-        self.end_events = 0;
+        self.end_events.clear();
         self.reset_events.clear();
         self.time_warp_events.clear();
         self.player_control_events.clear();
@@ -746,7 +755,7 @@ impl TriggerRuntime {
         Some(self.scene.objects[index].transformed_position())
     }
 
-    fn spawn_group(&mut self, group: i32) {
+    pub fn spawn_group(&mut self, group: i32) {
         self.spawn_group_with_remap(group, &HashMap::new());
     }
 
@@ -1336,7 +1345,13 @@ impl TriggerRuntime {
                 });
             }
             TriggerKind::End => {
-                self.end_events += 1;
+                self.end_events.push(EndEvent {
+                    x: trigger.x,
+                    y: trigger.y,
+                    target_group: trigger.end_target_group,
+                    spawn_group: trigger.target_group,
+                    instant: trigger.end_instant,
+                });
             }
             TriggerKind::Reset => {
                 self.reset_events.push(trigger.target_group);

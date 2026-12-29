@@ -203,6 +203,8 @@ pub struct TriggerObject {
     pub camera_padding: f64,
     pub camera_disable_gridsnap: bool,
     pub gravity_multiplier: f64,
+    pub end_target_group: i32,
+    pub end_instant: bool,
     pub gravity_player1_key: bool,
     pub gravity_player2_key: bool,
     pub gravity_single_player_key: bool,
@@ -712,7 +714,9 @@ impl TriggerScene {
             camera_mode_easing: numeric_property(object, "113").unwrap_or(10.0),
             camera_padding: numeric_property(object, "114").unwrap_or(0.5),
             camera_disable_gridsnap: bool_property(object, "370"),
-                    gravity_multiplier: numeric_property(object, "148")
+                    end_target_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
+            end_instant: bool_property(object, "487"),
+            gravity_multiplier: numeric_property(object, "148")
                         .filter(|value| *value > 0.1)
                         .unwrap_or(0.1)
                         .min(2.0),

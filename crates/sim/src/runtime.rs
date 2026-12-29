@@ -10,6 +10,16 @@ use crate::{
 ///
 /// The runtime owns respawn/checkpoint restoration ordering. Physics remains fixed-step and
 /// deterministic; callers choose when to place or remove practice checkpoints.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct EndAnimation {
+    start: [f64; 2],
+    target: [f64; 2],
+    start_rotation: f32,
+    secondary_start: Option<[f64; 2]>,
+    secondary_start_rotation: f32,
+    elapsed: f64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct LevelRuntime {
     pub player: PlayerState,
@@ -26,6 +36,7 @@ pub struct LevelRuntime {
     death_elapsed: f64,
     release_jump_next_tick: bool,
     release_player2_jump_next_tick: bool,
+    end_animation: Option<EndAnimation>,
 }
 
 impl LevelRuntime {
@@ -53,11 +64,39 @@ impl LevelRuntime {
             death_elapsed: 0.0,
             release_jump_next_tick: false,
             release_player2_jump_next_tick: false,
+            end_animation: None,
         }
     }
 
     pub fn step(&mut self, input: InputState, dt_seconds: f64) {
         if self.completed {
+            self.previous_jump_held = input.jump_held;
+            return;
+        }
+        if let Some(animation) = &mut self.end_animation {
+            animation.elapsed += dt_seconds * self.time_warp;
+            let progress = animation.elapsed.clamp(0.0, 1.0);
+            let eased = progress.powf(1.8);
+            self.player.x = animation.start[0] + (animation.target[0] - animation.start[0]) * eased;
+            self.player.y = animation.start[1] + (animation.target[1] - animation.start[1]) * eased;
+            self.player.rotation = animation.start_rotation + 360.0 * eased as f32;
+            if let Some(dual) = &mut self.player.dual_player
+                && let Some(start) = animation.secondary_start
+            {
+                dual.x = start[0] + (animation.target[0] - start[0]) * eased;
+                dual.y = start[1] + (animation.target[1] - start[1]) * eased;
+                dual.rotation = animation.secondary_start_rotation + 360.0 * eased as f32;
+            }
+            if animation.elapsed >= 1.0 - 0.000_000_001 {
+                self.player.x = animation.target[0];
+                self.player.y = animation.target[1];
+                if let Some(dual) = &mut self.player.dual_player {
+                    dual.x = animation.target[0];
+                    dual.y = animation.target[1];
+                }
+                self.completed = true;
+                self.end_animation = None;
+            }
             self.previous_jump_held = input.jump_held;
             return;
         }
@@ -195,8 +234,55 @@ impl LevelRuntime {
                 },
             );
         }
-        if self.trigger_runtime.end_events != 0 {
-            self.completed = true;
+        let end_events = std::mem::take(&mut self.trigger_runtime.end_events);
+        for event in end_events {
+            if event.spawn_group > 0 {
+                self.trigger_runtime.spawn_group(event.spawn_group);
+            }
+            let target_level = if event.target_group > 0 {
+                self.trigger_runtime
+                    .scene
+                    .group_objects
+                    .get(&event.target_group)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .min()
+                    .and_then(|ordinal| self.trigger_runtime.scene.objects.get(ordinal))
+                    .filter(|object| object.active)
+                    .map(|object| object.transformed_position())
+                    .unwrap_or([event.x, event.y])
+            } else {
+                [event.x, event.y]
+            };
+            let target = [target_level[0], target_level[1] + 90.0];
+            if event.instant {
+                self.player.x = target[0];
+                self.player.y = target[1];
+                if let Some(dual) = &mut self.player.dual_player {
+                    dual.x = target[0];
+                    dual.y = target[1];
+                }
+                self.completed = true;
+            } else {
+                self.end_animation = Some(EndAnimation {
+                    start: [self.player.x, self.player.y],
+                    target,
+                    start_rotation: self.player.rotation,
+                    secondary_start: self
+                        .player
+                        .dual_player
+                        .as_ref()
+                        .map(|dual| [dual.x, dual.y]),
+                    secondary_start_rotation: self
+                        .player
+                        .dual_player
+                        .as_ref()
+                        .map(|dual| dual.rotation)
+                        .unwrap_or(0.0),
+                    elapsed: 0.0,
+                });
+            }
         }
         let reset_groups = std::mem::take(&mut self.trigger_runtime.reset_events);
         for group in reset_groups {
@@ -533,10 +619,53 @@ mod tests {
             TriggerRuntime::new(scene),
         );
         runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(!runtime.completed);
+        for _ in 0..240 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
         assert!(runtime.completed);
+        assert!((runtime.player.x + 10.0).abs() < 0.000_001);
+        assert!((runtime.player.y - 90.0).abs() < 0.000_001);
         let x = runtime.player.x;
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.x, x);
+    }
+
+    #[test]
+    fn instant_end_trigger_uses_target_position_group() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,100,3,30,57,7;1,3600,2,-10,3,0,71,7,487,1;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.completed);
+        assert!((runtime.player.x - 100.0).abs() < 0.000_001);
+        assert!((runtime.player.y - 120.0).abs() < 0.000_001);
+    }
+
+    #[test]
+    fn end_trigger_spawn_id_activates_spawn_only_group() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,0,3,15,57,7;1,3600,2,-10,3,0,51,9,487,1;1,901,2,100,3,15,51,7,28,100,57,9,62,1;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.completed);
+        assert_eq!(runtime.trigger_runtime.scene.objects[0].move_offset, [100.0, 0.0]);
     }
 
     #[test]
