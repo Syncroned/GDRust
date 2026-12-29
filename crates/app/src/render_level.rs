@@ -1029,7 +1029,7 @@ if trigger_runtime.player_visible {
             .min(instances.len());
         crate::player_icon::insert_player_icon(
             &mut instances,
-            &mut renderer,
+            &mut |_name, frame| renderer.upload_sprite(frame),
             &library,
             render_state,
             player_layer,

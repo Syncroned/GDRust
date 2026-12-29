@@ -53,6 +53,16 @@ struct StaticSprite {
     role: String,
 }
 
+struct StartParams {
+    speed: gd_sim::PlayerSpeed,
+    platformer: bool,
+    collision: StaticLevelCollision,
+    start_mode: gd_sim::GameMode,
+    mini: bool,
+    upside_down: bool,
+    trigger_scene: TriggerScene,
+}
+
 struct Resources {
     package: LevelPackage,
     visuals: std::collections::HashMap<u32, gd_render::assets::ObjectVisuals>,
@@ -68,9 +78,10 @@ struct PlayApp {
     line_texture: Option<SpriteTextureId>,
     ground_texture: Option<SpriteTextureId>,
     bg_texture: Option<SpriteTextureId>,
-    player_texture: Option<SpriteTextureId>,
+    icon_textures: std::collections::HashMap<String, SpriteTextureId>,
     assets_dir: PathBuf,
     kernel: GameplayKernel,
+    start_params: StartParams,
     player: PlayerState,
     camera: FollowCamera,
     sim_camera: gd_sim::CameraState,
@@ -82,8 +93,6 @@ struct PlayApp {
     accumulator: f64,
     last_frame: Instant,
     dead_timer: f64,
-    primary: [f32; 4],
-    secondary: [f32; 4],
     bg: [f32; 4],
     ground_tint: [f32; 4],
     line_tint: [f32; 4],
@@ -158,6 +167,15 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
     player.mini = header_value(&package, "kA3") == Some("1");
     player.scale = if player.mini { 0.6 } else { 1.0 };
     player.upside_down = header_value(&package, "kA11") == Some("1");
+    let start_params = StartParams {
+        speed: start_speed(&package),
+        platformer: platformer_mode(&package),
+        collision: collision.clone(),
+        start_mode: start_mode(&package),
+        mini: player.mini,
+        upside_down: player.upside_down,
+        trigger_scene: trigger_scene.clone(),
+    };
     let trigger_runtime = TriggerRuntime::new(trigger_scene);
 
     let bg_rgb = channel_rgb(&package, "kA6", [0.04, 0.16, 0.63]);
@@ -176,8 +194,9 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         line_texture: None,
         ground_texture: None,
         bg_texture: None,
-        player_texture: None,
+        icon_textures: std::collections::HashMap::new(),
         kernel,
+        start_params,
         player,
         camera: FollowCamera::default(),
         sim_camera: gd_sim::CameraState::default(),
@@ -197,8 +216,6 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         accumulator: 0.0,
         last_frame: Instant::now(),
         dead_timer: 0.0,
-        primary: [0.0, 0.8, 1.0, 1.0],
-        secondary: [0.0, 1.0, 0.4, 1.0],
         bg: [bg_rgb[0], bg_rgb[1], bg_rgb[2], 1.0],
         ground_tint: [ground_rgb[0], ground_rgb[1], ground_rgb[2], 1.0],
         line_tint: [1.0, 1.0, 1.0, 1.0],
@@ -292,8 +309,8 @@ impl PlayApp {
                     depth,
                     instance: SpriteInstance {
                         texture,
-                        center_x: x as f32 + rotated_center_x,
-                        center_y: y as f32 + 90.0 + rotated_center_y,
+                        center_x: x + rotated_center_x,
+                        center_y: y + 90.0 + rotated_center_y,
                         width: frame_width * scale_x_key.abs() * part.sx.abs(),
                         height: frame_height * scale_y_key.abs() * part.sy.abs(),
                         rotation_degrees: rotation + part.rot,
@@ -349,6 +366,13 @@ impl PlayApp {
             self.bg_texture =
                 Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &background_image));
         }
+        let icon_names = crate::player_icon::all_icon_frame_names();
+        for name in icon_names {
+            if let Some(frame) = self.library.frame(name) {
+                let texture = gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame);
+                self.icon_textures.insert(name.to_string(), texture);
+            }
+        }
         self.resources = Some(resources);
     }
 
@@ -390,14 +414,28 @@ impl PlayApp {
     }
 
     fn reset_attempt(&mut self) {
-        let mode = self.player.mode;
-        self.player = PlayerState {
+        // Full attempt reset mirroring the original respawn: fresh kernel (ring
+        // contact memory, checkpoints and orb state clear), fresh trigger runtime
+        // (triggers re-arm), fresh camera, and the player back at spawn in the
+        // level's start configuration.
+        let params = &self.start_params;
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_speed(params.speed);
+        kernel.set_platformer(params.platformer);
+        configure_gameplay_kernel(&mut kernel, &params.collision);
+        let mut player = PlayerState {
             y: 105.0,
-            mode,
             ..PlayerState::default()
         };
-        self.player.mini = false;
-        self.player.scale = 1.0;
+        kernel.set_start_mode(&mut player, params.start_mode);
+        player.mini = params.mini;
+        player.scale = if params.mini { 0.6 } else { 1.0 };
+        player.upside_down = params.upside_down;
+        self.kernel = kernel;
+        self.player = player;
+        self.trigger_runtime = TriggerRuntime::new(params.trigger_scene.clone());
+        self.sim_camera = gd_sim::CameraState::default();
+        self.camera = FollowCamera::default();
         self.dead_timer = 0.0;
     }
 
@@ -433,9 +471,9 @@ impl PlayApp {
         // parallax background tiles, black below-ground fill, tiled ground row,
         // floor line strip.
         let color_channels = crate::render_level::level_color_channels(&self.trigger_runtime);
-        let view_bottom = center_y - view_height_units * 0.5;
-        let view_left = center_x - view_width_units * 0.5;
-        let view_right = center_x + view_width_units * 0.5;
+        let view_bottom: f32 = center_y - view_height_units * 0.5;
+        let view_left: f32 = center_x - view_width_units * 0.5;
+        let view_right: f32 = center_x + view_width_units * 0.5;
         let ground_tint = color_channels
             .get(&1001)
             .map(|channel| channel.rgba)
@@ -541,57 +579,49 @@ impl PlayApp {
                 if (sprite.instance.center_x - center_x).abs() > view_width_units * 0.5 + 240.0 {
                     continue;
                 }
-                let mut instance = sprite.instance.clone();
-                if let Some(object) = resources.package.level.objects.get(sprite.object_index) {
-                    if let Some(id) = object.id() {
-                        if let Some(visual) = resources.visuals.get(&(id as u32)) {
-                            instance.tint = crate::render_level::part_tint(
-                                &sprite.role,
-                                object,
-                                visual,
-                                &color_channels,
-                            );
-                        }
-                    }
+                let mut instance = sprite.instance;
+                if let Some(object) = resources.package.level.objects.get(sprite.object_index)
+                    && let Some(id) = object.id()
+                    && let Some(visual) = resources.visuals.get(&(id as u32))
+                {
+                    instance.tint = crate::render_level::part_tint(
+                        &sprite.role,
+                        object,
+                        visual,
+                        &color_channels,
+                    );
                 }
                 instances.push(instance);
             }
         }
 
-        // Player cube: simple single-frame icon in v1 (layered vehicle icons are
-        // exercised through the headless pipeline; the interactive player uses the
-        // base cube frame per mode family).
-        let cube_frame = match self.player.mode {
-            gd_sim::GameMode::Cube | gd_sim::GameMode::Robot | gd_sim::GameMode::Spider => {
-                "player_01_001.png"
+        // Layered player icon through the shared composer, matching the headless
+        // pipeline exactly (vehicle + rider parts, primary/secondary tinting).
+        if !self.player.dead {
+            let mut players = vec![];
+            players.push(self.player.clone());
+            if let Some(dual) = self.player.dual_player.as_deref() {
+                players.push(dual.clone());
             }
-            gd_sim::GameMode::Ship | gd_sim::GameMode::Swing => "ship_01_001.png",
-            gd_sim::GameMode::Ball => "ball_01_001.png",
-            gd_sim::GameMode::Ufo => "bird_01_001.png",
-            gd_sim::GameMode::Wave => "dart_01_001.png",
-        };
-        if let Some(frame) = self.library.frame(cube_frame) {
-            let texture = if cube_frame == "player_01_001.png" {
-                *self.player_texture.get_or_insert_with(|| {
-                    gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame)
-                })
-            } else {
-                gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame)
-            };
-            instances.push(SpriteInstance {
-                texture,
-                center_x: self.player.x as f32,
-                center_y: self.player.y as f32,
-                width: frame.width() as f32 * 0.5 * self.player.scale as f32,
-                height: frame.height() as f32 * 0.5 * self.player.scale as f32,
-                rotation_degrees: self.player.rotation as f32,
-                rotation_delta_degrees: 0.0,
-                flip_x: false,
-                flip_y: self.player.upside_down,
-                tint: self.primary,
-                screen_space: false,
-                additive: false,
-            });
+            for render_state in players {
+                let icon_textures = &self.icon_textures;
+                let insertion = instances.len();
+                crate::player_icon::insert_player_icon(
+                    &mut instances,
+                    &mut |name, _frame| {
+                        icon_textures
+                            .get(name)
+                            .copied()
+                            .or(self.white_texture)
+                            .unwrap()
+                    },
+                    &self.library,
+                    &render_state,
+                    insertion,
+                    [175.0 / 255.0, 1.0, 0.0, 1.0],
+                    [0.0, 1.0, 1.0, 1.0],
+                );
+            }
         }
 
         let mut encoder = gpu
@@ -693,12 +723,13 @@ impl ApplicationHandler for PlayApp {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
-                if let Some(gpu) = self.gpu.as_mut() {
-                    if size.width > 0 && size.height > 0 {
-                        gpu.config.width = size.width;
-                        gpu.config.height = size.height;
-                        gpu.surface.configure(&gpu.device, &gpu.config);
-                    }
+                if let Some(gpu) = self.gpu.as_mut()
+                    && size.width > 0
+                    && size.height > 0
+                {
+                    gpu.config.width = size.width;
+                    gpu.config.height = size.height;
+                    gpu.surface.configure(&gpu.device, &gpu.config);
                 }
             }
             WindowEvent::KeyboardInput { event, .. } => {

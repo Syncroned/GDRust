@@ -1,6 +1,5 @@
 use gd_render::assets::SpriteLibrary;
 use gd_render::sprites::SpriteInstance;
-use gd_render::HeadlessRenderer;
 use gd_sim::{GameMode, PlayerState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,7 +63,7 @@ fn rider_spec(mode: GameMode) -> Option<(f32, f32)> {
 /// their original animated composite sprites are not yet modeled.
 pub fn insert_player_icon(
     instances: &mut Vec<SpriteInstance>,
-    renderer: &mut HeadlessRenderer,
+    upload: &mut impl FnMut(&str, &image::RgbaImage) -> gd_render::sprites::SpriteTextureId,
     library: &SpriteLibrary,
     state: &PlayerState,
     insertion: usize,
@@ -80,7 +79,7 @@ pub fn insert_player_icon(
         let Some(frame) = library.frame(frame_name) else {
             return;
         };
-        let texture = renderer.upload_sprite(frame);
+        let texture = upload(frame_name, frame);
         let tint = match tint_kind {
             IconTint::Primary => primary,
             IconTint::Secondary => secondary,
@@ -131,4 +130,16 @@ mod tests {
         assert_eq!(rider_spec(GameMode::Ship), Some((0.55, 9.0)));
         assert_eq!(rider_spec(GameMode::Ufo), Some((0.5, 8.0)));
     }
+}
+
+pub(crate) fn all_icon_frame_names() -> Vec<&'static str> {
+    let mut names = Vec::new();
+    for parts in [CUBE_PARTS, SHIP_PARTS, UFO_PARTS, BALL_PARTS, WAVE_PARTS, SWING_PARTS] {
+        for (name, _) in parts {
+            if !names.contains(name) {
+                names.push(*name);
+            }
+        }
+    }
+    names
 }
