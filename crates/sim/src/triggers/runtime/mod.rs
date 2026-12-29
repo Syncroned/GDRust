@@ -305,6 +305,8 @@ pub struct TriggerRuntime {
     previous_camera_y: f64,
     scene_dirty: bool,
     collision_candidates: HashSet<usize>,
+    collision_candidate_marks: Vec<u32>,
+    collision_candidate_generation: u32,
     area_state_applied: bool,
     area_affected_indices: Vec<usize>,
 }
@@ -368,6 +370,8 @@ impl TriggerRuntime {
             previous_camera_y: 0.0,
             scene_dirty: false,
             collision_candidates: HashSet::new(),
+            collision_candidate_marks: Vec::new(),
+            collision_candidate_generation: 0,
             area_state_applied: false,
             area_affected_indices: Vec::new(),
         }
@@ -394,26 +398,58 @@ impl TriggerRuntime {
 
     /// Object ordinals whose collision transforms may have changed this tick.
     /// `None` means the set is unknown and all dynamic bindings must be refreshed.
-    pub fn collision_candidate_ordinals(&self) -> Option<Vec<usize>> {
-        let mut out: Vec<usize> = self
-            .collision_candidates
+    pub fn collision_candidate_ordinals(&mut self) -> Option<Vec<usize>> {
+        let mut len = self
+            .scene
+            .objects
             .iter()
-            .copied()
-            .collect();
+            .map(|object| object.ordinal + 1)
+            .max()
+            .unwrap_or(0);
+        len = len.max(self.collision_candidates.iter().copied().max().unwrap_or(0) + 1);
+        self.collision_candidate_marks.resize(len, 0);
+        self.collision_candidate_generation = self.collision_candidate_generation.wrapping_add(1);
+        if self.collision_candidate_generation == 0 {
+            self.collision_candidate_marks.fill(0);
+            self.collision_candidate_generation = 1;
+        }
+        let generation = self.collision_candidate_generation;
+        let mut out = Vec::with_capacity(
+            self.collision_candidates.len()
+                + self
+                    .tweens
+                    .iter()
+                    .map(|tween| tween.targets.len())
+                    .sum::<usize>(),
+        );
+        for ordinal in self.collision_candidates.iter().copied() {
+            if self.collision_candidate_marks[ordinal] != generation {
+                self.collision_candidate_marks[ordinal] = generation;
+                out.push(ordinal);
+            }
+        }
         for tween in &self.tweens {
-            out.extend(tween.targets.iter().filter_map(|target| {
+            for ordinal in tween.targets.iter().filter_map(|target| {
                 self.scene.objects.get(target.index).map(|object| object.ordinal)
-            }));
+            }) {
+                if self.collision_candidate_marks[ordinal] != generation {
+                    self.collision_candidate_marks[ordinal] = generation;
+                    out.push(ordinal);
+                }
+            }
         }
         for effect in &self.areas {
             if let Some(indices) = self.scene.group_objects.get(&effect.spec.group) {
-                out.extend(indices.iter().filter_map(|index| {
+                for ordinal in indices.iter().filter_map(|index| {
                     self.scene.objects.get(*index).map(|object| object.ordinal)
-                }));
+                }) {
+                    if self.collision_candidate_marks[ordinal] != generation {
+                        self.collision_candidate_marks[ordinal] = generation;
+                        out.push(ordinal);
+                    }
+                }
             }
         }
-        out.sort_unstable();
-        out.dedup();
         Some(out)
     }
 
@@ -2195,7 +2231,7 @@ impl TriggerRuntime {
                 tween.easing,
                 tween.easing_rate,
             );
-            let mut targets = tween.targets.clone();
+            let mut targets = std::mem::take(&mut tween.targets);
             let kind = tween.kind.clone();
             match &kind {
                 TweenKind::Alpha { group, from, to } => {
