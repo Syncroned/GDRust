@@ -422,7 +422,7 @@ impl CubeKernel {
                 }
             }
         }
-        if !contacted && was_on_slope && self.platformer_motion.enabled {
+        if !contacted && was_on_slope && self.platformer_motion.enabled && state.velocity_y <= 0.0 {
             let slope_fall_velocity =
                 (self.speed_units_per_second / 60.0 * self.last_slope_ratio * 1000.0).round()
                     / 1000.0;
@@ -430,12 +430,9 @@ impl CubeKernel {
             state.on_ground = false;
         }
         self.on_slope = contacted;
-        // Slope engagement survives the original's one-tick slope-fall airborne cadence for
-        // as long as the player still overlaps the slope bounds.
-        if !contacted && self.slopes.overlapping(outer).is_empty() {
-            self.platformer_slope_engaged = false;
-            self.platformer_slope_separation_applied = false;
-        }
+        // Platformer slope engagement is sticky in the original even after jumping away or
+        // landing on ordinary floor; the persistent drag cadence remains observable hundreds
+        // of ticks after leaving the slope's bounds.
     }
 
     fn solid_support_still_overlaps(&self, state: &PlayerState) -> bool {
@@ -597,6 +594,7 @@ impl PhysicsKernel for CubeKernel {
             self.solid_support_contact = false;
         }
 
+        let buffered_slope_jump = self.slope_jump_buffered;
         let fresh_press = input.jump_held
             && (!self.previous_jump_held || std::mem::take(&mut self.slope_jump_buffered));
         let jump_velocity = if state.mini {
@@ -614,7 +612,10 @@ impl PhysicsKernel for CubeKernel {
             state.on_ground = false;
             self.ground_contact = false;
             self.ground_grace_ticks = 0;
-            if fresh_press && !state.mini {
+            if fresh_press
+                && !state.mini
+                && (!self.platformer_motion.enabled || !buffered_slope_jump)
+            {
                 state.velocity_y += if state.upside_down {
                     self.gravity_per_frame * gravity_scale * dt_frames
                 } else {
@@ -1646,7 +1647,12 @@ mod platformer_slope_tests {
         on_ground: bool,
     }
 
-    fn assert_platformer_slope_trace(trace: &str, width: f64, height: f64) {
+    fn assert_platformer_slope_trace(
+        trace: &str,
+        width: f64,
+        height: f64,
+        jump_active_from: Option<u64>,
+    ) {
         let oracle: Trace = serde_json::from_str(trace).unwrap();
         let mut kernel = CubeKernel::normal_speed();
         kernel.set_platformer(true);
@@ -1658,9 +1664,11 @@ mod platformer_slope_tests {
             ..PlayerState::default()
         };
         for sample in oracle.samples.iter().skip(1) {
+            let jump_held = jump_active_from.is_some_and(|tick| u64::from(state.tick) + 1 >= tick);
             kernel.step(
                 &mut state,
                 InputState {
+                    jump_held,
                     move_right_held: true,
                     ..InputState::default()
                 },
@@ -1701,6 +1709,7 @@ mod platformer_slope_tests {
             include_str!("../../../../fixtures/traces/platformer_cube_slope.json"),
             30.0,
             30.0,
+            None,
         );
     }
 
@@ -1710,6 +1719,7 @@ mod platformer_slope_tests {
             include_str!("../../../../fixtures/traces/platformer_cube_slope_wide.json"),
             60.0,
             30.0,
+            None,
         );
     }
 
@@ -1719,6 +1729,17 @@ mod platformer_slope_tests {
             include_str!("../../../../fixtures/traces/platformer_cube_slope_shallow.json"),
             60.0,
             15.0,
+            None,
+        );
+    }
+
+    #[test]
+    fn matches_platformer_slope_jump_oracle() {
+        assert_platformer_slope_trace(
+            include_str!("../../../../fixtures/traces/platformer_cube_slope_jump_right.json"),
+            30.0,
+            30.0,
+            Some(91),
         );
     }
 }
