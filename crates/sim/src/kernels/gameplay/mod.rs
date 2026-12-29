@@ -855,6 +855,12 @@ impl GameplayKernel {
     /// Unrotated descending slope support for non-cube modes. This shares the original
     /// capped-entry cadence and radius-on-slope response validated for cube collision.
     fn collide_noncube_slopes(&mut self, state: &mut PlayerState, dt_seconds: f64) {
+        if self.active_mode == GameMode::Wave && !state.dead && !self.cube.slopes.is_empty() {
+            let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+            if !self.cube.slopes.overlapping(outer).is_empty() {
+                state.dead = true;
+            }
+        }
         if !matches!(
             self.active_mode,
             GameMode::Ship | GameMode::Ball | GameMode::Ufo | GameMode::Robot | GameMode::Spider | GameMode::Swing
