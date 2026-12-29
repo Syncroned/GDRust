@@ -1668,7 +1668,11 @@
         }
     }
 
-    fn assert_flying_rings_match_machine_oracle_traces(fixture_text: &str, mini: bool) {
+    fn assert_flying_rings_match_machine_oracle_traces(
+        fixture_text: &str,
+        mini: bool,
+        input_held: impl Fn(u64) -> bool,
+    ) {
         #[derive(Deserialize)]
         struct FlyingOracleTrace {
             cases: Vec<FlyingOracleCase>,
@@ -1717,7 +1721,7 @@
                 kernel.step(
                     &mut state,
                     InputState {
-                        jump_held: (30..38).contains(&sample.tick),
+                        jump_held: input_held(sample.tick),
                         player2_jump_held: false,
                         move_left_held: false,
                         move_right_held: false,
@@ -1759,6 +1763,7 @@
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_rings.json"),
             false,
+            |tick| (30..38).contains(&tick),
         );
     }
 
@@ -1767,6 +1772,17 @@
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_rings_mini.json"),
             true,
+            |tick| (30..38).contains(&tick),
+        );
+    }
+
+
+    #[test]
+    fn repeated_flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_repeat.json"),
+            false,
+            |tick| (30..36).contains(&tick) || (40..48).contains(&tick),
         );
     }
 
