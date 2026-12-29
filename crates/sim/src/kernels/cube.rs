@@ -2483,6 +2483,16 @@ mod platformer_slope_tests {
         height: f64,
         jump_active_from: Option<u64>,
     ) {
+        assert_platformer_slope_trace_released(trace, width, height, jump_active_from, None);
+    }
+
+    fn assert_platformer_slope_trace_released(
+        trace: &str,
+        width: f64,
+        height: f64,
+        jump_active_from: Option<u64>,
+        release_right_at: Option<u64>,
+    ) {
         let oracle: Trace = serde_json::from_str(trace).unwrap();
         let mut kernel = CubeKernel::normal_speed();
         kernel.set_platformer(true);
@@ -2498,11 +2508,13 @@ mod platformer_slope_tests {
         };
         for sample in oracle.samples.iter().skip(1) {
             let jump_held = jump_active_from.is_some_and(|tick| state.tick + 1 >= tick);
+            let move_right_held =
+                !release_right_at.is_some_and(|tick| state.tick + 1 >= tick);
             kernel.step(
                 &mut state,
                 InputState {
                     jump_held,
-                    move_right_held: true,
+                    move_right_held,
                     ..InputState::default()
                 },
                 1.0 / 240.0,
@@ -2565,6 +2577,17 @@ mod platformer_slope_tests {
             60.0,
             15.0,
             None,
+        );
+    }
+
+    #[test]
+    fn matches_platformer_slope_release_oracle() {
+        assert_platformer_slope_trace_released(
+            include_str!("../../../../fixtures/traces/platformer_cube_slope_right_release_canonical.json"),
+            30.0,
+            30.0,
+            None,
+            Some(60),
         );
     }
 
