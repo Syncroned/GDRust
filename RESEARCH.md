@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-29
 
+## x64 binary analysis infrastructure (2.2091 offline copy)
+
+The user supplied an offline copy of Geometry Dash 2.2091 (x64 PE, stripped). Confirmed provenance: the oracle slice's function table entries (`collide` 0x31aae0, `pre` 0x502570) are exact function-start boundaries in the 2.2091 binary `.pdata` table — the machine-translated slice was built from this exact binary version, and its struct offsets (player+0xB00 horizontal velocity double, +0xB78 platformer byte, object+0x3A0 type/+0x3C8 position) are the real binary struct offsets. The game runs under Wine 6.0.3 on the VM with correct rendering, enabling live visual comparison and `/proc/pid/mem` memory tracing of real gameplay.
+
+Execution tracing of the oracle slice (per-tick `executed` function sets, cleared per step) isolated the slope-contact execution path: contact-only functions 0x2a4e90 (FNV hashmap insertion — the slope-registration map), 0x4eef20, 0x4eb3b0, 0x4ef5b0, 0x84c80, 0x501e70, 0x294fc0, plus the shared flat-path functions. Full x64 disassembly of all 34 path functions (9,729 lines) is vendored locally in `docs/re/slope-path-disasm.txt` (gitignored — reverse-engineered disassembly is not redistributed in the public repo). Platformer-byte (0xB78) reference density identifies 0x4eb830 (1577 insns, 9 refs) and 0x4edb90 (1156 insns, 14 refs) as the primary collision-response and platformer logic candidates. 0x4eef20 reads like the slope dispatcher: loads player+0x938 double, scales it, calls 0x4eb3b0, branches on platformer byte 0xB78 and orientation bytes 0xB61/0xB62, tail-calls 0x4ef5b0. Deep transcription of these is the active critical-path work.
+
 ## Slope strip collision decompilation transcription (preSlopeCollision)
 
 The ARM32-decompiled `PlayerObject::preSlopeCollision` (lines 154084-154380, ~242 effective lines) establishes the original slope edge-contact architecture:
