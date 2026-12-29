@@ -66,6 +66,7 @@ pub struct GameplayKernel {
     pub secondary_spider: SpiderKernel,
     pub secondary_swing: SwingKernel,
     teleport_latches: Vec<bool>,
+    secondary_teleport_latches: Vec<bool>,
     toggle_orb_latches: Vec<bool>,
     collectible_collected: Vec<bool>,
     toggle_orb_input_consumed: bool,
@@ -84,6 +85,72 @@ impl Default for GameplayKernel {
     fn default() -> Self {
         Self::normal_speed()
     }
+}
+
+fn collide_teleport_portals_for_mode(
+    state: &mut PlayerState,
+    active_mode: GameMode,
+    teleport_portals: &[crate::level::TeleportPortal],
+    teleport_latches: &mut Vec<bool>,
+    fresh_press: bool,
+) -> bool {
+    if teleport_latches.len() != teleport_portals.len() {
+        teleport_latches.resize(teleport_portals.len(), false);
+    }
+    let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, active_mode);
+    let mut activated = false;
+    for index in 0..teleport_portals.len() {
+        let portal = teleport_portals[index];
+        let overlapping = boxes_overlap(outer, portal.collision);
+        if !overlapping {
+            teleport_latches[index] = false;
+            continue;
+        }
+        if teleport_latches[index] || (portal.orb && !fresh_press) {
+            continue;
+        }
+        let center_x = (portal.collision.left + portal.collision.right) * 0.5;
+        let center_y = (portal.collision.bottom + portal.collision.top) * 0.5;
+        let offset_x = if portal.preserve_entry_offset {
+            state.x - center_x
+        } else {
+            0.0
+        };
+        let offset_y = if portal.preserve_entry_offset {
+            state.y - center_y
+        } else {
+            0.0
+        };
+        state.x = if portal.keep_x {
+            state.x
+        } else {
+            portal.target_x.map_or(state.x, |x| x + offset_x)
+        };
+        state.y = if portal.keep_y {
+            state.y
+        } else {
+            portal.target_y.map_or(state.y, |y| y + offset_y)
+        };
+        let target_gravity = match portal.gravity_mode {
+            1 => Some(false),
+            2 => Some(true),
+            3 => Some(!state.upside_down),
+            _ => None,
+        };
+        if let Some(target) = target_gravity
+            && target != state.upside_down
+        {
+            state.upside_down = target;
+            state.velocity_y *= 0.5;
+            state.on_ground = false;
+        }
+        if active_mode != GameMode::Cube {
+            state.on_ground = false;
+        }
+        teleport_latches[index] = true;
+        activated = true;
+    }
+    activated
 }
 
 impl GameplayKernel {
@@ -120,6 +187,7 @@ impl GameplayKernel {
             secondary_spider: SpiderKernel::normal_speed(),
             secondary_swing: SwingKernel::normal_speed(),
             teleport_latches: Vec::new(),
+            secondary_teleport_latches: Vec::new(),
             toggle_orb_latches: Vec::new(),
             collectible_collected: Vec::new(),
             toggle_orb_input_consumed: false,
@@ -793,7 +861,11 @@ impl GameplayKernel {
             state.on_ground = false;
         }
         if self.active_mode == GameMode::Cube {
-            self.cube.force_airborne(state);
+            if state.dual_active && state.upside_down {
+                self.cube.force_airborne_preserving_grace(state);
+            } else {
+                self.cube.force_airborne(state);
+            }
         } else {
             state.on_ground = false;
         }
@@ -803,67 +875,63 @@ impl GameplayKernel {
     /// group-target resolution rules documented in GDPlayer. This is not yet
     /// executable-oracle validated because the object-spec harness does not build
     /// linked teleport marker objects.
-    fn collide_teleport_portals(&mut self, state: &mut PlayerState, input: InputState) {
+    fn collide_teleport_portals(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         if state.dead || self.teleport_portals.is_empty() {
             return;
         }
-        if self.teleport_latches.len() != self.teleport_portals.len() {
-            self.teleport_latches
-                .resize(self.teleport_portals.len(), false);
-        }
-        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let fresh_press = input.jump_held && !self.previous_jump_held;
-        for index in 0..self.teleport_portals.len() {
-            let portal = self.teleport_portals[index];
-            let overlapping = boxes_overlap(outer, portal.collision);
-            if !overlapping {
-                self.teleport_latches[index] = false;
-                continue;
+        let activated = collide_teleport_portals_for_mode(
+            state,
+            self.active_mode,
+            &self.teleport_portals,
+            &mut self.teleport_latches,
+            fresh_press,
+        );
+        if activated && self.active_mode == GameMode::Cube {
+            if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
+                let dt_frames = dt_seconds * 60.0;
+                state.velocity_y += if state.upside_down {
+                    self.cube.gravity_per_frame * state.gravity_multiplier * dt_frames
+                } else {
+                    -self.cube.gravity_per_frame * state.gravity_multiplier * dt_frames
+                };
             }
-            if self.teleport_latches[index] || (portal.orb && !fresh_press) {
-                continue;
+            self.cube.force_airborne(state);
+        }
+    }
+
+    fn collide_secondary_teleport_portals(
+        &mut self,
+        state: &mut PlayerState,
+        input: InputState,
+        dt_seconds: f64,
+    ) {
+        if state.dead || self.teleport_portals.is_empty() {
+            return;
+        }
+        let secondary_held = input.jump_held || input.player2_jump_held;
+        let fresh_press = secondary_held && !self.previous_jump_held;
+        let activated = collide_teleport_portals_for_mode(
+            state,
+            self.secondary_active_mode,
+            &self.teleport_portals,
+            &mut self.secondary_teleport_latches,
+            fresh_press,
+        );
+        if activated && self.secondary_active_mode == GameMode::Cube {
+            if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
+                let dt_frames = dt_seconds * 60.0;
+                state.velocity_y += if state.upside_down {
+                    self.secondary_cube.gravity_per_frame * state.gravity_multiplier * dt_frames
+                } else {
+                    -self.secondary_cube.gravity_per_frame * state.gravity_multiplier * dt_frames
+                };
             }
-            let center_x = (portal.collision.left + portal.collision.right) * 0.5;
-            let center_y = (portal.collision.bottom + portal.collision.top) * 0.5;
-            let offset_x = if portal.preserve_entry_offset {
-                state.x - center_x
+            if state.dual_active && state.upside_down {
+                self.secondary_cube.force_airborne_preserving_grace(state);
             } else {
-                0.0
-            };
-            let offset_y = if portal.preserve_entry_offset {
-                state.y - center_y
-            } else {
-                0.0
-            };
-            state.x = if portal.keep_x {
-                state.x
-            } else {
-                portal.target_x.map_or(state.x, |x| x + offset_x)
-            };
-            state.y = if portal.keep_y {
-                state.y
-            } else {
-                portal.target_y.map_or(state.y, |y| y + offset_y)
-            };
-            let target_gravity = match portal.gravity_mode {
-                1 => Some(false),
-                2 => Some(true),
-                3 => Some(!state.upside_down),
-                _ => None,
-            };
-            if let Some(target) = target_gravity
-                && target != state.upside_down
-            {
-                state.upside_down = target;
-                state.velocity_y *= 0.5;
-                state.on_ground = false;
+                self.secondary_cube.force_airborne(state);
             }
-            if self.active_mode == GameMode::Cube {
-                self.cube.force_airborne(state);
-            } else {
-                state.on_ground = false;
-            }
-            self.teleport_latches[index] = true;
         }
     }
 
@@ -996,6 +1064,8 @@ impl GameplayKernel {
             }
         }
 
+        self.collide_secondary_teleport_portals(&mut dual, input, dt_seconds);
+
         let mut primary_exit = false;
         let mut secondary_exit = false;
         for portal in self.dual_portals.iter().filter(|portal| portal.exit) {
@@ -1032,7 +1102,7 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_noncube_pads(state);
         self.collide_toggle_orbs(state, input);
         self.collide_collectibles(state);
-        self.collide_teleport_portals(state, input);
+        self.collide_teleport_portals(state, input, dt_seconds);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let mut speed_portal_x = f64::NEG_INFINITY;
         let speed = self
@@ -3464,6 +3534,79 @@ mod tests {
             assert!((state.y - sample.y).abs() < 0.000_01, "tick {} y {} vs {}", sample.tick, sample.y, state.y);
             assert!((state.velocity_y - sample.vy).abs() < 0.000_01, "tick {} vy {} vs {}", sample.tick, sample.vy, state.velocity_y);
             assert_eq!(state.on_ground, sample.on_ground, "tick {} ground", sample.tick);
+        }
+    }
+
+    #[test]
+    fn matches_dual_teleport_oracle() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u64,
+            player1: PlayerSample,
+            dual: bool,
+            player2: Option<PlayerSample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct PlayerSample {
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_dual_teleport.json"
+        ))
+        .unwrap();
+        let level = gd_level::parse_level_data(
+            "kA6,0;1,286,2,30,3,15;1,1,2,100,3,60,128,6;1,2902,2,100,3,15,51,7;1,914,2,300,3,150,57,7;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.solids = collision.solids.clone();
+        kernel.secondary_cube.solids = collision.solids.clone();
+        kernel.dual_portals = collision.dual_portals.clone();
+        kernel.teleport_portals = collision.teleport_portals.clone();
+        assert_eq!(kernel.teleport_portals.len(), 1);
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter() {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: false,
+                    player2_jump_held: false,
+                },
+                1.0 / 240.0,
+            );
+            {
+                let (actual, expected, label) = (&state, &sample.player1, "p1");
+                assert!((actual.x - expected.x).abs() < 0.000_01, "tick {} {label} x {} vs {}", sample.tick, expected.x, actual.x);
+                assert!((actual.y - expected.y).abs() < 0.000_01, "tick {} {label} y {} vs {}", sample.tick, expected.y, actual.y);
+                assert!((actual.velocity_y - expected.vy).abs() < 0.000_01, "tick {} {label} vy {} vs {}", sample.tick, expected.vy, actual.velocity_y);
+                assert_eq!(actual.on_ground, expected.on_ground, "tick {} {label} ground", sample.tick);
+                assert_eq!(actual.upside_down, expected.upside_down, "tick {} {label} gravity", sample.tick);
+            }
+            assert_eq!(state.dual_player.is_some(), sample.dual, "tick {} dual", sample.tick);
+            match (state.dual_player.as_deref(), sample.player2.as_ref()) {
+                (Some(actual), Some(expected)) => {
+                    assert!((actual.x - expected.x).abs() < 0.000_01, "tick {} p2 x {} vs {}", sample.tick, expected.x, actual.x);
+                    assert!((actual.y - expected.y).abs() < 0.000_01, "tick {} p2 y {} vs {}", sample.tick, expected.y, actual.y);
+                    assert!((actual.velocity_y - expected.vy).abs() < 0.000_01, "tick {} p2 vy {} vs {}", sample.tick, expected.vy, actual.velocity_y);
+                    assert_eq!(actual.on_ground, expected.on_ground, "tick {} p2 ground", sample.tick);
+                    assert_eq!(actual.upside_down, expected.upside_down, "tick {} p2 gravity", sample.tick);
+                }
+                (None, None) => {}
+                _ => panic!("tick {} dual player mismatch", sample.tick),
+            }
         }
     }
 

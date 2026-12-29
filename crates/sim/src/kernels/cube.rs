@@ -308,6 +308,12 @@ impl CubeKernel {
         self.ground_grace_ticks = 0;
         self.solid_support_contact = false;
     }
+
+    pub fn force_airborne_preserving_grace(&mut self, _state: &mut PlayerState) {
+        let grace = self.ground_grace_ticks.saturating_sub(1);
+        self.force_airborne(_state);
+        self.ground_grace_ticks = grace;
+    }
 }
 
 impl PhysicsKernel for CubeKernel {
