@@ -138,6 +138,7 @@ fn configure_gameplay_kernel(kernel: &mut GameplayKernel, collision: &StaticLeve
     kernel.teleport_portals = collision.teleport_portals.clone();
     kernel.toggle_orbs = collision.toggle_orbs.clone();
     kernel.collectibles = collision.collectibles.clone();
+    kernel.checkpoints = collision.checkpoints.clone();
     kernel.dual_portals = collision.dual_portals.clone();
     kernel.mirror_portals = collision.mirror_portals.clone();
     kernel.force_objects = collision.force_objects.clone();

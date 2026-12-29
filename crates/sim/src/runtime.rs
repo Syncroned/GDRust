@@ -148,6 +148,10 @@ impl LevelRuntime {
         for (group, active) in toggle_orbs {
             self.trigger_runtime.apply_toggle_orb(group, active);
         }
+        if self.kernel.newly_activated_checkpoint.is_some() {
+            self.kernel.newly_activated_checkpoint = None;
+            self.place_checkpoint();
+        }
         let collectibles = std::mem::take(&mut self.kernel.collectible_activations);
         for (ordinal, item) in collectibles {
             if let Some(object) = self.trigger_runtime.scene.objects.get_mut(ordinal)
@@ -1152,5 +1156,60 @@ mod tests {
         assert_eq!(runtime.kernel.teleport_portals[0].target_candidates, vec![[350.0, 240.0]]);
     }
 
+
+
+    #[test]
+    fn checkpoint_object_places_respawn_point_and_death_restores_it() {
+        // Object 2063 at x100 activates on overlap; a spike at x220 then kills the cube,
+        // and the death timer restores the player to the checkpoint position.
+        let level = parse_level_data("kA6,0;1,2063,2,100,3,15;1,8,2,220,3,15;");
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.checkpoints.len(), 1);
+        assert_eq!(collision.stats.imported_checkpoints, 1);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.checkpoints = collision.checkpoints.clone();
+        kernel.cube.hazards = collision.hazards.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        let mut placed_at = None;
+        for _ in 0..400 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+            if placed_at.is_none() && runtime.checkpoints.len() == 1 {
+                placed_at = Some((runtime.player.x, runtime.player.tick));
+            }
+            if placed_at.is_some() && runtime.player.dead {
+                break;
+            }
+        }
+        let (checkpoint_x, _) = placed_at.expect("checkpoint object never activated");
+        // Activation occurs on first hitbox overlap: the player's leading edge meets the
+        // checkpoint box 30 units (player halfwidth 15 + box halfwidth 15) before its center.
+        assert!(
+            (checkpoint_x - 70.0).abs() < 3.0,
+            "checkpoint placed at x {checkpoint_x}"
+        );
+        assert!(runtime.player.dead, "player never hit the spike");
+        // Advance until the death timer respawns the player, then measure immediately.
+        let mut respawned_x = None;
+        for _ in 0..300 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+            if !runtime.player.dead {
+                respawned_x = Some(runtime.player.x);
+                break;
+            }
+        }
+        let respawned_x = respawned_x.expect("player never respawned");
+        assert!(
+            (respawned_x - checkpoint_x).abs() < 1.0,
+            "respawned at x {respawned_x} instead of checkpoint x {checkpoint_x}"
+        );
+    }
 
 }

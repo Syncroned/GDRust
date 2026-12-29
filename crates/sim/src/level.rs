@@ -31,6 +31,8 @@ pub struct StaticLevelCollision {
     pub teleport_portals: Vec<TeleportPortal>,
     pub toggle_orbs: Vec<ToggleOrb>,
     pub collectibles: Vec<Collectible>,
+    /// 2.2 checkpoint objects (id2063): physical respawn-point markers activated by overlap.
+    pub checkpoints: Vec<SolidBox>,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub force_objects: Vec<ForceObject>,
@@ -190,6 +192,7 @@ pub struct StaticCollisionStats {
     pub imported_teleport_portals: usize,
     pub imported_toggle_orbs: usize,
     pub imported_collectibles: usize,
+    pub imported_checkpoints: usize,
     pub imported_dual_portals: usize,
     pub imported_mirror_portals: usize,
     pub arbitrary_angle_objects: usize,
@@ -302,6 +305,18 @@ impl StaticLevelCollision {
                 out.stats.unknown_objects += 1;
                 continue;
             };
+            if id == 2063 {
+                if let (Some(x), Some(level_y)) = (object.x(), object.y()) {
+                    out.checkpoints.push(SolidBox::from_level_center(
+                        f64::from(x),
+                        f64::from(level_y),
+                        30.0,
+                        30.0,
+                    ));
+                    out.stats.imported_checkpoints += 1;
+                }
+                continue;
+            }
             let Some(hitbox) = object_hitbox(id) else {
                 out.stats.unknown_objects += 1;
                 continue;

@@ -61,6 +61,11 @@ pub struct GameplayKernel {
     pub toggle_orb_activations: Vec<(i32, bool)>,
     pub collectibles: Vec<Collectible>,
     pub collectible_activations: Vec<(usize, i32)>,
+    pub checkpoints: Vec<crate::world::SolidBox>,
+    checkpoint_activated: Vec<bool>,
+    /// Index of a checkpoint object first overlapped during the latest step, drained by the
+    /// level runtime to place a practice checkpoint.
+    pub newly_activated_checkpoint: Option<usize>,
     pub teleport_camera_ease: bool,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
@@ -283,6 +288,9 @@ impl GameplayKernel {
             toggle_orb_activations: Vec::new(),
             collectibles: Vec::new(),
             collectible_activations: Vec::new(),
+            checkpoints: Vec::new(),
+            checkpoint_activated: Vec::new(),
+            newly_activated_checkpoint: None,
             teleport_camera_ease: false,
             dual_portals: Vec::new(),
             mirror_portals: Vec::new(),
@@ -1488,6 +1496,26 @@ impl GameplayKernel {
         }
     }
 
+    fn collide_checkpoints(&mut self, state: &PlayerState) {
+        self.newly_activated_checkpoint = None;
+        if state.dead || self.checkpoints.is_empty() {
+            return;
+        }
+        if self.checkpoint_activated.len() < self.checkpoints.len() {
+            self.checkpoint_activated.resize(self.checkpoints.len(), false);
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for index in 0..self.checkpoints.len() {
+            if self.checkpoint_activated[index] {
+                continue;
+            }
+            if boxes_overlap(outer, self.checkpoints[index]) {
+                self.checkpoint_activated[index] = true;
+                self.newly_activated_checkpoint = Some(index);
+            }
+        }
+    }
+
     fn activate_toggle_orbs(&mut self, state: &mut PlayerState, input: InputState) {
         if !input.jump_held {
             self.toggle_orb_input_consumed = false;
@@ -2165,6 +2193,7 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_noncube_pads(state);
         self.collide_toggle_orbs(state, input);
         self.collide_collectibles(state);
+        self.collide_checkpoints(state);
         self.collide_teleport_portals(
             state,
             input,
