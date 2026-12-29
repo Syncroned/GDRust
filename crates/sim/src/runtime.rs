@@ -1212,4 +1212,40 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn gdh_spike_hazard_death_matches_oracle() {
+        // Machine-oracle probe: the 2.2 hand-drawn spike objects 3034-3037 are type-2 hazards
+        // with classic spike hitbox multipliers (object memory extraction at +0x394/0x398),
+        // and a grounded cube running into object 3034 dies at tick 64 exactly like id8;
+        // the colored variant 3046 is type-7 non-colliding decoration.
+        for (id, expected_death) in [(3034, Some(64)), (3037, Some(64)), (3046, None)] {
+            let level = parse_level_data(&format!("kA6,0;1,{id},2,100,3,15;"));
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.hazards = collision.hazards.clone();
+            let mut runtime = LevelRuntime::new(
+                PlayerState {
+                    x: 0.0,
+                    y: 105.0,
+                    ..PlayerState::default()
+                },
+                kernel,
+                TriggerRuntime::new(TriggerScene::from_level(&level)),
+            );
+            let mut death_tick = None;
+            for _ in 0..200 {
+                runtime.step(InputState::default(), 1.0 / 240.0);
+                if runtime.player.dead && death_tick.is_none() {
+                    death_tick = Some(runtime.player.tick);
+                    break;
+                }
+            }
+            assert_eq!(
+                death_tick, expected_death,
+                "object {id} death tick mismatch"
+            );
+        }
+    }
+
 }
