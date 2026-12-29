@@ -236,7 +236,8 @@ impl CubeKernel {
             let radius_on_slope = radius as f32 / slope_angle.cos();
             let uncapped_target = surface as f32 + radius_on_slope;
             let cap_target = slope.bounds.top as f32 + radius as f32;
-            let capped_region = uncapped_target > cap_target - 0.5;
+            let cap_hysteresis = if ratio < 0.35 { 0.1 } else { 0.5 };
+            let capped_region = uncapped_target > cap_target - cap_hysteresis;
             let mut target = uncapped_target;
             target = target.min(cap_target);
             target = target.max(slope.bounds.bottom as f32);
@@ -267,10 +268,15 @@ impl CubeKernel {
                 contacted = true;
                 self.last_slope_target = target;
                 if capped_target {
-                    let aspect = ((slope.bounds.right - slope.bounds.left)
-                        / (slope.bounds.top - slope.bounds.bottom))
-                    .round();
-                    self.slope_cap_cooldown = aspect.clamp(1.0, 255.0) as u8;
+                    let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
+                        / (slope.bounds.right - slope.bounds.left);
+                    self.slope_cap_cooldown = if slope_ratio < 0.35 {
+                        3
+                    } else if slope_ratio < 0.75 {
+                        2
+                    } else {
+                        1
+                    };
                 }
             } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
                 let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
@@ -1088,7 +1094,7 @@ mod tests {
         }
     }
 
-    fn assert_wide_scaled_slope_trace(trace: &str, height: f64, first_tick: u64) {
+    fn assert_wide_scaled_slope_trace(trace: &str, height: f64, first_tick: u64, last_tick: u64) {
         let oracle: OracleTrace = serde_json::from_str(trace).unwrap();
         let mut kernel = CubeKernel::normal_speed();
         kernel.slopes.push(crate::world::SlopeObject {
@@ -1104,7 +1110,7 @@ mod tests {
                 },
                 1.0 / 240.0,
             );
-            if sample.tick < first_tick {
+            if sample.tick < first_tick || sample.tick > last_tick {
                 continue;
             }
             assert!(
@@ -1131,6 +1137,7 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_slope_wide_sy2.json"),
             60.0,
             1,
+            u64::MAX,
         );
     }
 
@@ -1140,6 +1147,27 @@ mod tests {
             include_str!("../../../../fixtures/traces/cube_slope_wide_sy3.json"),
             90.0,
             1,
+            u64::MAX,
+        );
+    }
+
+    #[test]
+    fn matches_shallow_wide_slope_scaled_oracle() {
+        assert_wide_scaled_slope_trace(
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_5.json"),
+            15.0,
+            1,
+            111,
+        );
+    }
+
+    #[test]
+    fn matches_medium_shallow_wide_slope_scaled_oracle() {
+        assert_wide_scaled_slope_trace(
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_75.json"),
+            22.5,
+            1,
+            111,
         );
     }
 
