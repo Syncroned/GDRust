@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::checkpoint::{PracticeCheckpointStore, SimulationSnapshot};
 use crate::{
     CameraState, FollowCamera, GameplayKernel, InputState, PhysicsKernel, PlayerState,
@@ -16,6 +18,7 @@ pub struct LevelRuntime {
     pub completed: bool,
     pub time_warp: f64,
     pub user_coins_collected: u32,
+    user_coin_ordinals: HashSet<usize>,
     pub trigger_runtime: TriggerRuntime,
     pub checkpoints: PracticeCheckpointStore,
     initial_snapshot: SimulationSnapshot,
@@ -45,6 +48,7 @@ impl LevelRuntime {
             completed: false,
             time_warp: 1.0,
             user_coins_collected: 0,
+            user_coin_ordinals: HashSet::new(),
             previous_jump_held: false,
             death_elapsed: 0.0,
             release_jump_next_tick: false,
@@ -93,7 +97,9 @@ impl LevelRuntime {
                 object.active = false;
             }
             if item < 0 {
-                self.user_coins_collected += 1;
+                if self.user_coin_ordinals.insert(ordinal) {
+                    self.user_coins_collected += 1;
+                }
             } else {
                 self.trigger_runtime.add_item(item, 1);
             }
@@ -231,6 +237,14 @@ impl LevelRuntime {
                 &mut self.camera,
                 &mut self.trigger_runtime,
             );
+        }
+        for ordinal in self.user_coin_ordinals.iter().copied() {
+            if let Some(object) = self.trigger_runtime.scene.objects.get_mut(ordinal)
+                && object.ordinal == ordinal
+            {
+                object.active = false;
+            }
+            self.kernel.mark_collectible_collected(ordinal);
         }
         self.player.dead = false;
         self.previous_jump_held = false;
@@ -550,6 +564,34 @@ mod tests {
         }
         assert_eq!(runtime.user_coins_collected, 1);
         assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 0);
+        assert!(!runtime.trigger_runtime.scene.objects[0].active);
+    }
+
+    #[test]
+    fn user_coin_collection_survives_respawn_without_double_counting() {
+        let level = parse_level_data("kA6,0;1,1329,2,20,3,15,80,5;");
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.collectibles = collision.collectibles.clone();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        for _ in 0..12 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert_eq!(runtime.user_coins_collected, 1);
+        runtime.respawn();
+        assert!(!runtime.trigger_runtime.scene.objects[0].active);
+        for _ in 0..12 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert_eq!(runtime.user_coins_collected, 1);
         assert!(!runtime.trigger_runtime.scene.objects[0].active);
     }
 
