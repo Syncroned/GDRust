@@ -55,6 +55,8 @@ struct StaticSprite {
     ordinal: usize,
     static_width: f32,
     static_height: f32,
+    texture_name: String,
+    object_id: i32,
 }
 
 struct StartParams {
@@ -83,6 +85,9 @@ struct PlayApp {
     ground_texture: Option<SpriteTextureId>,
     bg_texture: Option<SpriteTextureId>,
     icon_textures: std::collections::HashMap<String, SpriteTextureId>,
+    texture_cache: std::collections::HashMap<String, SpriteTextureId>,
+    animations: std::collections::HashMap<i32, gd_render::assets::ObjectAnimation>,
+    animation_clock: f64,
     assets_dir: PathBuf,
     kernel: GameplayKernel,
     start_params: StartParams,
@@ -162,6 +167,8 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         });
     }
 
+    let animations = gd_render::assets::load_object_animations(objects.with_file_name("animations.json"))
+        .unwrap_or_default();
     let collision = StaticLevelCollision::from_level(&package.level);
     let trigger_scene = TriggerScene::from_level(&package.level);
     let mut kernel = GameplayKernel::normal_speed();
@@ -216,6 +223,9 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         ground_texture: None,
         bg_texture: None,
         icon_textures: std::collections::HashMap::new(),
+        texture_cache: std::collections::HashMap::new(),
+        animations,
+        animation_clock: 0.0,
         kernel,
         start_params,
         drag_particles,
@@ -260,8 +270,7 @@ impl PlayApp {
             return;
         };
         let mut statics = Vec::new();
-        let mut texture_cache: std::collections::HashMap<String, SpriteTextureId> =
-            std::collections::HashMap::new();
+        let mut texture_cache = std::mem::take(&mut self.texture_cache);
         for (object_index, object) in resources.package.level.objects.iter().enumerate() {
             let Some(id) = object.id() else { continue };
             let Some(visual) = resources.visuals.get(&(id as u32)) else {
@@ -340,6 +349,8 @@ impl PlayApp {
                     ordinal: object.ordinal,
                     static_width: frame_width * scale_x_key.abs() * part.sx.abs(),
                     static_height: frame_height * scale_y_key.abs() * part.sy.abs(),
+                    texture_name: part.texture_name.clone(),
+                    object_id: id,
                     depth,
                     instance: SpriteInstance {
                         texture,
@@ -412,6 +423,7 @@ impl PlayApp {
                 self.icon_textures.insert(name.to_string(), texture);
             }
         }
+        self.texture_cache = texture_cache;
         self.resources = Some(resources);
     }
 
@@ -484,6 +496,7 @@ impl PlayApp {
                 emitter.update(FIXED_DT as f32);
             }
         }
+        self.animation_clock += FIXED_DT;
         self.previous_on_ground = Some(self.player.on_ground);
         if self.player.dead {
             self.dead_timer += FIXED_DT;
@@ -689,6 +702,21 @@ impl PlayApp {
                         visual,
                         &color_channels,
                     );
+                }
+                // Animated objects swap their texture to the current animation frame.
+                if let Some(animation) = self.animations.get(&sprite.object_id)
+                    && let Some(animated_name) =
+                        animation.frame_for(&sprite.texture_name, self.animation_clock as f32)
+                    && animated_name != sprite.texture_name
+                {
+                    if let Some(texture) = self.texture_cache.get(animated_name).copied() {
+                        instance.texture = texture;
+                    } else if let Some(frame) = self.library.frame(animated_name) {
+                        let texture =
+                            gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame);
+                        self.texture_cache.insert(animated_name.to_string(), texture);
+                        instance.texture = texture;
+                    }
                 }
                 // Dynamic trigger transforms: move/rotate/scale tween state shifts
                 // the statically composed part exactly like the headless pipeline.
