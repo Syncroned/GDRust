@@ -47,3 +47,5 @@ Every supplied real level must become a regression fixture. Four user-supplied G
 - Toggle orb1594: collision import, target-group key51 and activate key56 runtime foundation implemented; dynamic grouped movement is synchronized, while oracle validation and dual-player activation remain open.
 
 - Gravity trigger2066: key148 runtime coupling implemented; player1/player2 selector routing and oracle validation remain open.
+
+- End trigger3600 currently implements completion gating only; target-position pull, spawn-ID routing, instant mode and end animation remain unimplemented.

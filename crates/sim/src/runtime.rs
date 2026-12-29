@@ -13,6 +13,7 @@ pub struct LevelRuntime {
     pub player: PlayerState,
     pub kernel: GameplayKernel,
     pub camera: CameraState,
+    pub completed: bool,
     pub trigger_runtime: TriggerRuntime,
     pub checkpoints: PracticeCheckpointStore,
     initial_snapshot: SimulationSnapshot,
@@ -37,12 +38,17 @@ impl LevelRuntime {
             trigger_runtime,
             checkpoints: PracticeCheckpointStore::default(),
             initial_snapshot,
+            completed: false,
             previous_jump_held: false,
             death_elapsed: 0.0,
         }
     }
 
     pub fn step(&mut self, input: InputState, dt_seconds: f64) {
+        if self.completed {
+            self.previous_jump_held = input.jump_held;
+            return;
+        }
         if self.player.dead {
             self.death_elapsed += dt_seconds;
             if self.death_elapsed >= 1.0 - 0.000_000_001 {
@@ -67,6 +73,9 @@ impl LevelRuntime {
         );
         for multiplier in self.trigger_runtime.gravity_events.drain(..) {
             self.player.gravity_multiplier = multiplier.max(0.0);
+        }
+        if self.trigger_runtime.end_events != 0 {
+            self.completed = true;
         }
         self.kernel
             .sync_dynamic_collision(&self.trigger_runtime.scene);
@@ -264,6 +273,26 @@ mod tests {
         );
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.gravity_multiplier, 0.5);
+    }
+
+    #[test]
+    fn end_trigger_marks_level_completed() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,3600,2,-10,3,0;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.completed);
+        let x = runtime.player.x;
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.player.x, x);
     }
 
 }

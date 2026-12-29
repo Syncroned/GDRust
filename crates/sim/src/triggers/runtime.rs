@@ -183,6 +183,7 @@ pub struct TriggerRuntime {
     camera_rotation_target: f64,
     pub camera_transform: CameraTransform,
     pub gravity_events: Vec<f64>,
+    pub end_events: usize,
     pub pulses: Vec<PulseEffect>,
     pub areas: Vec<AreaEffect>,
     pub items: HashMap<i32, i64>,
@@ -222,6 +223,7 @@ impl TriggerRuntime {
             camera_rotation_target: 0.0,
             camera_transform: CameraTransform::default(),
             gravity_events: Vec::new(),
+            end_events: 0,
             pulses: Vec::new(),
             areas: Vec::new(),
             items: HashMap::new(),
@@ -321,6 +323,7 @@ impl TriggerRuntime {
         jump_held: bool,
     ) {
         self.gravity_events.clear();
+        self.end_events = 0;
         let jump_released = self.touch_input_held && !jump_held;
         self.time += dt_seconds;
         let player_delta = [player_x - self.player_x, player_y - self.player_y];
@@ -1145,6 +1148,9 @@ impl TriggerRuntime {
             }
             TriggerKind::Gravity => {
                 self.gravity_events.push(trigger.gravity_multiplier);
+            }
+            TriggerKind::End => {
+                self.end_events += 1;
             }
             TriggerKind::CameraRotate => {
                 let target = if trigger.camera_rotate_additive {
