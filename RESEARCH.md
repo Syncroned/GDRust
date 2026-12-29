@@ -639,8 +639,16 @@ against canonical x64 memory reads:
   and 10 vertically.
 - The platformer horizontal halving quirk is confirmed in the transcription: it requires
   |slopeAngleDegrees| > 40, vertical velocity below -5 and positive platformer x velocity.
-- The capped-exit launch velocity is slope-velocity derived but its exact conversion is
-  still unexplained: oracle launches are 1.368 (ratio 0.25) and 2.374 (ratio 0.5) against
-  slopeVelocity magnitudes 1.9993 and 3.9986, neither a constant fraction nor a simple
-  trigonometric factor; the conversion likely happens in the slope-exit path of the main
-  player update rather than in collidedWithSlopeInternal itself.
+- The capped-exit launch conversion is located exactly: when the slope-contact byte
+  clears, `sub_1404eb830` (the post-collision slope-state update) computes the launch and
+  passes it to the thousandth-quantizing `setYVelocity` (sub_1404fe2f0 — confirmed by
+  memory-write watch: the launch write PC is 0x4fe2f0, called from 0x4eb830). The
+  non-platformer launch is `|slopeVelocity| * max(0.4, timeSinceSlopeStart * 10)` (unity
+  after a tenth second). The platformer branch replaces it with
+  `sign(slopeVelocity) * |tan(slopeAngle) * horizontalVelocity| * 1.1` (constant
+  0x140835288 = 1.100000023841858). Residual identification work: the exact horizontal
+  velocity value read at the launch point reproduces oracle launches (1.368 at ratio 0.25,
+  2.374 at ratio 0.5) only approximately from tick-boundary velocities, so the precise
+  intra-tick timing of the +0xB00 read versus the horizontal controller's writes still
+  needs pinning; the launch is also conditionally suppressed when |vx| is small compared
+  to a cos(angle)-derived threshold.
