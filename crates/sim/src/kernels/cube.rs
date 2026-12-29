@@ -47,6 +47,7 @@ pub struct CubeKernel {
     platformer_slope_contact_b: bool,
     platformer_slope_cap_exempt: bool,
     platformer_slope_separation_applied: bool,
+    platformer_slope_coyote_active: bool,
     platformer_dash_wall_contact: bool,
     ground_contact: bool,
     solid_support_contact: bool,
@@ -100,6 +101,7 @@ impl CubeKernel {
             platformer_slope_contact_b: false,
             platformer_slope_cap_exempt: false,
             platformer_slope_separation_applied: false,
+            platformer_slope_coyote_active: false,
             platformer_dash_wall_contact: false,
             ground_contact: false,
             solid_support_contact: false,
@@ -539,7 +541,6 @@ impl CubeKernel {
                 && !past_floor_endpoint
                 && if was_on_slope {
                     step_down_gap < 4.0
-                        && !stationary_target
                         && !(vy_local > 0.0 && target_local < y_local)
                 } else {
                     y_local < target_local
@@ -557,9 +558,13 @@ impl CubeKernel {
             } else if can_snap {
                 // Ascent is velocity-direction-relative surface climbing: the snap
                 // target rises while the player remains horizontally engaged.
-                self.platformer_slope_ascending = self.platformer_slope_engaged
-                    && was_on_slope
-                    && target_world > self.last_slope_target + 0.000_001;
+                if self.platformer_slope_engaged && was_on_slope {
+                    if target_world > self.last_slope_target + 0.000_001 {
+                        self.platformer_slope_ascending = true;
+                    } else if target_world < self.last_slope_target - 0.000_001 {
+                        self.platformer_slope_ascending = false;
+                    }
+                }
                 if self.platformer_motion.enabled
                     && self.platformer_slope_engaged
                     && ratio >= 0.75
@@ -594,10 +599,12 @@ impl CubeKernel {
                     positive_motion
                 };
                 self.last_slope_target = target_world;
-                if capped_target {
+                if capped_target && target_world == f64::from(cap_target) {
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
                         / (slope.bounds.right - slope.bounds.left);
-                    self.slope_cap_cooldown = if slope_ratio < 0.35 {
+                    self.slope_cap_cooldown = if self.platformer_slope_ascending {
+                        5
+                    } else if slope_ratio < 0.35 {
                         3
                     } else if slope_ratio < 0.75 {
                         2
@@ -606,15 +613,23 @@ impl CubeKernel {
                     };
                 }
             } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
-                let slope_fall_velocity =
-                    (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
-                        / 1000.0;
-                state.velocity_y = if ceiling {
-                    slope_fall_velocity
+                if !self.platformer_slope_ascending {
+                    let slope_fall_velocity =
+                        (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
+                            / 1000.0;
+                    state.velocity_y = if ceiling {
+                        slope_fall_velocity
+                    } else {
+                        -slope_fall_velocity
+                    };
                 } else {
-                    -slope_fall_velocity
-                };
-                state.on_ground = false;
+                    // Uphill capped-slope microfalls retain the executable's grounded
+                    // latch even while gravity accumulates; this is visible in the
+                    // leftward 30x30 oracle cadence.
+                }
+                if !self.platformer_slope_ascending {
+                    state.on_ground = false;
+                }
                 if self.platformer_motion.enabled
                     && self.platformer_slope_engaged
                     && was_on_slope
@@ -626,7 +641,12 @@ impl CubeKernel {
                 }
             }
         }
-        if !contacted && was_on_slope && self.platformer_motion.enabled && state.velocity_y <= 0.0 {
+        if !contacted
+            && was_on_slope
+            && self.platformer_motion.enabled
+            && state.velocity_y <= 0.0
+            && !self.platformer_slope_ascending
+        {
             let slope_fall_velocity =
                 (self.speed_units_per_second / 60.0 * self.last_slope_ratio * 1000.0).round()
                     / 1000.0;
@@ -635,6 +655,14 @@ impl CubeKernel {
         }
         if self.platformer_slope_contact_active && !contacted {
             self.platformer_motion.release_slope_contact();
+        }
+        if !contacted
+            && was_on_slope
+            && self.platformer_slope_ascending
+            && !self.platformer_slope_coyote_active
+        {
+            self.platformer_coyote_ticks = 12;
+            self.platformer_slope_coyote_active = true;
         }
         self.on_slope = contacted;
         self.platformer_slope_contact_active = contacted && (contact_a || contact_b);
@@ -1013,9 +1041,10 @@ impl PhysicsKernel for CubeKernel {
         support_contact |= self.on_slope;
         self.ground_contact = support_contact && !(state.dual_active && boundary_support);
         self.solid_support_contact = static_support && support_contact;
-        if self.on_slope {
-            // Slope contact does not participate in platformer coyote timing: oracle
-            // traces expose the alternating contact/airborne state immediately.
+        if self.on_slope && !self.platformer_slope_coyote_active {
+            // Ordinary slope contact does not participate in platformer coyote timing:
+            // oracle traces expose the alternating contact/airborne state immediately.
+            // Uphill capped-slope separation is the exception modeled above.
             self.platformer_coyote_ticks = 0;
         }
         if support_contact {
@@ -1032,14 +1061,28 @@ impl PhysicsKernel for CubeKernel {
             // still integrates during that latch, so this is coyote timing rather than
             // physical contact.
             state.on_ground = true;
-            self.platformer_coyote_ticks -= 1;
+            if !self.platformer_slope_coyote_active {
+                self.platformer_coyote_ticks -= 1;
+            }
         } else if state.upside_down && self.ground_grace_ticks > 0 {
             self.ground_grace_ticks -= 1;
             if self.ground_grace_ticks == 0 {
                 state.on_ground = false;
             }
         } else {
+            if self.platformer_slope_coyote_active && self.platformer_coyote_ticks == 0 {
+                // Leaving the uphill capped-slope latch converts the current horizontal
+                // velocity into upward separation velocity through the original 0.864
+                // coupling (0.96 slope-exit factor followed by the 0.9 frame scale).
+                let launch = (self.platformer_motion.x_velocity_per_frame.abs() * 864.0).round() / 1000.0;
+                state.velocity_y = if state.upside_down { -launch } else { launch };
+                self.platformer_slope_coyote_active = false;
+                self.platformer_slope_ascending = false;
+            }
             state.on_ground = false;
+        }
+        if self.platformer_slope_coyote_active && self.platformer_coyote_ticks > 0 {
+            self.platformer_coyote_ticks -= 1;
         }
         self.previous_jump_held = input.jump_held;
     }
@@ -2424,11 +2467,66 @@ mod platformer_slope_tests {
         );
     }
 
-    /// Oracle documents a slope-response gap: during leftward ascent the horizontal
-    /// halving cadence/strength differs from the every-snap-tick halving that matches
-    /// validated steep rightward descents. Matching it requires the decompiled
-    /// `collidedWithSlopeInternal` strip logic.
-    #[ignore = "first-contact horizontal divergence is geometric strip-response physics, not drag: x error at first ascent tick is invariant to drag coefficient"]
+    /// Oracle-validated leftward capped-slope ascent, including contact-side horizontal
+    /// response, five-tick cap microfall cadence, twelve-tick coyote latch and the
+    /// thousandth-encoded slope-exit launch.
+    #[ignore = "wide/aspect-dependent ascent entry timing is still strip-response geometry: the oracle engages nine units inside the rectangle while the snap model engages at the first positive surface target"]
+    #[test]
+    fn matches_platformer_wide_slope_leftward_ascent_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_slope_left_wide.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 60.0, 30.0),
+            direction: 0,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_left_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                state.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                state.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                state.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                state.tick
+            );
+        }
+    }
+
     #[test]
     fn matches_platformer_slope_leftward_ascent_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(

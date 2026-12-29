@@ -267,9 +267,15 @@ impl PlatformerMotion {
 
         if self.direction != 0 {
             let direction = f64::from(self.direction);
-            // Preserve the executable's first-tick left startup quirk exposed by the oracle.
-            if state.tick == 1 && self.direction < 0 && self.x_velocity_per_frame == 0.0 {
-                acceleration *= 0.2;
+            // Airborne leftward acceleration uses the executable's startup ramp: while
+            // the player is not ground-latched its surface scale interpolates from 0.2
+            // to 1.0 over the first half second. This is visible exactly after uphill
+            // capped-slope exit and also explains the first-tick left-input quirk.
+            if self.direction < 0 && !state.on_ground {
+                let elapsed_seconds = (state.tick.saturating_sub(1)) as f64 / 240.0;
+                if elapsed_seconds < 0.5 {
+                    acceleration *= (elapsed_seconds * 2.0) * 0.800_000_012 + 0.200_000_003;
+                }
             }
             let inside_terminal = if direction > 0.0 {
                 self.x_velocity_per_frame < terminal
