@@ -113,3 +113,19 @@ Static Camera trigger 1914 now parses keys 10/30/71/85/101/110/212/213/453/454/4
 ### Edge camera foundation
 
 Edge Camera trigger 2062 now parses direction key 164 and target group 51. Directions are reconstructed as left/right/top/bottom camera bounds using the group's main object position, with dynamic trigger motion respected each tick and clamping applied after normal/static camera control. The same zoom-aware clamps are applied in `LevelRuntime` and fixed-step `render-level` captures. Exact interaction with level-height defaults, zoom-dependent padding, free/edge camera modes and oracle validation remain incomplete.
+
+## Interactive player (2026-12-29)
+
+`gdrt play` provides windowed interactive gameplay: full GameplayKernel simulation
+at the canonical 240 Hz fixed step, keyboard/mouse input, death respawn, canonical
+deadzone camera. Verified live on the VM display: level sprites, glow, spike
+geometry and ground render recognizably; simulation confirmed advancing correctly
+(player dies at the first spike of gamemode-test at the correct position).
+
+Known v1 visual gaps: object color-channel tinting not applied (objects render
+white-tinted), player icon frame composition simplified to a single base frame
+(the layered validated `insert_player_icon` pipeline is headless-only for now and
+the single-frame icon is not yet visibly correct in the windowed path), sprite
+part offsets/scales approximate, no particles/text/trigger tweens. The correct
+fix is extracting the headless compositing pipeline into shared form rather than
+extending the simplified path.

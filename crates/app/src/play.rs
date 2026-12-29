@@ -65,6 +65,7 @@ struct PlayApp {
     white_texture: Option<SpriteTextureId>,
     line_texture: Option<SpriteTextureId>,
     ground_texture: Option<SpriteTextureId>,
+    player_texture: Option<SpriteTextureId>,
     kernel: GameplayKernel,
     player: PlayerState,
     camera: FollowCamera,
@@ -169,6 +170,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         white_texture: None,
         line_texture: None,
         ground_texture: None,
+        player_texture: None,
         kernel,
         player,
         camera: FollowCamera::default(),
@@ -418,9 +420,13 @@ impl PlayApp {
             gd_sim::GameMode::Wave => "dart_01_001.png",
         };
         if let Some(frame) = self.library.frame(cube_frame) {
-            let texture = gpu
-                .sprites
-                .upload_texture(&gpu.device, &gpu.queue, frame);
+            let texture = if cube_frame == "player_01_001.png" {
+                *self.player_texture.get_or_insert_with(|| {
+                    gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame)
+                })
+            } else {
+                gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame)
+            };
             instances.push(SpriteInstance {
                 texture,
                 center_x: self.player.x as f32,

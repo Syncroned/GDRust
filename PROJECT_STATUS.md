@@ -59,6 +59,10 @@ Not implemented / not canonical yet:
 
 - Workspace tests pass: 295 `gd_sim` tests green, 15 ignored as documented canonical
   targets with exact divergence points; clippy clean.
+- Interactive windowed play works: `gdrt play` runs levels with the full gameplay
+  kernel at 240 Hz, keyboard/mouse input, death respawn and canonical camera,
+  verified live on the VM display (visual simplifications documented in
+  VISUAL_PARITY.md).
 - Canonical slope harness: two machine-oracle harness defects found and corrected
   (`tanf` implemented as atan, `atanf` implemented as tan — both copy-paste defects).
   All canonical slope fixtures regenerated against the corrected harness; legacy
