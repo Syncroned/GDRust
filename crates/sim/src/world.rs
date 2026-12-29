@@ -691,6 +691,22 @@ pub fn ring_jump_magnitude(
         };
         return ((base_jump_velocity * type_factor) * 1000.0).round() / 1000.0;
     }
+    if mode == GameMode::Cube && mini {
+        // Mini scaling is applied inside the type impulse before thousandth
+        // velocity encoding. A few fixed-point boundary values can still differ
+        // by one thousandth in activation-memory probes.
+        let type_factor = match kind {
+            RingKind::Yellow | RingKind::Green => 1.0,
+            RingKind::Pink => 0.72,
+            RingKind::Gravity => 0.4,
+            RingKind::Red => 1.38,
+            RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+        };
+        if kind != RingKind::Gravity {
+            let magnitude = base_jump_velocity * type_factor * 0.8;
+            return (magnitude * 1000.0).round() / 1000.0;
+        }
+    }
     normal_magnitude * base_jump_velocity / 11.18
 }
 

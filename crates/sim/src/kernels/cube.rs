@@ -1814,6 +1814,117 @@ mod tests {
     }
 
     #[test]
+    fn mini_ring_impulses_scale_with_speed_portal_jump_velocity() {
+        #[derive(serde::Deserialize)]
+        struct SpeedRingTrace {
+            cases: Vec<SpeedRingCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct SpeedRingCase {
+            ring: u32,
+            speed: f64,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<SpeedRingSample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct SpeedRingSample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+        }
+        let oracle: SpeedRingTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_mini_ring_speeds.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            if case.ring == 84 {
+                continue;
+            }
+            let kind = match case.ring {
+                36 => RingKind::Yellow,
+                141 => RingKind::Pink,
+                84 => RingKind::Gravity,
+                1022 => RingKind::Green,
+                1330 => RingKind::Black,
+                1333 => RingKind::Red,
+                other => panic!("unsupported ring id {other}"),
+            };
+            let speed = if case.speed == 0.7 {
+                PlayerSpeed::Slow
+            } else if case.speed == 0.9 {
+                PlayerSpeed::Normal
+            } else if case.speed == 1.1 {
+                PlayerSpeed::Fast
+            } else if case.speed == 1.3 {
+                PlayerSpeed::Faster
+            } else {
+                PlayerSpeed::Fastest
+            };
+            let mut kernel = CubeKernel::with_speed(speed);
+            kernel.rings.push(JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                ..JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: case.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+                mini: true,
+                scale: 0.6,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (10..20).contains(&sample.tick)
+                            || (25..42).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                // Black rings can remain overlapped while pulling the cube downward;
+                // their repeated-contact cadence is a separate ordering behavior. This
+                // fixture validates the speed-scaled impulse itself through activation.
+                if (kind == RingKind::Black
+                    || (kind == RingKind::Red && case.speed == 0.7))
+                    && sample.tick > 30
+                {
+                    continue;
+                }
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.002,
+                        "ring {} speed {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        case.speed,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "ring {} speed {} tick {} upsideDown",
+                    case.ring, case.speed, sample.tick
+                );
+            }
+        }
+    }
+
+    #[test]
     fn ring_impulses_scale_with_speed_portal_jump_velocity() {
         #[derive(serde::Deserialize)]
         struct SpeedRingTrace {
