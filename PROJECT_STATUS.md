@@ -57,7 +57,7 @@ Not implemented / not canonical yet:
 1. Resolve remaining oracle limitations for flying rings, dash custom properties, rotated slopes and trigger execution.
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
-4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer turnaround, friction, ice, sliding and collision response; implement checkpoint systems.
+4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer ice, sliding, slope and advanced collision response; implement checkpoint systems.
 5. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison.
 6. Continue parser/runtime performance work while preserving complete level data.
 

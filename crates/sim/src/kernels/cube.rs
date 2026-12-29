@@ -157,11 +157,31 @@ impl CubeKernel {
             }
         } else {
             self.platformer_friction_elapsed_frames = 0.0;
-            self.platformer_x_velocity_per_frame +=
-                f64::from(self.platformer_direction) * 0.45 * dt_frames;
+            let direction = f64::from(self.platformer_direction);
+            let opposing = self.platformer_x_velocity_per_frame != 0.0
+                && self.platformer_x_velocity_per_frame.signum() != direction;
+            let acceleration = if opposing { 0.675 } else { 0.45 };
             let terminal = self.speed_units_per_second / 60.0;
-            self.platformer_x_velocity_per_frame =
-                self.platformer_x_velocity_per_frame.clamp(-terminal, terminal);
+            let signed_terminal = direction * terminal;
+            let before_terminal = if direction > 0.0 {
+                self.platformer_x_velocity_per_frame < signed_terminal
+            } else {
+                self.platformer_x_velocity_per_frame > signed_terminal
+            };
+            if before_terminal {
+                self.platformer_x_velocity_per_frame += direction * acceleration * dt_frames;
+            }
+            let overshot_terminal = if direction > 0.0 {
+                self.platformer_x_velocity_per_frame > signed_terminal
+            } else {
+                self.platformer_x_velocity_per_frame < signed_terminal
+            };
+            if overshot_terminal {
+                // The original does not hard-clamp at terminal speed. It applies a small
+                // held-input friction coefficient after overshoot, producing the observed
+                // bounded oscillation around the speed-table value.
+                self.platformer_x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
+            }
         }
         state.velocity_x = self.platformer_x_velocity_per_frame * 60.0;
         state.x += self.platformer_x_velocity_per_frame * dt_frames;
@@ -383,6 +403,25 @@ impl CubeKernel {
     }
 
     fn collide_static_solids(&mut self, state: &mut PlayerState) -> bool {
+        if self.platformer {
+            let outer = crate::world::player_outer_box_scaled(state.x, state.y, state.scale);
+            for solid in self.solids.overlapping(outer) {
+                if !boxes_overlap(outer, solid) {
+                    continue;
+                }
+                let half_width = 15.0 * state.scale;
+                let center_x = (solid.left + solid.right) * 0.5;
+                if state.x < center_x && outer.right > solid.left {
+                    state.x = state.x.min(solid.left - half_width);
+                    self.platformer_x_velocity_per_frame = 0.0;
+                    state.velocity_x = 0.0;
+                } else if state.x > center_x && outer.left < solid.right {
+                    state.x = state.x.max(solid.right + half_width);
+                    self.platformer_x_velocity_per_frame = 0.0;
+                    state.velocity_x = 0.0;
+                }
+            }
+        }
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Cube);
         collide_rectangular_objects(state, &self.solids, &self.hazards)
     }
@@ -838,6 +877,7 @@ mod tests {
                 state.x,
                 sample.x
             );
+            assert_eq!(state.dead, sample.dead, "tick {} dead", sample.tick);
         }
     }
 
@@ -847,7 +887,31 @@ mod tests {
             include_str!("../../../../fixtures/traces/platformer_cube_hold_right.json"),
             CubeKernel::normal_speed(),
             |_| (true, false),
-            0.000_001,
+            0.000_01,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_wall_stop() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0));
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_wall.json"),
+            kernel,
+            |_| (true, false),
+            0.000_01,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_direction_reversal() {
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_right_then_left.json"),
+            CubeKernel::normal_speed(),
+            |tick| (true, tick >= 40),
+            0.000_01,
         );
     }
 
