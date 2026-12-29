@@ -2,6 +2,9 @@ use crate::level::{DynamicCollisionBinding, DynamicCollisionShape};
 use crate::triggers::TriggerScene;
 use crate::world::{CircularHazard, CollisionList, HazardObject, SolidBox};
 
+pub type DynamicTransformCache = Vec<Option<([f64; 2], [f64; 2], f64)>>;
+
+
 /// Resolve a binding against the current trigger scene.
 ///
 /// Returns the level-space transformed center and dynamic scale. Inactive or missing objects
@@ -9,7 +12,7 @@ use crate::world::{CircularHazard, CollisionList, HazardObject, SolidBox};
 pub fn transformed_binding(
     binding: &DynamicCollisionBinding,
     scene: &TriggerScene,
-) -> Option<([f64; 2], [f64; 2])> {
+) -> Option<([f64; 2], [f64; 2], f64)> {
     let object = scene
         .objects
         .get(binding.ordinal)
@@ -29,15 +32,16 @@ pub fn transformed_binding(
             object.scale_multiplier[0] * object.area_scale[0],
             object.scale_multiplier[1] * object.area_scale[1],
         ],
+        object.visual_rotation_offset(),
     ))
 }
 
 pub fn cached_transformed_binding(
     binding: &DynamicCollisionBinding,
     scene: &TriggerScene,
-    cache: &mut Vec<Option<([f64; 2], [f64; 2])>>,
+    cache: &mut DynamicTransformCache,
     refresh: bool,
-) -> Option<([f64; 2], [f64; 2])> {
+) -> Option<([f64; 2], [f64; 2], f64)> {
     if cache.len() <= binding.ordinal {
         cache.resize(binding.ordinal + 1, None);
     }
@@ -53,7 +57,7 @@ pub fn dynamic_box(
     binding: &DynamicCollisionBinding,
     scene: &TriggerScene,
 ) -> Option<SolidBox> {
-    let ([x, level_y], [scale_x, scale_y]) = transformed_binding(binding, scene)?;
+    let ([x, level_y], [scale_x, scale_y], _rotation) = transformed_binding(binding, scene)?;
     Some(SolidBox::from_level_center(
         x,
         level_y,
@@ -98,20 +102,25 @@ pub fn apply_dynamic_collision_near_cached(
     hazards: &mut CollisionList<HazardObject>,
     center_x: f64,
     half_width: f64,
-    cache: &mut Vec<Option<([f64; 2], [f64; 2])>>,
+    cache: &mut DynamicTransformCache,
     candidates: Option<&std::collections::HashSet<usize>>,
 ) {
     solids.clear_dynamic();
     hazards.clear_dynamic();
     for binding in bindings {
         let refresh = candidates.is_none_or(|set| set.contains(&binding.ordinal));
-        let Some(([x, level_y], [scale_x, scale_y])) =
+        let Some(([x, level_y], [scale_x, scale_y], rotation)) =
             cached_transformed_binding(binding, scene, cache, refresh)
         else {
             continue;
         };
-        let width = binding.width * scale_x.abs();
-        let height = binding.height * scale_y.abs();
+        let mut width = binding.width * scale_x.abs();
+        let mut height = binding.height * scale_y.abs();
+        let quarter_turns = (rotation / 90.0).round() as i64;
+        let quarter_rotation = (rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
+        if quarter_rotation && quarter_turns.rem_euclid(2) == 1 {
+            std::mem::swap(&mut width, &mut height);
+        }
         if x + width * 0.5 < center_x - half_width || x - width * 0.5 > center_x + half_width {
             continue;
         }
@@ -214,6 +223,27 @@ mod tests {
                 .len(),
             1
         );
+    }
+
+    #[test]
+    fn dynamic_quarter_rotation_transposes_rectangular_solid_dimensions() {
+        let level = parse_level_data("kA6,0;1,1568,2,100,3,15,57,7;");
+        let mut scene = TriggerScene::from_level(&level);
+        scene.objects[0].rotation_offset = 90.0;
+        let binding = DynamicCollisionBinding {
+            ordinal: 0,
+            shape: DynamicCollisionShape::Solid { breakable: false },
+            x: 100.0,
+            level_y: 15.0,
+            width: 62.0,
+            height: 32.0,
+        };
+        let mut solids = CollisionList::default();
+        let mut hazards = CollisionList::default();
+        apply_dynamic_collision(&[binding], &scene, &mut solids, &mut hazards);
+        let object = solids.overlapping(SolidBox::from_level_center(100.0, 15.0, 1.0, 1.0))[0];
+        assert!((object.right - object.left - 32.0).abs() < 0.000_001);
+        assert!((object.top - object.bottom - 62.0).abs() < 0.000_001);
     }
 
 }

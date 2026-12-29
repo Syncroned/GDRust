@@ -75,7 +75,7 @@ pub struct GameplayKernel {
     secondary_active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
     dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
-    dynamic_transform_cache: Vec<Option<([f64; 2], [f64; 2])>>,
+    dynamic_transform_cache: crate::dynamic_collision::DynamicTransformCache,
     noncube_ring_input_consumed: bool,
     previous_jump_held: bool,
     pre_mode_upside_down: bool,
@@ -251,7 +251,7 @@ impl GameplayKernel {
         self.secondary_spider.spider_orbs.clear_dynamic();
         for binding in &self.dynamic_bindings {
             let refresh = candidates.is_none_or(|set| set.contains(&binding.ordinal));
-            let Some(([x, level_y], [scale_x, scale_y])) =
+            let Some(([x, level_y], [scale_x, scale_y], _rotation)) =
                 crate::dynamic_collision::cached_transformed_binding(
                     binding,
                     scene,
@@ -264,8 +264,8 @@ impl GameplayKernel {
             let collision = SolidBox::from_level_center(
                 x,
                 level_y,
-                binding.width * scale_x,
-                binding.height * scale_y,
+                binding.width * scale_x.abs(),
+                binding.height * scale_y.abs(),
             );
             if collision.right < player_x - 1000.0 || collision.left > player_x + 1000.0 {
                 continue;
