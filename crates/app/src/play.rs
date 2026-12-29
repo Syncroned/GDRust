@@ -52,6 +52,9 @@ struct StaticSprite {
     instance: SpriteInstance,
     object_index: usize,
     role: String,
+    ordinal: usize,
+    static_width: f32,
+    static_height: f32,
 }
 
 struct StartParams {
@@ -257,6 +260,8 @@ impl PlayApp {
             return;
         };
         let mut statics = Vec::new();
+        let mut texture_cache: std::collections::HashMap<String, SpriteTextureId> =
+            std::collections::HashMap::new();
         for (object_index, object) in resources.package.level.objects.iter().enumerate() {
             let Some(id) = object.id() else { continue };
             let Some(visual) = resources.visuals.get(&(id as u32)) else {
@@ -307,9 +312,12 @@ impl PlayApp {
                 };
                 let frame_width = frame.width() as f32 * 0.5;
                 let frame_height = frame.height() as f32 * 0.5;
-                let texture =
-                    gpu.sprites
-                        .upload_texture(&gpu.device, &gpu.queue, frame);
+                let texture = *texture_cache
+                    .entry(part.texture_name.clone())
+                    .or_insert_with(|| {
+                        gpu.sprites
+                            .upload_texture(&gpu.device, &gpu.queue, frame)
+                    });
                 let additive = part.role == "glow";
                 let depth = z_layer * 100 + z_order + if additive { 1 } else { 0 };
                 let composed_flip_x = flip_x ^ part.flip_x;
@@ -329,6 +337,9 @@ impl PlayApp {
                 statics.push(StaticSprite {
                     object_index,
                     role: part.role.clone(),
+                    ordinal: object.ordinal,
+                    static_width: frame_width * scale_x_key.abs() * part.sx.abs(),
+                    static_height: frame_height * scale_y_key.abs() * part.sy.abs(),
                     depth,
                     instance: SpriteInstance {
                         texture,
@@ -654,6 +665,14 @@ impl PlayApp {
 
         // Static level sprites within horizontal view, tinted through the same
         // color-channel resolution as the headless pipeline.
+        let scene_by_ordinal: std::collections::HashMap<usize, usize> = self
+            .trigger_runtime
+            .scene
+            .objects
+            .iter()
+            .enumerate()
+            .map(|(index, object)| (object.ordinal, index))
+            .collect();
         if let Some(resources) = self.resources.as_ref() {
             for sprite in &self.statics {
                 if (sprite.instance.center_x - center_x).abs() > view_width_units * 0.5 + 240.0 {
@@ -670,6 +689,34 @@ impl PlayApp {
                         visual,
                         &color_channels,
                     );
+                }
+                // Dynamic trigger transforms: move/rotate/scale tween state shifts
+                // the statically composed part exactly like the headless pipeline.
+                if let Some(scene_object) = scene_by_ordinal
+                    .get(&sprite.ordinal)
+                    .map(|index| &self.trigger_runtime.scene.objects[*index])
+                {
+                    let [tx, ty] = scene_object.transformed_position();
+                    instance.center_x += (tx - scene_object.x) as f32;
+                    instance.center_y += (ty - scene_object.y) as f32;
+                    let dynamic_scale_x =
+                        (scene_object.scale_multiplier[0] * scene_object.area_scale[0]) as f32;
+                    let dynamic_scale_y =
+                        (scene_object.scale_multiplier[1] * scene_object.area_scale[1]) as f32;
+                    instance.width = sprite.static_width * dynamic_scale_x.abs();
+                    instance.height = sprite.static_height * dynamic_scale_y.abs();
+                    instance.rotation_degrees +=
+                        scene_object.visual_rotation_offset() as f32;
+                    let dynamic_opacity = scene_object.groups.iter().fold(1.0_f32, |opacity, group| {
+                        opacity
+                            * self
+                                .trigger_runtime
+                                .group_opacity
+                                .get(group)
+                                .copied()
+                                .unwrap_or(1.0) as f32
+                    }) * scene_object.area_opacity as f32;
+                    instance.tint[3] *= dynamic_opacity;
                 }
                 instances.push(instance);
             }
