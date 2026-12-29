@@ -436,6 +436,12 @@ impl CubeKernel {
             // orientations are geometric transforms of the same response.
             let ceiling = slope.ceiling();
             if ceiling != state.upside_down {
+                // Orientation-mismatched contact is fatal in the machine oracle: a player
+                // meeting the slope's solid triangle from the wrong side dies rather than
+                // riding or passing through.
+                if !state.dead && slope.solid_overlaps(outer) {
+                    state.dead = true;
+                }
                 continue;
             }
             let mirror_y = slope.bounds.top + slope.bounds.bottom;
@@ -2480,6 +2486,71 @@ mod platformer_slope_tests {
         assert_eq!(slope_direction(0.0, true, true), Some(3));
         assert_eq!(slope_direction(180.0, true, true), Some(0));
         assert_eq!(slope_direction(45.0, false, false), None);
+    }
+
+
+
+    #[test]
+    fn mismatched_slope_underside_contact_is_fatal_oracle() {
+        // Machine-oracle probe: an upside-down cube rising into the underside of an
+        // unrotated 30x30 slope at level y180 dies on first solid contact at tick 75.
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 180.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let mut state = PlayerState {
+            upside_down: true,
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        let mut death_tick = None;
+        for _ in 0..160 {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            if false { println!("t{} x{:.1} y{:.1} vy{:.1}", state.tick, state.x, state.y, state.velocity_y); }
+            if state.dead && death_tick.is_none() {
+                death_tick = Some(state.tick);
+            }
+        }
+        assert_eq!(death_tick, Some(75), "death {:?} end x{:.1} y{:.2}", death_tick, state.x, state.y);
+    }
+
+    #[test]
+    fn mismatched_slope_death_tick_matrix_matches_oracle() {
+        // Same probe family across slope heights; death ticks are machine-oracle measurements.
+        for (level_y, expected) in [
+            (120.0, 56),
+            (140.0, 63),
+            (150.0, 66),
+            (160.0, 69),
+            (170.0, 72),
+            (180.0, 75),
+            (200.0, 81),
+        ] {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.slopes.push(crate::world::SlopeObject {
+                bounds: SolidBox::from_level_center(100.0, level_y, 30.0, 30.0),
+                direction: 0,
+            });
+            let mut state = PlayerState {
+                upside_down: true,
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            let mut death_tick = None;
+            for _ in 0..160 {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                if state.dead && death_tick.is_none() {
+                    death_tick = Some(state.tick);
+                }
+            }
+            assert_eq!(
+                death_tick,
+                Some(expected),
+                "level_y {level_y} death {:?} expected {expected}",
+                death_tick
+            );
+        }
     }
 
 }

@@ -1158,6 +1158,10 @@ impl GameplayKernel {
             // engage only for upside-down players, matching the cube kernel treatment.
             let ceiling = slope.ceiling();
             if ceiling != state.upside_down {
+                // Orientation-mismatched solid-triangle contact is fatal in the oracle.
+                if !state.dead && slope.solid_overlaps(outer) {
+                    state.dead = true;
+                }
                 continue;
             }
             let mirror_y = slope.bounds.top + slope.bounds.bottom;

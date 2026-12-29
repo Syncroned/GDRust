@@ -168,6 +168,78 @@ impl SlopeObject {
         }
     }
 
+
+    /// Solid triangle vertices in internal coordinates, honoring the orientation mirrors.
+    /// The canonical floor slope fills below the descending edge; horizontal and vertical
+    /// mirrors move the right-angle corner accordingly.
+    pub fn solid_triangle(&self) -> [[f64; 2]; 3] {
+        let (l, r, b, t) = (
+            self.bounds.left,
+            self.bounds.right,
+            self.bounds.bottom,
+            self.bounds.top,
+        );
+        match (self.mirrored_horizontal(), self.ceiling()) {
+            (false, false) => [[l, b], [r, b], [l, t]],
+            (true, false) => [[l, b], [r, b], [r, t]],
+            (false, true) => [[l, t], [r, t], [l, b]],
+            (true, true) => [[l, t], [r, t], [r, b]],
+        }
+    }
+
+    /// Conservative overlap test between the slope's solid triangle and an axis-aligned box,
+    /// covering corner containment in both directions plus edge crossings.
+    pub fn solid_overlaps(&self, player: SolidBox) -> bool {
+        let tri = self.solid_triangle();
+        let point_in_triangle = |px: f64, py: f64| {
+            let sign = |a: [f64; 2], b: [f64; 2]| (px - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (py - b[1]);
+            let d1 = sign(tri[0], tri[1]);
+            let d2 = sign(tri[1], tri[2]);
+            let d3 = sign(tri[2], tri[0]);
+            let has_neg = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
+            let has_pos = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
+            !(has_neg && has_pos)
+        };
+        let corners = [
+            [player.left, player.bottom],
+            [player.right, player.bottom],
+            [player.left, player.top],
+            [player.right, player.top],
+        ];
+        if corners.iter().any(|[x, y]| point_in_triangle(*x, *y)) {
+            return true;
+        }
+        let point_in_box = |px: f64, py: f64| {
+            px >= player.left && px <= player.right && py >= player.bottom && py <= player.top
+        };
+        if tri.iter().any(|[x, y]| point_in_box(*x, *y)) {
+            return true;
+        }
+        // Edge crossing: the diagonal edge can pierce the box without either containment.
+        let edges = [[0, 1], [1, 2], [2, 0]];
+        let segments_intersect = |a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]| {
+            let cross = |o: [f64; 2], p: [f64; 2], q: [f64; 2]| {
+                (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+            };
+            let d1 = cross(c, d, a);
+            let d2 = cross(c, d, b);
+            let d3 = cross(a, b, c);
+            let d4 = cross(a, b, d);
+            ((d1 > 0.0) != (d2 > 0.0)) && ((d3 > 0.0) != (d4 > 0.0))
+        };
+        let box_edges = [
+            [[player.left, player.bottom], [player.right, player.bottom]],
+            [[player.right, player.bottom], [player.right, player.top]],
+            [[player.right, player.top], [player.left, player.top]],
+            [[player.left, player.top], [player.left, player.bottom]],
+        ];
+        edges.iter().any(|[i, j]| {
+            box_edges
+                .iter()
+                .any(|[c, d]| segments_intersect(tri[*i], tri[*j], *c, *d))
+        })
+    }
+
     pub fn surface_y(&self, x: f64) -> f64 {
         self.local_surface_y(x)
     }
