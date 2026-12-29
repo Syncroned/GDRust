@@ -1770,7 +1770,7 @@
         }
         for (fixture, width, height, tick_limit) in [
             (include_str!("../../../../../fixtures/traces/ship_slope45_downhill_wide.json"), 60.0, 30.0, 180),
-            (include_str!("../../../../../fixtures/traces/ship_slope45_downhill_shallow.json"), 60.0, 15.0, 111),
+            (include_str!("../../../../../fixtures/traces/ship_slope45_downhill_shallow.json"), 60.0, 15.0, 180),
         ] {
             let oracle: Trace = serde_json::from_str(fixture).unwrap();
             let mut kernel = GameplayKernel::normal_speed();

@@ -878,9 +878,13 @@ impl GameplayKernel {
         let radius = (outer.right - outer.left) * 0.5;
         // Slope contact is radial rather than a strict rectangle overlap: a player resting
         // exactly on the cap is still touching even when the AABB edges only meet.
+        // Once a slope descent is engaged the original continues evaluating the descending
+        // edge line beyond the object's rectangular end. Keep a wide broad-phase query while
+        // engaged; contact remains limited by the slope/floor endpoint rules below.
+        let line_extension = if was_on_slope { 200.0 } else { 0.0 };
         let slope_contact_outer = crate::world::SolidBox {
-            left: outer.left - 0.001,
-            right: outer.right + 0.001,
+            left: outer.left - 0.001 - line_extension,
+            right: outer.right + 0.001 + line_extension,
             bottom: outer.bottom - 0.001,
             top: outer.top + 0.001,
             breakable: false,
@@ -888,7 +892,7 @@ impl GameplayKernel {
         };
         let mut contacted = false;
         for slope in self.cube.slopes.overlapping(slope_contact_outer) {
-            if !boxes_overlap(slope.bounds, slope_contact_outer) {
+            if !boxes_overlap(slope.bounds, slope_contact_outer) && !was_on_slope {
                 continue;
             }
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
@@ -914,7 +918,15 @@ impl GameplayKernel {
             let floor_center = 90.0 + radius;
             let past_floor_endpoint = self.active_mode != GameMode::Robot
                 && was_on_slope
-                && target < floor_center - 1.0;
+                && target
+                    < floor_center
+                        - if ratio < 0.35 {
+                            // Shallow scaled probes hand control to the floor slightly before
+                            // the extrapolated target reaches the floor center.
+                            1.6 * f64::from(ratio)
+                        } else {
+                            1.0
+                        };
             let can_snap = !cap_suppressed
                 && !past_floor_endpoint
                 && if was_on_slope {
