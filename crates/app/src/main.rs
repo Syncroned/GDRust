@@ -1130,7 +1130,7 @@ fn main() -> Result<()> {
                     "sprite_instances": instances.len(),
                     "library_frames": library.len(),
                     "missing_textures": missing_textures,
-                    "warning": "initial sprite compositor: glow blending, exact color-channel inheritance, child-object hierarchies and camera effects are incomplete"
+                    "warning": "initial sprite compositor: exact generated-glow filtering, color-channel inheritance, child-object hierarchies and camera effects are incomplete"
                 }))?
             );
         }
