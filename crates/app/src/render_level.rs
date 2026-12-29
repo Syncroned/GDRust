@@ -29,9 +29,9 @@ const GAMEPLAY_INVISIBLE_OBJECT_IDS: &[i32] = &[
 ];
 
 #[derive(Clone, Copy)]
-struct RenderChannel {
-    rgba: [f32; 4],
-    blend: bool,
+pub(crate) struct RenderChannel {
+    pub rgba: [f32; 4],
+    pub blend: bool,
 }
 
 fn scaled_hsv(adjust: HsvAdjust, progress: f64) -> HsvAdjust {
@@ -125,7 +125,7 @@ fn apply_area_tints(
     rgba
 }
 
-fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i32, RenderChannel> {
+pub(crate) fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i32, RenderChannel> {
     let mut channels = std::collections::HashMap::new();
     for channel in 1..=1012 {
         let state = runtime.color_channel(channel);
@@ -164,7 +164,7 @@ fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i
     channels
 }
 
-fn object_channel(object: &gd_level::LevelObject, key: &str, fallback: i32) -> i32 {
+pub(crate) fn object_channel(object: &gd_level::LevelObject, key: &str, fallback: i32) -> i32 {
     let value = object
         .get(key)
         .and_then(|value| value.parse::<i32>().ok())
@@ -172,7 +172,7 @@ fn object_channel(object: &gd_level::LevelObject, key: &str, fallback: i32) -> i
     if value != 0 { value } else { fallback }
 }
 
-fn object_hsv(object: &gd_level::LevelObject, enabled_key: &str, value_key: &str) -> Option<HsvAdjust> {
+pub(crate) fn object_hsv(object: &gd_level::LevelObject, enabled_key: &str, value_key: &str) -> Option<HsvAdjust> {
     let enabled = object
         .get(enabled_key)
         .and_then(|value| value.parse::<i32>().ok())
@@ -182,7 +182,7 @@ fn object_hsv(object: &gd_level::LevelObject, enabled_key: &str, value_key: &str
         .flatten()
 }
 
-fn part_tint(
+pub(crate) fn part_tint(
     role: &str,
     object: &gd_level::LevelObject,
     visual: &gd_render::assets::ObjectVisuals,

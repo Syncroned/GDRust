@@ -49,6 +49,8 @@ struct Gpu {
 struct StaticSprite {
     depth: i32,
     instance: SpriteInstance,
+    object_index: usize,
+    role: String,
 }
 
 struct Resources {
@@ -65,7 +67,9 @@ struct PlayApp {
     white_texture: Option<SpriteTextureId>,
     line_texture: Option<SpriteTextureId>,
     ground_texture: Option<SpriteTextureId>,
+    bg_texture: Option<SpriteTextureId>,
     player_texture: Option<SpriteTextureId>,
+    assets_dir: PathBuf,
     kernel: GameplayKernel,
     player: PlayerState,
     camera: FollowCamera,
@@ -162,6 +166,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
     let event_loop = EventLoop::new().context("failed to create event loop")?;
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = PlayApp {
+        assets_dir: assets.clone(),
         resources: Some(Resources { package, visuals }),
         window: None,
         gpu: None,
@@ -170,6 +175,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         white_texture: None,
         line_texture: None,
         ground_texture: None,
+        bg_texture: None,
         player_texture: None,
         kernel,
         player,
@@ -211,7 +217,7 @@ impl PlayApp {
             return;
         };
         let mut statics = Vec::new();
-        for object in &resources.package.level.objects {
+        for (object_index, object) in resources.package.level.objects.iter().enumerate() {
             let Some(id) = object.id() else { continue };
             let Some(visual) = resources.visuals.get(&(id as u32)) else {
                 continue;
@@ -251,6 +257,8 @@ impl PlayApp {
                 let additive = part.role == "glow";
                 let depth = z_layer * 100 + z_order + if additive { 1 } else { 0 };
                 statics.push(StaticSprite {
+                    object_index,
+                    role: part.role.clone(),
                     depth,
                     instance: SpriteInstance {
                         texture,
@@ -280,14 +288,40 @@ impl PlayApp {
             self.line_texture =
                 Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame));
         }
-        for candidate in ["groundSquare_01_001.png", "groundSquare_001.png"] {
-            if let Some(frame) = self.library.frame(candidate) {
-                self.ground_texture =
-                    Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, frame));
-                break;
-            }
+        let assets_dir = self.assets_dir.clone();
+        let ground_id = header_value(&resources.package, "kA7")
+            .and_then(|value| value.parse::<u32>().ok())
+            .filter(|id| (1..=22).contains(id))
+            .unwrap_or(1);
+        let ground_name = format!("groundSquare_{ground_id:02}_001");
+        if let Some(ground_image) = ["-hd", "-uhd", ""]
+            .iter()
+            .map(|suffix| assets_dir.join(format!("{ground_name}{suffix}.png")))
+            .find(|path| path.exists())
+            .and_then(|path| image::open(path).ok())
+            .map(|image| image.to_rgba8())
+        {
+            self.ground_texture =
+                Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &ground_image));
         }
+        let background_id = header_value(&resources.package, "kA6")
+            .and_then(|value| value.parse::<u32>().ok())
+            .filter(|id| (1..=59).contains(id))
+            .unwrap_or(1);
+        let background_name = format!("game_bg_{background_id:02}_001");
+        if let Some(background_image) = ["-hd", "-uhd", ""]
+            .iter()
+            .map(|suffix| assets_dir.join(format!("{background_name}{suffix}.png")))
+            .find(|path| path.exists())
+            .and_then(|path| image::open(path).ok())
+            .map(|image| image.to_rgba8())
+        {
+            self.bg_texture =
+                Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &background_image));
+        }
+        self.resources = Some(resources);
     }
+
 
     fn step_simulation(&mut self) {
         let input = InputState {
@@ -365,11 +399,82 @@ impl PlayApp {
 
         let mut instances: Vec<SpriteInstance> = Vec::with_capacity(self.statics.len() + 64);
 
-        // Background fill handled through clear color; ground strip + floor line.
+        // Environment composition mirroring the headless pipeline exactly:
+        // parallax background tiles, black below-ground fill, tiled ground row,
+        // floor line strip.
+        let color_channels = crate::render_level::level_color_channels(&self.trigger_runtime);
+        let view_bottom = center_y - view_height_units * 0.5;
+        let view_left = center_x - view_width_units * 0.5;
+        let view_right = center_x + view_width_units * 0.5;
+        let ground_tint = color_channels
+            .get(&1001)
+            .map(|channel| channel.rgba)
+            .unwrap_or(self.ground_tint);
+        if let Some(bg) = self.bg_texture {
+            let background_tint = color_channels
+                .get(&1000)
+                .map(|channel| channel.rgba)
+                .unwrap_or([1.0, 1.0, 1.0, 1.0]);
+            let tile_size = view_height_units.max(256.0);
+            let parallax_left = view_left + center_x * 0.9;
+            let first = (parallax_left / tile_size).floor() as i32 - 1;
+            let last = ((parallax_left + view_width_units) / tile_size).ceil() as i32 + 1;
+            for index in first..=last {
+                instances.push(SpriteInstance {
+                    texture: bg,
+                    center_x: index as f32 * tile_size + tile_size * 0.5 - center_x * 0.9,
+                    center_y,
+                    width: tile_size,
+                    height: tile_size,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: background_tint,
+                    screen_space: false,
+                    additive: false,
+                });
+            }
+        }
         if let Some(white) = self.white_texture {
             instances.push(SpriteInstance {
                 texture: white,
-                center_x: center_x,
+                center_x,
+                center_y: (90.0 + view_bottom) * 0.5,
+                width: view_width_units,
+                height: (90.0 - view_bottom).max(0.0),
+                rotation_degrees: 0.0,
+                rotation_delta_degrees: 0.0,
+                flip_x: false,
+                flip_y: false,
+                tint: [0.0, 0.0, 0.0, 1.0],
+                screen_space: false,
+                additive: false,
+            });
+        }
+        if let Some(ground) = self.ground_texture {
+            let first = (view_left / 128.0).floor() as i32 - 1;
+            let last = (view_right / 128.0).ceil() as i32 + 1;
+            for index in first..=last {
+                instances.push(SpriteInstance {
+                    texture: ground,
+                    center_x: index as f32 * 128.0 + 64.0,
+                    center_y: 26.0,
+                    width: 128.0,
+                    height: 128.0,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: ground_tint,
+                    screen_space: false,
+                    additive: false,
+                });
+            }
+        } else if let Some(white) = self.white_texture {
+            instances.push(SpriteInstance {
+                texture: white,
+                center_x,
                 center_y: 26.0,
                 width: view_width_units,
                 height: 128.0,
@@ -377,7 +482,7 @@ impl PlayApp {
                 rotation_delta_degrees: 0.0,
                 flip_x: false,
                 flip_y: false,
-                tint: self.ground_tint,
+                tint: ground_tint,
                 screen_space: false,
                 additive: false,
             });
@@ -385,7 +490,7 @@ impl PlayApp {
         if let Some(line) = self.line_texture {
             instances.push(SpriteInstance {
                 texture: line,
-                center_x: center_x,
+                center_x,
                 center_y: 90.0,
                 width: view_width_units,
                 height: 3.0,
@@ -399,12 +504,28 @@ impl PlayApp {
             });
         }
 
-        // Static level sprites within horizontal view.
-        for sprite in &self.statics {
-            if (sprite.instance.center_x - center_x).abs() > view_width_units * 0.5 + 240.0 {
-                continue;
+        // Static level sprites within horizontal view, tinted through the same
+        // color-channel resolution as the headless pipeline.
+        if let Some(resources) = self.resources.as_ref() {
+            for sprite in &self.statics {
+                if (sprite.instance.center_x - center_x).abs() > view_width_units * 0.5 + 240.0 {
+                    continue;
+                }
+                let mut instance = sprite.instance.clone();
+                if let Some(object) = resources.package.level.objects.get(sprite.object_index) {
+                    if let Some(id) = object.id() {
+                        if let Some(visual) = resources.visuals.get(&(id as u32)) {
+                            instance.tint = crate::render_level::part_tint(
+                                &sprite.role,
+                                object,
+                                visual,
+                                &color_channels,
+                            );
+                        }
+                    }
+                }
+                instances.push(instance);
             }
-            instances.push(sprite.instance.clone());
         }
 
         // Player cube: simple single-frame icon in v1 (layered vehicle icons are
