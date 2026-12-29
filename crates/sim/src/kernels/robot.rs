@@ -157,6 +157,8 @@ mod tests {
                 InputState {
                     jump_held: hold,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -222,6 +224,8 @@ mod tests {
                     InputState {
                         jump_held: sample.tick < 10 || sample.tick >= 70,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -262,6 +266,8 @@ mod tests {
                 InputState {
                     jump_held: (260..=329).contains(&sample.tick),
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );

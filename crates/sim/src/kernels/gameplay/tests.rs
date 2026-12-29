@@ -340,6 +340,8 @@
                 InputState {
                     jump_held: matches!(sample.tick, 2 | 35),
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -395,6 +397,8 @@
                 InputState {
                     jump_held: (30..55).contains(&sample.tick),
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -450,6 +454,8 @@
                 InputState {
                     jump_held: sample.tick == 30,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -619,6 +625,8 @@
                 InputState {
                     jump_held: sample.tick >= 34,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -756,6 +764,8 @@
                 InputState {
                     jump_held: sample.tick >= 2,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -802,6 +812,8 @@
                 InputState {
                     jump_held: sample.tick >= 2,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -848,6 +860,8 @@
                 InputState {
                     jump_held: sample.tick >= 2,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -1042,6 +1056,8 @@
                     InputState {
                         jump_held: sample.tick >= 50,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1115,6 +1131,8 @@
                     InputState {
                         jump_held: (30..40).contains(&sample.tick) || sample.tick >= 65,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1198,6 +1216,8 @@
                     InputState {
                         jump_held: sample.tick >= 50,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1275,6 +1295,8 @@
                     InputState {
                         jump_held: sample.tick >= 50,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1362,6 +1384,8 @@
                     InputState {
                         jump_held,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1487,6 +1511,8 @@
                 let input = InputState {
                     jump_held: (case.press_tick..case.press_tick + 2).contains(&sample.tick),
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 };
                 kernel.step(&mut state, input, 1.0 / 240.0);
                 for (field, actual, expected, tolerance) in [
@@ -1538,6 +1564,8 @@
                 InputState {
                     jump_held: sample.tick >= 30,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -1611,6 +1639,8 @@
                     InputState {
                         jump_held,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1664,6 +1694,8 @@
                 InputState {
                     jump_held: true,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
             );
             assert!(
@@ -1707,6 +1739,8 @@
             InputState {
                 jump_held: false,
                 player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
             },
             1.0 / 240.0,
         );
@@ -1771,6 +1805,8 @@
             InputState {
                 jump_held: false,
                 player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
             },
             1.0 / 240.0,
         );
@@ -1780,6 +1816,8 @@
             InputState {
                 jump_held: true,
                 player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
             },
             1.0 / 240.0,
         );
@@ -1976,6 +2014,8 @@
                 InputState {
                     jump_held: input_at(sample.tick),
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -2418,6 +2458,8 @@
                 InputState {
                     jump_held,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -2475,6 +2517,8 @@
                 InputState {
                     jump_held: false,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );

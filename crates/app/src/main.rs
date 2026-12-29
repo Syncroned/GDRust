@@ -158,6 +158,11 @@ fn start_mode(package: &LevelPackage) -> GameMode {
     }
 }
 
+fn platformer_mode(package: &LevelPackage) -> bool {
+    header_value(package, "kA22")
+        .is_some_and(|value| value == "1" || value.eq_ignore_ascii_case("true"))
+}
+
 fn start_speed(package: &LevelPackage) -> PlayerSpeed {
     match header_value(package, "kA4").and_then(|value| value.parse::<u8>().ok()) {
         Some(1) => PlayerSpeed::Slow,
@@ -338,6 +343,7 @@ fn main() -> Result<()> {
             let stats = collision.stats.clone();
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_speed(start_speed(&package));
+            kernel.set_platformer(platformer_mode(&package));
             configure_gameplay_kernel(&mut kernel, &collision);
             let mut state = PlayerState {
                 y: 105.0,
@@ -359,6 +365,8 @@ fn main() -> Result<()> {
                     InputState {
                         jump_held,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -424,6 +432,7 @@ fn main() -> Result<()> {
             let collision = StaticLevelCollision::from_level(&package.level);
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_speed(start_speed(&package));
+            kernel.set_platformer(platformer_mode(&package));
             configure_gameplay_kernel(&mut kernel, &collision);
             let mut state = PlayerState {
                 y: 105.0,
@@ -437,6 +446,8 @@ fn main() -> Result<()> {
             let input = InputState {
                 jump_held: false,
                 player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
             };
             let mut runtime_state = None;
             if runtime {
@@ -550,6 +561,7 @@ fn main() -> Result<()> {
             let collision = StaticLevelCollision::from_level(&package.level);
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_speed(start_speed(&package));
+            kernel.set_platformer(platformer_mode(&package));
             configure_gameplay_kernel(&mut kernel, &collision);
             let mut player_state = PlayerState {
                 y: 105.0,
@@ -569,6 +581,8 @@ fn main() -> Result<()> {
                     InputState {
                         jump_held: hold && tick >= 2,
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );

@@ -39,6 +39,13 @@ pub struct CubeKernel {
     ground_grace_ticks: u32,
     ground_state_initialized: bool,
     previous_upside_down: bool,
+    platformer: bool,
+    platformer_x_velocity_per_frame: f64,
+    platformer_direction: i8,
+    platformer_friction_elapsed_frames: f64,
+    previous_move_left_held: bool,
+    previous_move_right_held: bool,
+    platformer_input_locked: bool,
 }
 
 impl Default for CubeKernel {
@@ -77,6 +84,13 @@ impl CubeKernel {
             ground_grace_ticks: 0,
             ground_state_initialized: false,
             previous_upside_down: false,
+            platformer: false,
+            platformer_x_velocity_per_frame: 0.0,
+            platformer_direction: 0,
+            platformer_friction_elapsed_frames: 0.0,
+            previous_move_left_held: false,
+            previous_move_right_held: false,
+            platformer_input_locked: false,
         }
     }
 
@@ -84,6 +98,73 @@ impl CubeKernel {
         self.speed_units_per_second = speed.units_per_second();
         self.jump_velocity_per_frame = speed.cube_jump_velocity();
         self.gravity_per_frame = speed.cube_gravity();
+    }
+
+    pub fn set_platformer(&mut self, platformer: bool) {
+        self.platformer = platformer;
+        if !platformer {
+            self.platformer_x_velocity_per_frame = 0.0;
+            self.platformer_direction = 0;
+        }
+    }
+
+    pub fn release_platformer_directions(&mut self) {
+        self.platformer_direction = 0;
+        self.platformer_friction_elapsed_frames = 0.0;
+        self.platformer_input_locked = true;
+    }
+
+    fn update_platformer_input(&mut self, input: InputState) {
+        if self.platformer_input_locked {
+            if !input.move_left_held && !input.move_right_held {
+                self.platformer_input_locked = false;
+            }
+            self.previous_move_left_held = input.move_left_held;
+            self.previous_move_right_held = input.move_right_held;
+            return;
+        }
+        let fresh_right = input.move_right_held && !self.previous_move_right_held;
+        let fresh_left = input.move_left_held && !self.previous_move_left_held;
+        if fresh_left {
+            self.platformer_direction = -1;
+        }
+        if fresh_right {
+            // Generated input streams deliver button 2 before button 3; applying right after
+            // left preserves the executable's latest-direction priority for simultaneous input.
+            self.platformer_direction = 1;
+        }
+        if self.platformer_direction > 0 && !input.move_right_held {
+            self.platformer_direction = if input.move_left_held { -1 } else { 0 };
+        } else if self.platformer_direction < 0 && !input.move_left_held {
+            self.platformer_direction = if input.move_right_held { 1 } else { 0 };
+        }
+        self.previous_move_left_held = input.move_left_held;
+        self.previous_move_right_held = input.move_right_held;
+    }
+
+    fn step_platformer_horizontal(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+        let dt_frames = dt_seconds * 60.0;
+        self.update_platformer_input(input);
+        if self.platformer_direction == 0 {
+            // Empirical x64 2.2 flat-ground friction ramp: effective per-frame coefficient
+            // starts at 0.18 and grows by 0.162 per 60 Hz frame up to 0.9. The exact field
+            // coupling behind this ramp remains under investigation.
+            let coefficient = (0.18 + 0.162 * self.platformer_friction_elapsed_frames).min(0.9);
+            self.platformer_friction_elapsed_frames += dt_frames;
+            self.platformer_x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
+            if self.platformer_x_velocity_per_frame.abs() < 0.01 {
+                self.platformer_x_velocity_per_frame = 0.0;
+            }
+        } else {
+            self.platformer_friction_elapsed_frames = 0.0;
+            self.platformer_x_velocity_per_frame +=
+                f64::from(self.platformer_direction) * 0.45 * dt_frames;
+            let terminal = self.speed_units_per_second / 60.0;
+            self.platformer_x_velocity_per_frame =
+                self.platformer_x_velocity_per_frame.clamp(-terminal, terminal);
+        }
+        state.velocity_x = self.platformer_x_velocity_per_frame * 60.0;
+        state.x += self.platformer_x_velocity_per_frame * dt_frames;
     }
 }
 
@@ -328,7 +409,9 @@ impl PhysicsKernel for CubeKernel {
         let gravity_scale = state.gravity_multiplier;
         state.tick += 1;
         state.mode = GameMode::Cube;
-        state.velocity_x = self.speed_units_per_second;
+        if !self.platformer {
+            state.velocity_x = self.speed_units_per_second;
+        }
         let size_changed = self.previous_scale != state.scale;
         self.previous_scale = state.scale;
         if !self.ground_state_initialized {
@@ -358,8 +441,12 @@ impl PhysicsKernel for CubeKernel {
             self.dash_input_consumed = false;
         }
 
-        let dx = (self.speed_units_per_second * dt_seconds) as f32;
-        state.x = ((state.x as f32) + dx) as f64;
+        if self.platformer {
+            self.step_platformer_horizontal(state, input, dt_seconds);
+        } else {
+            let dx = (self.speed_units_per_second * dt_seconds) as f32;
+            state.x = ((state.x as f32) + dx) as f64;
+        }
         if self.solid_support_contact && !self.solid_support_still_overlaps(state) {
             self.ground_contact = false;
             self.solid_support_contact = false;
@@ -533,6 +620,8 @@ mod tests {
                 InputState {
                     jump_held: false,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -578,6 +667,8 @@ mod tests {
                 InputState {
                     jump_held: (56..=100).contains(&sample.tick),
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -628,6 +719,8 @@ mod tests {
                 InputState {
                     jump_held: false,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );
@@ -682,6 +775,8 @@ mod tests {
             let input = InputState {
                 jump_held: input_at(sample.tick),
                 player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
             };
             kernel.step(&mut state, input, 1.0 / 240.0);
             assert_eq!(state.tick, sample.tick);
@@ -711,6 +806,59 @@ mod tests {
                 sample.tick
             );
         }
+    }
+
+    fn assert_platformer_oracle(
+        oracle_text: &str,
+        mut kernel: CubeKernel,
+        input_at: impl Fn(u64) -> (bool, bool),
+        tolerance: f64,
+    ) {
+        kernel.set_platformer(true);
+        let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
+        let mut state = PlayerState {
+            y: oracle.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            let (move_right_held, move_left_held) = input_at(sample.tick);
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_right_held,
+                    move_left_held,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < tolerance,
+                "tick {} x: actual {:?}, oracle {:?}",
+                sample.tick,
+                state.x,
+                sample.x
+            );
+        }
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_right_acceleration() {
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_hold_right.json"),
+            CubeKernel::normal_speed(),
+            |_| (true, false),
+            0.000_001,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_right_release_friction() {
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_right_release.json"),
+            CubeKernel::normal_speed(),
+            |tick| (tick < 40, false),
+            0.000_01,
+        );
     }
 
     #[test]
@@ -1011,6 +1159,8 @@ mod tests {
                     InputState {
                         jump_held: (30..55).contains(&sample.tick),
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1067,6 +1217,8 @@ mod tests {
                         jump_held: (30..55).contains(&sample.tick)
                             || (case.press_tick..case.press_tick + 2).contains(&sample.tick),
                         player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
                     },
                     1.0 / 240.0,
                 );
@@ -1107,6 +1259,8 @@ mod tests {
                 InputState {
                     jump_held: false,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );

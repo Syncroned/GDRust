@@ -162,6 +162,10 @@ impl LevelRuntime {
             self.time_warp = time_mod;
         }
         for event in self.trigger_runtime.player_control_events.drain(..) {
+            if event.release_platformer {
+                self.kernel
+                    .release_platformer_directions(event.affect_primary, event.affect_secondary);
+            }
             if event.affect_primary {
                 self.release_jump_next_tick |= event.release_jump;
             }
@@ -668,6 +672,8 @@ mod tests {
         let input = InputState {
             jump_held: true,
             player2_jump_held: false,
+            move_left_held: false,
+            move_right_held: false,
         };
         let mut controlled = make_runtime("kA6,0;1,1932,2,15,3,15,540,1;");
         let mut uncontrolled = make_runtime("kA6,0;");
@@ -679,6 +685,38 @@ mod tests {
             "{} vs {}",
             controlled.player.y,
             uncontrolled.player.y
+        );
+    }
+
+    #[test]
+    fn player_control_release_platformer_interrupts_directional_input() {
+        let make_runtime = |level_text| {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_platformer(true);
+            LevelRuntime::new(
+                PlayerState {
+                    y: 105.0,
+                    ..PlayerState::default()
+                },
+                kernel,
+                TriggerRuntime::new(TriggerScene::from_level(&parse_level_data(level_text))),
+            )
+        };
+        let input = InputState {
+            move_right_held: true,
+            ..InputState::default()
+        };
+        let mut controlled = make_runtime("kA6,0;1,1932,2,15,3,15,541,1;");
+        let mut uncontrolled = make_runtime("kA6,0;");
+        for _ in 0..80 {
+            controlled.step(input, 1.0 / 240.0);
+            uncontrolled.step(input, 1.0 / 240.0);
+        }
+        assert!(
+            controlled.player.x < uncontrolled.player.x - 2.0,
+            "{} vs {}",
+            controlled.player.x,
+            uncontrolled.player.x
         );
     }
 

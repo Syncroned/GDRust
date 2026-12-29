@@ -177,6 +177,8 @@ mod tests {
                 InputState {
                     jump_held: hold,
                     player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
                 },
                 1.0 / 240.0,
             );

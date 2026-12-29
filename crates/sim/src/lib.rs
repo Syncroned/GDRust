@@ -265,6 +265,10 @@ impl PhysicsKernel for Box<dyn PhysicsKernel> {
 pub struct InputState {
     pub jump_held: bool,
     pub player2_jump_held: bool,
+    /// Geometry Dash 2.2 platformer directional input (PlayerButton::Left).
+    pub move_left_held: bool,
+    /// Geometry Dash 2.2 platformer directional input (PlayerButton::Right).
+    pub move_right_held: bool,
 }
 
 /// Non-canonical scaffold kernel. It deliberately does not approximate Geometry Dash movement;
@@ -390,7 +394,7 @@ mod tests {
             for sample in oracle.samples.iter().skip(1) {
                 simulation.step(InputState {
                     jump_held: held,
-                    player2_jump_held: false,
+                    ..InputState::default()
                 });
                 assert_eq!(simulation.state.tick, u64::from(sample.tick), "{fixture} tick");
                 for (field, actual, expected) in [

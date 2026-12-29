@@ -43,7 +43,7 @@ Not implemented:
 - Toggle orb behavior; rotated spider pad/orb orientation remains harness-limited; dash interaction with slopes, objects and mode-specific cases. Teleport portals/orbs have a decompilation-backed first implementation but remain oracle-unvalidated.
 - General object collision for non-cube modes.
 - Full dual-mode object/mode interaction beyond foundational cube boundary, circular-hazard, yellow-pad, rectangular-solid, mini-portal and ship-portal probes.
-- Platformer movement.
+- Complete platformer movement: reversal/turnaround acceleration, exact terminal-velocity oscillation, ice, sliding, side-collision response and non-cube platformer interactions.
 - Checkpoints/respawning.
 - Trigger timing interactions; the standalone trigger runtime foundation is not yet oracle-validated or integrated into physics collision.
 
@@ -152,7 +152,7 @@ Reset trigger3618 has a foundational collectable-reset coupling: grouped collect
 
 Time Warp trigger1935 now has a foundational fixed-step coupling: key120 replaces the persistent runtime time multiplier and subsequent player, camera and trigger time advance by scaled fixed-step durations. Exact original frame-time accumulation, death-animation timing, negative/zero values, audio synchronization and checkpoint persistence are not yet oracle-validated.
 
-Player Control trigger1932 has a foundational key540 coupling: activation schedules one-tick jump-button releases before the next fixed step, including decompiled inverted key138/key200 primary/secondary routing. This reproduces the input-interruption shape needed by continuous-thrust modes in unit tests, but key541 platformer releases, key542 rotation interruption, key543 player commands, secondary-crossing activation identity and exact same-tick ordering remain reconstruction-backed rather than oracle-validated.
+Player Control trigger1932 has a foundational key540 coupling: activation schedules one-tick jump-button releases before the next fixed step, including decompiled inverted key138/key200 primary/secondary routing. This reproduces the input-interruption shape needed by continuous-thrust modes in unit tests, but key542 rotation interruption, key543 player commands, secondary-crossing activation identity and exact same-tick ordering remain reconstruction-backed rather than oracle-validated.
 
 Negative object-scale collision probes established two additional original-engine quirks. Rectangular solids with either negative axis scale pass through the player instead of using absolute dimensions. Explicit-radius circular hazards scale by the signed maximum object-axis scale: one negative axis can be dominated by the other positive axis, while jointly negative scales produce a nonpositive radius and no circular hazard. Positive-scale oracle regressions are unchanged. Dynamic regrouped negative-scale objects and radius-dependent edge cases remain incompletely validated.
 
@@ -178,3 +178,9 @@ Physical and trigger multi-target teleport selection is implemented from the ori
 Dynamic rotation now participates in rectangular solid/hazard collision with the same reconstructed rule as static objects: arbitrary angles keep their unrotated axis-aligned dimensions, while exact quarter turns transpose width and height. A machine-oracle `setObject` probe of object 1568 confirms death timing changes for 90/270 degrees but not 45 degrees. Warped shapes and dynamic interaction-object rotation remain approximations.
 
 Object 2064 is no longer imported as a teleport entrance: direct machine-oracle probing showed no entrance activation, matching its exit/target-only role. Grouped-target resolution now uses object 2902 as the entrance and a nonphysical positioned object as the target in regression tests.
+
+## Platformer horizontal movement foundation
+
+The x64 machine-translated executable exposes the correct platformer layout (`m_isPlatformer` byte2936, horizontal velocity double2816, holding-right/holding-left bytes2824/2825). Oracle-validated flat-ground cube behavior now includes rightward acceleration of exactly0.45 velocity units per 60 Hz frame, speed-derived terminal clamping, directional-input priority with release fallback, and the release-friction ramp observed in the executable: effective coefficient0.18 increasing by0.162 per frame to0.9, with velocities below0.01 units/frame zeroed. The regression fixtures `platformer_cube_hold_right.json` and `platformer_cube_right_release.json` match oracle x positions through their recorded traces. Header key `kA22` enables platformer horizontal movement in application-run levels, and Player Control key541 now releases/latches directional input using the reconstructed button-release semantics.
+
+Remaining platformer gaps are substantial: initial left-facing turnaround has a direction-flip transient, opposite-input acceleration is stronger than same-direction acceleration, terminal velocity oscillates rather than hard-clamping, ice/sliding/wall response and non-cube interactions are not yet implemented.

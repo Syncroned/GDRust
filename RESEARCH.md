@@ -363,7 +363,7 @@ The translated executable uses x64 object layouts rather than the 32-bit-layout 
 
 
 
-Player Control trigger1932 decompilation: keys540–543 map to release jump, release platformer buttons 5/2/3, stop rotation and player command543. Keys138/200 use the same inverted routing shape as other player-selecting triggers in the decompilation: key138 suppresses all primary/secondary actions, key200 suppresses primary while leaving secondary, and neither key applies the action to both players. Platformer releases only run when the game-layer platformer flag is active.
+Player Control trigger1932 decompilation: keys540–543 map to release jump, release platformer buttons 5/2/3, stop rotation and player command543. The exact player routing truth table is documented below; key541 directional release is now coupled to the reconstructed platformer input latch, while keys542–543 remain unimplemented. Platformer releases only run when the game-layer platformer flag is active in the original.
 
 Gravity Trigger2066 decompilation: key148 is clamped to 0.1–2.0 and absent/small values become 0.1. Keys138/200 are inverted player-exclusion flags when key201 is false: key138 false applies player1 and key200 false applies player2. When key201 is true, only the player whose crossing activated the trigger receives the multiplier.
 
@@ -373,6 +373,10 @@ Smooth teleport key55 is camera easing, not player interpolation. Decompiled `te
 
 
 Dual teleport oracle probe: with a dual portal, long ceiling solid and unlinked blue teleport at `(100,15)`, both cube players activate the same teleport independently one tick apart when their rectangles overlap it. A shared portal latch is therefore incorrect. The inverted companion retains `onGround` for nine ticks after teleporting away from its ceiling support, matching the dual ground-grace countdown rather than ordinary immediate airborne state.
+
+## Platformer executable layout and input probes
+
+ARM structure offsets do not apply to the x64 translated executable. Oracle probing against the generated x64 image established: platformer horizontal velocity double2816, holding-right byte2824, holding-left byte2825, direction-priority byte2826, and platformer-mode byte2936. `pushButton`/`releaseButton` are x64 functions at5202432/5203136. Corrected probes show flat-ground right acceleration of0.1125 velocity units per240 Hz tick (0.45 per60 Hz frame), an oracle release-friction ramp, and latest-still-held directional priority with fallback to the other held direction. These facts back the first platformer movement implementation; turnaround, terminal oscillation, ice, sliding and side collision remain unresolved.
 
 ## Player Control trigger routing
 

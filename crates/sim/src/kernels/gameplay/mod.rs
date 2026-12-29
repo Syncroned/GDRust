@@ -229,6 +229,20 @@ impl GameplayKernel {
         }
     }
 
+    pub fn set_platformer(&mut self, platformer: bool) {
+        self.cube.set_platformer(platformer);
+        self.secondary_cube.set_platformer(platformer);
+    }
+
+    pub fn release_platformer_directions(&mut self, primary: bool, secondary: bool) {
+        if primary {
+            self.cube.release_platformer_directions();
+        }
+        if secondary {
+            self.secondary_cube.release_platformer_directions();
+        }
+    }
+
     /// Synchronize trigger-controlled solid and hazard geometry into every mode kernel.
     ///
     /// Static geometry remains in each kernel's broad-phase list; only grouped objects are
@@ -1135,6 +1149,8 @@ impl GameplayKernel {
         let secondary_input = InputState {
             jump_held: input.jump_held || input.player2_jump_held,
             player2_jump_held: false,
+            move_left_held: false,
+            move_right_held: false,
         };
         match self.secondary_active_mode {
             GameMode::Cube => self.secondary_cube.step(&mut dual, secondary_input, dt_seconds),
