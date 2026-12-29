@@ -35,7 +35,7 @@ Implemented and test-covered:
 - Oracle-probed green gravity modulator behavior, including per-tick gravity toggling and velocity halving.
 - Oracle-validated normal-gravity and inverse-gravity spider pad teleport behavior plus airborne spider-orb input teleport, including normal and inverse orientation-imposed gravity targets and the spider-specific 27x27 outer interaction rectangle.
 - Oracle-backed mirror-portal state transitions and horizontal screen-mirror projection support.
-- Oracle-validated foundational platformer movement: `kA22` activation, mode-independent directional acceleration/reversal across all eight modes, release friction, terminal overshoot oscillation, bidirectional wall/ceiling stopping, left-boundary death, foundational dynamic force blocks with oracle-backed sliding/input interaction and circular overlap, jumping while moving, property137 ice-block acceleration/friction and Player Control key541 input release.
+- Oracle-validated foundational platformer movement: `kA22` activation, mode-independent directional acceleration/reversal across all eight modes, release friction, terminal overshoot oscillation, bidirectional wall/ceiling stopping, narrow platform-edge support with twelve-tick coyote jump availability, left-boundary death, foundational dynamic force blocks with oracle-backed sliding/input interaction and circular overlap, jumping while moving, property137 ice-block acceleration/friction and Player Control key541 input release.
 - Oracle-validated foundational cube dual-portal behavior: activation copies the primary player into an opposite-gravity companion, steps that companion once on the activation tick, reproduces dual flat-boundary velocity accumulation, independent ship-mode, mini-portal, rectangular-solid and yellow-pad activation, hazard/death-plane propagation, and exit portals preserve the touching player's state (the companion winning simultaneous overlap).
 - Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence; the corresponding unrotated descending platformer 30x30, 60x30 and 60x15 traces are also oracle-matched, including aspect-dependent horizontal response, endpoint separation quirks and one validated buffered jump/right-input sequence.
 - Decompilation-backed flying-mode ring coefficients plus prior-contact touched-ring ordering and teleport portal/orb target resolution, all explicitly marked oracle-unvalidated.
@@ -81,7 +81,7 @@ Not implemented / not canonical yet:
 Latest verification after camera-trigger/rendering work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 116 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 248 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 

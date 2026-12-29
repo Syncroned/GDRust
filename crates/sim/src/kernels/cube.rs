@@ -1,9 +1,10 @@
 use crate::kernels::static_collision::{
-    collide_rectangular_objects, destroy_breakable_side_contacts,
+    collide_rectangular_objects, collide_rectangular_objects_platformer,
+    destroy_breakable_side_contacts,
 };
 use crate::world::{
-    boxes_overlap, player_outer_box_scaled, CollisionList, HazardObject, JumpPad, JumpRing,
-    PadKind, RingKind, SlopeObject,
+    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
+    player_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState};
 
@@ -40,6 +41,7 @@ pub struct CubeKernel {
     ground_contact: bool,
     solid_support_contact: bool,
     ground_grace_ticks: u32,
+    platformer_coyote_ticks: u8,
     ground_state_initialized: bool,
     previous_upside_down: bool,
     pub platformer_motion: PlatformerMotion,
@@ -82,6 +84,7 @@ impl CubeKernel {
             ground_contact: false,
             solid_support_contact: false,
             ground_grace_ticks: 0,
+            platformer_coyote_ticks: 0,
             ground_state_initialized: false,
             previous_upside_down: false,
             platformer_motion: PlatformerMotion::default(),
@@ -521,7 +524,11 @@ impl CubeKernel {
             }
         }
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Cube);
-        let landed = collide_rectangular_objects(state, &self.solids, &self.hazards);
+        let landed = if self.platformer_motion.enabled {
+            collide_rectangular_objects_platformer(state, &self.solids, &self.hazards)
+        } else {
+            collide_rectangular_objects(state, &self.solids, &self.hazards)
+        };
         self.update_platformer_surface(state);
         landed
     }
@@ -532,6 +539,7 @@ impl CubeKernel {
         self.on_slope = false;
         self.ground_contact = false;
         self.ground_grace_ticks = 0;
+        self.platformer_coyote_ticks = 0;
         self.solid_support_contact = false;
     }
 
@@ -556,6 +564,11 @@ impl PhysicsKernel for CubeKernel {
         if !self.ground_state_initialized {
             self.ground_contact = state.on_ground;
             self.ground_grace_ticks = if state.on_ground { 10 } else { 0 };
+            self.platformer_coyote_ticks = if state.on_ground && self.platformer_motion.enabled {
+                12
+            } else {
+                0
+            };
             self.ground_state_initialized = true;
             self.previous_upside_down = state.upside_down;
         }
@@ -612,6 +625,7 @@ impl PhysicsKernel for CubeKernel {
             state.on_ground = false;
             self.ground_contact = false;
             self.ground_grace_ticks = 0;
+            self.platformer_coyote_ticks = 0;
             if fresh_press
                 && !state.mini
                 && (!self.platformer_motion.enabled || !buffered_slope_jump)
@@ -708,11 +722,30 @@ impl PhysicsKernel for CubeKernel {
         if ring_activated || pad_activated {
             support_contact = false;
         }
+        let rectangular_support_contact = support_contact;
         support_contact |= self.on_slope;
         self.ground_contact = support_contact && !(state.dual_active && boundary_support);
         self.solid_support_contact = static_support && support_contact;
+        if self.on_slope {
+            // Slope contact does not participate in platformer coyote timing: oracle
+            // traces expose the alternating contact/airborne state immediately.
+            self.platformer_coyote_ticks = 0;
+        }
         if support_contact {
             self.ground_grace_ticks = 10;
+            if rectangular_support_contact && !self.on_slope {
+                self.platformer_coyote_ticks = 12;
+            }
+        } else if ring_activated || pad_activated {
+            self.platformer_coyote_ticks = 0;
+            state.on_ground = false;
+        } else if self.platformer_motion.enabled && self.platformer_coyote_ticks > 0 {
+            // Platformer mode keeps the original jump-available ground latch for twelve
+            // 240 Hz ticks (three 60 Hz frames) after support disappears. Vertical gravity
+            // still integrates during that latch, so this is coyote timing rather than
+            // physical contact.
+            state.on_ground = true;
+            self.platformer_coyote_ticks -= 1;
         } else if state.upside_down && self.ground_grace_ticks > 0 {
             self.ground_grace_ticks -= 1;
             if self.ground_grace_ticks == 0 {
@@ -1664,7 +1697,7 @@ mod platformer_slope_tests {
             ..PlayerState::default()
         };
         for sample in oracle.samples.iter().skip(1) {
-            let jump_held = jump_active_from.is_some_and(|tick| u64::from(state.tick) + 1 >= tick);
+            let jump_held = jump_active_from.is_some_and(|tick| state.tick + 1 >= tick);
             kernel.step(
                 &mut state,
                 InputState {
@@ -1741,5 +1774,64 @@ mod platformer_slope_tests {
             30.0,
             Some(91),
         );
+    }
+
+    #[test]
+    fn matches_platformer_coyote_jump_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_coyote_jump.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        for x in [-60.0, -30.0, 0.0, 30.0, 60.0] {
+            kernel
+                .solids
+                .push(SolidBox::from_level_center(x, 135.0, 30.0, 30.0));
+        }
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            let jump_held = state.tick + 1 >= 100;
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held,
+                    move_right_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                state.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                state.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                state.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                state.tick
+            );
+        }
     }
 }
