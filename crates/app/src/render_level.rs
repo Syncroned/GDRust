@@ -249,6 +249,11 @@ fn part_tint(
     rgba
 }
 
+fn invisible_object_opacity(center_x: f32, player_x: f32) -> f32 {
+    let proximity = (1.0 - (center_x - player_x).abs() / 120.0).clamp(0.0, 1.0);
+    0.05 + 0.9 * proximity
+}
+
 fn part_channel(role: &str, primary: i32, secondary: i32) -> i32 {
     if role == "detail" && secondary >= 0 {
         secondary
@@ -383,9 +388,6 @@ let mut render_objects = Vec::new();
 let mut text_objects = Vec::new();
 for object in &package.level.objects {
     let Some(id) = object.id() else { continue };
-    if GAMEPLAY_INVISIBLE_OBJECT_IDS.contains(&id) {
-        continue;
-    }
     if id == 914 {
         text_objects.push(object);
         continue;
@@ -697,6 +699,12 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         );
                     }
                     tint[3] *= object_alpha;
+                    if GAMEPLAY_INVISIBLE_OBJECT_IDS.contains(&object.id().unwrap_or(-1)) {
+                        tint[3] *= invisible_object_opacity(
+                            base_x + dynamic_position[0] + rotated_center_x,
+                            player_state.x as f32,
+                        );
+                    }
                     tint
                 },
                 screen_space: ui_position.is_some(),
@@ -954,7 +962,10 @@ println!(
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_area_tints, apply_group_pulses, level_color_channels, pulse_rgb, scaled_hsv};
+    use super::{
+        apply_area_tints, apply_group_pulses, invisible_object_opacity, level_color_channels,
+        pulse_rgb, scaled_hsv,
+    };
     use gd_sim::{HsvAdjust, PulseEffect};
 
     fn pulse(progress_time: f64) -> PulseEffect {
@@ -982,6 +993,14 @@ mod tests {
     }
 
 
+
+
+    #[test]
+    fn invisible_objects_flash_by_horizontal_player_proximity() {
+        assert_eq!(invisible_object_opacity(100.0, -20.0), 0.05);
+        assert!((invisible_object_opacity(100.0, 100.0) - 0.95).abs() < 0.000_001);
+        assert!((invisible_object_opacity(100.0, 160.0) - 0.5).abs() < 0.000_001);
+    }
 
     #[test]
     fn area_rgb_tint_lerps_toward_channel_color() {

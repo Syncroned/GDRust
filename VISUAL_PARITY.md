@@ -74,7 +74,7 @@ The renderer can produce recognizable static object compositions for local compa
 - Pulse trigger rendering now applies RGB and HSV pulse envelopes to targeted color channels and object groups, including progress-scaled HSV strength, sequential same-target composition, exclusive replacement state from the trigger runtime, and main/detail-only gates.
 - Area Tint trigger rendering now consumes per-object runtime tint state: RGB tints lerp toward live referenced channels by distance-scaled strength, HSV tints use progress-scaled transforms, and main/detail-only gates match the reconstructed slot filtering.
 
-- Editor-only invisible block/object ids are now omitted from gameplay rendering, and object key96 suppresses glow sprites.
+- Gameplay-invisible block/object ids now render with the reconstructed proximity flash: horizontal player distance within 120 units interpolates opacity from a 0.05 faint ghost to 0.95 near the player, and object key96 suppresses glow sprites.
 
 
 
