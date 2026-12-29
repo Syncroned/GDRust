@@ -18,6 +18,7 @@ pub struct PlatformerMotion {
     sliding: bool,
     pending_force_acceleration: f64,
     slope_engaged: bool,
+    slope_ascending: bool,
 }
 
 impl Default for PlatformerMotion {
@@ -34,6 +35,7 @@ impl Default for PlatformerMotion {
             sliding: false,
             pending_force_acceleration: 0.0,
             slope_engaged: false,
+            slope_ascending: false,
         }
     }
 }
@@ -114,6 +116,10 @@ impl PlatformerMotion {
 
     pub fn set_slope_engaged(&mut self, engaged: bool) {
         self.slope_engaged = engaged;
+    }
+
+    pub fn set_slope_ascending(&mut self, ascending: bool) {
+        self.slope_ascending = ascending;
     }
 
     pub fn step(
@@ -216,7 +222,20 @@ impl PlatformerMotion {
                 }
             }
         }
-        if self.slope_engaged {
+        if self.slope_engaged && self.slope_ascending && self.x_velocity_per_frame != 0.0 {
+            // Constant-magnitude horizontal drag pinned from oracle ascent probes:
+            // exactly 0.647 units/60Hz-frame opposing motion, independent of velocity,
+            // slope ratio and input state. With input held this nets the observed
+            // 0.197/frame magnitude loss against the 0.45/frame input acceleration.
+            // Descending traversal does not exhibit this drag in the oracle.
+            let drag = 0.647 * dt_frames;
+            if self.x_velocity_per_frame.abs() <= drag {
+                self.x_velocity_per_frame = 0.0;
+            } else {
+                self.x_velocity_per_frame -= self.x_velocity_per_frame.signum() * drag;
+            }
+        }
+        if self.slope_engaged && !self.slope_ascending {
             self.x_velocity_per_frame *= 0.998_312_5;
         }
         state.velocity_x = self.x_velocity_per_frame * 60.0;

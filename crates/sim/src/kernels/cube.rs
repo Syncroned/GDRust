@@ -40,6 +40,7 @@ pub struct CubeKernel {
     slope_jump_buffered: bool,
     slope_cap_cooldown: u8,
     platformer_slope_engaged: bool,
+    platformer_slope_ascending: bool,
     platformer_slope_separation_applied: bool,
     platformer_dash_wall_contact: bool,
     ground_contact: bool,
@@ -87,6 +88,7 @@ impl CubeKernel {
             slope_jump_buffered: false,
             slope_cap_cooldown: 0,
             platformer_slope_engaged: false,
+            platformer_slope_ascending: false,
             platformer_slope_separation_applied: false,
             platformer_dash_wall_contact: false,
             ground_contact: false,
@@ -523,7 +525,15 @@ impl CubeKernel {
                 state.velocity_y = if ceiling { slope_fall_velocity } else { -slope_fall_velocity };
                 state.on_ground = false;
             } else if can_snap {
-                if self.platformer_motion.enabled && self.platformer_slope_engaged && ratio >= 0.75
+                // Ascent is velocity-direction-relative surface climbing: the snap
+                // target rises while the player remains horizontally engaged.
+                self.platformer_slope_ascending = self.platformer_slope_engaged
+                    && was_on_slope
+                    && target_world > self.last_slope_target + 0.000_001;
+                if self.platformer_motion.enabled
+                    && self.platformer_slope_engaged
+                    && ratio >= 0.75
+                    && !self.platformer_slope_ascending
                 {
                     self.platformer_motion.x_velocity_per_frame *= 0.5;
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
@@ -771,6 +781,8 @@ impl PhysicsKernel for CubeKernel {
         if self.platformer_motion.enabled {
             self.platformer_motion
                 .set_slope_engaged(self.platformer_slope_engaged);
+            self.platformer_motion
+                .set_slope_ascending(self.platformer_slope_ascending);
             self.platformer_motion
                 .step(state, input, dt_seconds, self.speed_units_per_second);
         } else {
@@ -2355,8 +2367,8 @@ mod platformer_slope_tests {
     /// halving cadence/strength differs from the every-snap-tick halving that matches
     /// validated steep rightward descents. Matching it requires the decompiled
     /// `collidedWithSlopeInternal` strip logic.
+    #[ignore = "first-contact horizontal divergence is geometric strip-response physics, not drag: x error at first ascent tick is invariant to drag coefficient"]
     #[test]
-    #[ignore = "requires decompiled strip-based slope collision port"]
     fn matches_platformer_slope_leftward_ascent_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/platformer_cube_slope_left.json"
