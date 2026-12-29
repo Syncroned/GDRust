@@ -129,3 +129,16 @@ Supporting optimizations added for this measurement:
 - dynamic collision synchronization is horizontally windowed around the player because only player-near interaction geometry can affect gameplay.
 
 The windowed/cached dynamic path is a performance-oriented reconstruction and still requires oracle validation for fast long-distance animated collision geometry.
+
+### Renderer startup/compositing snapshot
+
+Release-build measurements on the session VM, 640×360 output, externally supplied HD assets:
+
+| Level | Objects | Wall time |
+|---|---:|---:|
+| `gamemode-test.gmd` | 115 | 0.47 s |
+| `signal-drift.gmd` | 79,199 | 0.61 s |
+
+These are cold CLI render invocations, so they include GMD parsing, sprite-sheet extraction, runtime-generated glow synthesis, trigger precomputation and one headless wgpu compositing pass. They are not sustained in-game frame-rate measurements.
+
+A repeat runtime-orchestration benchmark after the trigger-state additions measured `signal-drift.gmd` at 497.8 µs/tick (2,009 fixed steps/s) for 1,000 steps. The ±1000-unit dynamic-collision insertion window is retained because insertion uses each object's transformed position and scaled width every dirty tick; objects that teleport or move into range are inserted before they can intersect normal player movement. Removing the window reduced throughput to about680 steps/s without a known correctness benefit. Rotated/warped collision dimensions still make this broad-phase approximate.
