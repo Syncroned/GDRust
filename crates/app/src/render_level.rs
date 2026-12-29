@@ -410,6 +410,12 @@ for object in &package.level.objects {
     let Some(visual) = visuals.get(&(id as u32)) else {
         continue;
     };
+    // Editor-only button icon textures (edit_*Btn) mark trigger/gameplay-invisible objects.
+    // In gameplay these objects render nothing; unimplemented trigger families otherwise
+    // leak their editor icons into the scene.
+    if visual.texture_name.starts_with("edit_") {
+        continue;
+    }
     if scene_objects
         .get(&object.ordinal)
         .is_some_and(|scene_object| !scene_object.active)
