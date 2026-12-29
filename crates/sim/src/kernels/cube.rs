@@ -2,8 +2,8 @@ use crate::kernels::static_collision::{
     collide_rectangular_objects, destroy_breakable_side_contacts,
 };
 use crate::world::{
-    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
-    player_outer_box_scaled,
+    boxes_overlap, player_outer_box_scaled, CollisionList, HazardObject, JumpPad, JumpRing,
+    PadKind, RingKind, SlopeObject,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState};
 
@@ -32,6 +32,7 @@ pub struct CubeKernel {
     dash_input_consumed: bool,
     on_slope: bool,
     last_slope_target: f64,
+    last_slope_ratio: f64,
     slope_jump_buffered: bool,
     slope_cap_cooldown: u8,
     platformer_slope_engaged: bool,
@@ -73,6 +74,7 @@ impl CubeKernel {
             dash_input_consumed: false,
             on_slope: false,
             last_slope_target: 0.0,
+            last_slope_ratio: 0.0,
             slope_jump_buffered: false,
             slope_cap_cooldown: 0,
             platformer_slope_engaged: false,
@@ -111,10 +113,18 @@ impl CubeKernel {
         } * if scale == 1.0 { 1.0 } else { 0.8 };
         match kind {
             PadKind::Gravity => {
-                if upside_down { base } else { -base }
+                if upside_down {
+                    base
+                } else {
+                    -base
+                }
             }
             _ => {
-                if upside_down { -base } else { base }
+                if upside_down {
+                    -base
+                } else {
+                    base
+                }
             }
         }
     }
@@ -153,38 +163,75 @@ impl CubeKernel {
         let mini = scale != 1.0;
         let magnitude = match kind {
             RingKind::Yellow | RingKind::Green => {
-                if mini { 8.944 } else { 11.18 }
+                if mini {
+                    8.944
+                } else {
+                    11.18
+                }
             }
             RingKind::Pink => {
-                if mini { 6.44 } else { 8.05 }
+                if mini {
+                    6.44
+                } else {
+                    8.05
+                }
             }
             RingKind::Gravity => {
-                if mini { 3.577 } else { 4.472 }
+                if mini {
+                    3.577
+                } else {
+                    4.472
+                }
             }
             RingKind::Black => 15.0,
             RingKind::Red => {
-                if mini { 12.343 } else { 15.428 }
+                if mini {
+                    12.343
+                } else {
+                    15.428
+                }
             }
             RingKind::Dash | RingKind::GravityDash => 0.0,
         };
         match kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Red => {
-                if upside_down { -magnitude } else { magnitude }
+                if upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                }
             }
             RingKind::Gravity => {
-                if upside_down { magnitude } else { -magnitude }
+                if upside_down {
+                    magnitude
+                } else {
+                    -magnitude
+                }
             }
             RingKind::Green => {
-                if upside_down { -magnitude } else { magnitude }
+                if upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                }
             }
             RingKind::Black => {
-                if upside_down { magnitude } else { -magnitude }
+                if upside_down {
+                    magnitude
+                } else {
+                    -magnitude
+                }
             }
             RingKind::Dash | RingKind::GravityDash => magnitude,
         }
     }
 
-    fn collide_rings(&mut self, state: &mut PlayerState, input: InputState, _fresh_press: bool) -> bool {
+    fn collide_rings(
+        &mut self,
+        state: &mut PlayerState,
+        input: InputState,
+        _fresh_press: bool,
+    ) -> bool {
         if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
             return false;
         }
@@ -240,10 +287,19 @@ impl CubeKernel {
         let radius = 15.0 * state.scale;
         // Engaged descents continue along the edge line beyond the rectangular end.
         // The wide query is only a broad-phase allowance; endpoint transfer is handled below.
-        let line_extension = if was_on_slope { 200.0 } else { 0.0 };
+        let line_extension = if was_on_slope && !self.platformer_motion.enabled {
+            200.0
+        } else {
+            0.0
+        };
+        let broad_platformer_slack = if self.platformer_motion.enabled {
+            1.3
+        } else {
+            0.0
+        };
         let slope_contact_outer = crate::world::SolidBox {
-            left: outer.left - line_extension,
-            right: outer.right + line_extension,
+            left: outer.left - line_extension - broad_platformer_slack,
+            right: outer.right + line_extension + broad_platformer_slack,
             bottom: outer.bottom,
             top: outer.top,
             breakable: false,
@@ -251,17 +307,38 @@ impl CubeKernel {
         };
         let mut contacted = false;
         for slope in self.slopes.overlapping(slope_contact_outer) {
-            if !boxes_overlap(slope.bounds, slope_contact_outer) && !was_on_slope {
-                continue;
-            }
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
                 / (slope.bounds.right - slope.bounds.left)) as f32;
+            let platformer_edge_slack = if self.platformer_motion.enabled {
+                (self.speed_units_per_second / 240.0) as f32 * (1.0 - ratio).max(0.0)
+            } else {
+                0.0
+            };
+            let narrow_contact_outer = crate::world::SolidBox {
+                left: outer.left - f64::from(platformer_edge_slack),
+                right: outer.right + f64::from(platformer_edge_slack),
+                ..outer
+            };
+            if !boxes_overlap(slope.bounds, narrow_contact_outer)
+                && !(was_on_slope && !self.platformer_motion.enabled)
+            {
+                continue;
+            }
             let slope_angle = ratio.atan();
+            self.last_slope_ratio = f64::from(ratio);
             let surface = slope.surface_y(state.x);
             let radius_on_slope = radius as f32 / slope_angle.cos();
             let uncapped_target = surface as f32 + radius_on_slope;
             let cap_target = slope.bounds.top as f32 + radius as f32;
-            let cap_hysteresis = if ratio < 0.35 { 0.1 } else { 0.5 };
+            let cap_hysteresis = if ratio < 0.35 {
+                if self.platformer_motion.enabled {
+                    0.0
+                } else {
+                    0.1
+                }
+            } else {
+                0.5
+            };
             let capped_region = uncapped_target > cap_target - cap_hysteresis;
             let mut target = uncapped_target;
             target = target.min(cap_target);
@@ -292,15 +369,18 @@ impl CubeKernel {
                     state.y < target
                 };
             if past_floor_endpoint {
-                let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
+                let slope_fall_velocity =
+                    (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
+                        / 1000.0;
                 state.velocity_y = -slope_fall_velocity;
                 state.on_ground = false;
             } else if can_snap {
-                if self.platformer_motion.enabled && self.platformer_slope_engaged {
+                if self.platformer_motion.enabled && self.platformer_slope_engaged && ratio >= 0.75
+                {
                     self.platformer_motion.x_velocity_per_frame *= 0.5;
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
                 }
-                self.platformer_slope_engaged = true;
+                self.platformer_slope_engaged = ratio >= 0.75;
                 state.y = target;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
@@ -321,7 +401,9 @@ impl CubeKernel {
                     };
                 }
             } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
-                let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
+                let slope_fall_velocity =
+                    (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
+                        / 1000.0;
                 state.velocity_y = -slope_fall_velocity;
                 state.on_ground = false;
                 if self.platformer_motion.enabled
@@ -335,11 +417,17 @@ impl CubeKernel {
                     // loss; persistent drag is applied by the platformer controller.
                     self.platformer_motion.x_velocity_per_frame *= 0.979_152_297_2;
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
-                    state.x += (self.platformer_motion.x_velocity_per_frame - before)
-                        * dt_seconds
-                        * 60.0;
+                    state.x +=
+                        (self.platformer_motion.x_velocity_per_frame - before) * dt_seconds * 60.0;
                 }
             }
+        }
+        if !contacted && was_on_slope && self.platformer_motion.enabled {
+            let slope_fall_velocity =
+                (self.speed_units_per_second / 60.0 * self.last_slope_ratio * 1000.0).round()
+                    / 1000.0;
+            state.velocity_y = -slope_fall_velocity;
+            state.on_ground = false;
         }
         self.on_slope = contacted;
         // Slope engagement survives the original's one-tick slope-fall airborne cadence for
@@ -498,7 +586,8 @@ impl PhysicsKernel for CubeKernel {
         if self.platformer_motion.enabled {
             self.platformer_motion
                 .set_slope_engaged(self.platformer_slope_engaged);
-            self.platformer_motion.step(state, input, dt_seconds, self.speed_units_per_second);
+            self.platformer_motion
+                .step(state, input, dt_seconds, self.speed_units_per_second);
         } else {
             let dx = (self.speed_units_per_second * dt_seconds) as f32;
             state.x = ((state.x as f32) + dx) as f64;
@@ -888,7 +977,11 @@ mod tests {
         let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
         let mut state = PlayerState {
             x: oracle.samples.first().map(|sample| sample.x).unwrap_or(0.0),
-            y: oracle.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+            y: oracle
+                .samples
+                .first()
+                .map(|sample| sample.y)
+                .unwrap_or(105.0),
             ..PlayerState::default()
         };
         for sample in oracle.samples.iter().skip(1) {
@@ -946,9 +1039,9 @@ mod tests {
     fn matches_translated_executable_platformer_ice_movement() {
         let mut kernel = CubeKernel::normal_speed();
         kernel.platformer_motion.set_on_ice(true);
-        kernel.solids.push(
-            SolidBox::from_level_center(0.0, -15.0, 1000.0, 30.0).with_ice(true),
-        );
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(0.0, -15.0, 1000.0, 30.0).with_ice(true));
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_ice.json"),
             kernel,
@@ -1012,9 +1105,9 @@ mod tests {
     #[test]
     fn matches_translated_executable_platformer_ice_block_movement() {
         let mut kernel = CubeKernel::normal_speed();
-        kernel.solids.push(
-            SolidBox::from_level_center(150.0, 0.0, 300.0, 30.0).with_ice(true),
-        );
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(150.0, 0.0, 300.0, 30.0).with_ice(true));
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_ice_block.json"),
             kernel,
@@ -1339,12 +1432,14 @@ mod tests {
         .unwrap();
         for case in &oracle.cases {
             let mut kernel = CubeKernel::normal_speed();
-            kernel.solids.push(crate::world::SolidBox::from_level_center(
-                case.center_x,
-                30.0,
-                30.0,
-                30.0,
-            ));
+            kernel
+                .solids
+                .push(crate::world::SolidBox::from_level_center(
+                    case.center_x,
+                    30.0,
+                    30.0,
+                    30.0,
+                ));
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -1375,8 +1470,16 @@ mod tests {
                         expected
                     );
                 }
-                assert_eq!(state.on_ground, sample.on_ground, "x{} tick {} ground", case.center_x, sample.tick);
-                assert_eq!(state.dead, sample.dead, "x{} tick {} dead", case.center_x, sample.tick);
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "x{} tick {} ground",
+                    case.center_x, sample.tick
+                );
+                assert_eq!(
+                    state.dead, sample.dead,
+                    "x{} tick {} dead",
+                    case.center_x, sample.tick
+                );
             }
         }
     }
@@ -1399,9 +1502,11 @@ mod tests {
         .unwrap();
         for case in &oracle.cases {
             let mut kernel = CubeKernel::normal_speed();
-            kernel.solids.push(crate::world::SolidBox::from_level_center(
-                178.0, 30.0, 30.0, 30.0,
-            ));
+            kernel
+                .solids
+                .push(crate::world::SolidBox::from_level_center(
+                    178.0, 30.0, 30.0, 30.0,
+                ));
             let mut state = PlayerState {
                 y: 105.0,
                 ..PlayerState::default()
@@ -1520,7 +1625,6 @@ mod tests {
             u64::MAX,
         );
     }
-
 }
 
 #[cfg(test)]
@@ -1542,16 +1646,12 @@ mod platformer_slope_tests {
         on_ground: bool,
     }
 
-    #[test]
-    fn matches_platformer_slope_entry_oracle() {
-        let oracle: Trace = serde_json::from_str(include_str!(
-            "../../../../fixtures/traces/platformer_cube_slope.json"
-        ))
-        .unwrap();
+    fn assert_platformer_slope_trace(trace: &str, width: f64, height: f64) {
+        let oracle: Trace = serde_json::from_str(trace).unwrap();
         let mut kernel = CubeKernel::normal_speed();
         kernel.set_platformer(true);
         kernel.slopes.push(crate::world::SlopeObject {
-            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            bounds: SolidBox::from_level_center(100.0, 15.0, width, height),
         });
         let mut state = PlayerState {
             y: 105.0,
@@ -1587,7 +1687,38 @@ mod platformer_slope_tests {
                 state.velocity_y,
                 sample.vy
             );
-            assert_eq!(state.on_ground, sample.on_ground, "tick {} ground", state.tick);
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                state.tick
+            );
         }
+    }
+
+    #[test]
+    fn matches_platformer_slope_entry_oracle() {
+        assert_platformer_slope_trace(
+            include_str!("../../../../fixtures/traces/platformer_cube_slope.json"),
+            30.0,
+            30.0,
+        );
+    }
+
+    #[test]
+    fn matches_platformer_wide_slope_oracle() {
+        assert_platformer_slope_trace(
+            include_str!("../../../../fixtures/traces/platformer_cube_slope_wide.json"),
+            60.0,
+            30.0,
+        );
+    }
+
+    #[test]
+    fn matches_platformer_shallow_slope_oracle() {
+        assert_platformer_slope_trace(
+            include_str!("../../../../fixtures/traces/platformer_cube_slope_shallow.json"),
+            60.0,
+            15.0,
+        );
     }
 }
