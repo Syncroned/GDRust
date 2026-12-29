@@ -55,7 +55,43 @@ fn negative_one() -> i32 {
 pub fn load_object_visuals(path: impl AsRef<Path>) -> Result<HashMap<u32, ObjectVisuals>> {
     let text =
         std::fs::read_to_string(path).map_err(|error| RenderError::Asset(error.to_string()))?;
-    parse_object_visuals(&text).map_err(|error| RenderError::Asset(error.to_string()))
+    let mut visuals =
+        parse_object_visuals(&text).map_err(|error| RenderError::Asset(error.to_string()))?;
+    apply_2_2_supplemental_visuals(&mut visuals);
+    Ok(visuals)
+}
+
+/// Hand-authored visual metadata for Geometry Dash 2.2 objects absent from the GDPlayer
+/// reference database. Dimensions follow the same GD-unit convention as the reference entries
+/// (HD texture pixels halved). Entries are inserted only when the reference table lacks them.
+fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
+    let sprite = |texture_name: &str, role: &str, w: f32, h: f32| ObjectSprite {
+        texture_name: texture_name.to_string(),
+        role: role.to_string(),
+        x: -w * 0.5,
+        y: -h * 0.5,
+        w,
+        h,
+        rot: 0.0,
+        sx: 1.0,
+        sy: 1.0,
+        flip_x: false,
+        flip_y: false,
+        off: [0.0, 0.0],
+    };
+    visuals.entry(2063).or_insert_with(|| ObjectVisuals {
+        texture_name: "checkpoint_01_001.png".to_string(),
+        color_channel: Some("base".to_string()),
+        sprites: vec![
+            sprite("checkpoint_01_glow_001.png", "glow", 24.5, 39.0),
+            sprite("checkpoint_01_001.png", "base", 17.0, 31.5),
+            sprite("checkpoint_01_color_001.png", "detail", 19.0, 33.5),
+        ],
+        default_z_layer: 5,
+        default_z_order: 9,
+        default_primary_channel: 0,
+        default_secondary_channel: -1,
+    });
 }
 
 fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVisuals>, String> {

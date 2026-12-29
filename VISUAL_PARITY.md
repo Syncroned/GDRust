@@ -10,6 +10,7 @@ Geometry Dash 2.2 rendering is the primary visual reference. The goal is elimina
 
 Implemented:
 
+- 2.2 checkpoint objects (id2063) now render through hand-authored supplemental visual metadata (base/color/glow frames at 17x31.5/19x33.5/24.5x39 GD units), verified end-to-end in a synthetic headless render; the supplemental table in `gd_render::assets` is the extension point for further 2.2 objects missing from the GDPlayer reference database.
 - Custom headless `wgpu` renderer with offscreen render targets and PNG readback.
 - External sprite-atlas/plist ingestion without committing proprietary assets.
 - Static level sprite compositing from both the compact `object.json` metadata schema and the complete gdrweb object-metadata schema, including interactive orb/pad/portal sprite compositions that were absent from the compact database. Trigger/editor-only objects are suppressed through the trigger scene rather than rendered as gameplay sprites.
