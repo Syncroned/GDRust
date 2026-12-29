@@ -57,19 +57,41 @@ Not implemented / not canonical yet:
 
 ## Verification snapshot
 
-- Workspace tests and clippy pass after the scaled-slope milestone (339 tests total, including 306 `gd_sim` tests).
-- End-to-end determinism validated: two independent 20,000-tick headless runs of `rainbow-gun.gmd` produce bit-identical player state (x30252.884765625, y99.0, alive) with full trigger orchestration active.
-- `gamemode-test.gmd` renders with correct classic-GD visual composition (background grid, textured blocks, spike glow, ground strip) through portal-driven mode transitions without faults.
-- Input-on-slope behavior oracle-validated for ship thrust, ball gravity flip, UFO hop and robot jump: discrete actions break slope contact immediately while continuous ship thrust maintains engagement. Slope-ascent horizontal drag is pinned as ratio-independent across 0.5/1.0/2.0.
+- Workspace tests pass: 295 `gd_sim` tests green, 15 ignored as documented canonical
+  targets with exact divergence points; clippy clean.
+- Canonical slope harness: two machine-oracle harness defects found and corrected
+  (`tanf` implemented as atan, `atanf` implemented as tan — both copy-paste defects).
+  All canonical slope fixtures regenerated against the corrected harness; legacy
+  pre-correction fixtures are documented noncanonical.
+- Canonical corrected-harness platformer slope validation: shallow (60x15) and wide
+  (60x30) direction-0 fixtures match the machine oracle exactly for their full
+  200-tick traces including engagement, ascent, terminal regime, crest and exit
+  launch; the steep 45-degree fixture matches through tick 98 of the ascent with
+  exact opposing force (accel x 1.4375) and doubled force-regime friction (0.1).
+- The slope angle is exactly atan(height/width) as in the original's
+  GameObject::getSlopeAngle; the earlier "effective angle transformation" was the
+  harness atanf artifact and has been removed from the engine.
+- Crest mechanics resolved: the sustained plateau is the pre-slope top strip acting
+  as solid ground (x64 memory: all slope flags clear), not slope contact.
+- End-to-end determinism validated: two independent 20,000-tick headless runs of
+  `rainbow-gun.gmd` produce bit-identical player state with full trigger orchestration.
 
 ## Immediate priorities
 
-1. Port the decompiled `collidedWithSlopeInternal` edge-strip collision routine (decomp lines 157104-158060). Steep direction-0 ascent and correctly scaled 60x30 shallow ascent are now oracle-matched, including shallow cosine terminal scaling and immediate capped-exit launch; the former "wide" fixture was harness-invalid because object `bw` did not survive slope `customSetup`. The strip port remains the critical path for wall slopes (directions 4-7), high-speed/interior penetration and general slope response. The current vertical-snap implementation remains valid for its oracle-validated cases.
-2. Extend trigger execution coverage further (lock/static camera edge cases, remaining gameplay trigger keys) and validate against machine-oracle traces where the slice permits.
-3. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison; pixel-art and editor-only object rendering nuances are documented.
-4. Resolve the portal-inversion slope contradiction documented in RESEARCH.md (canonical portal-inverted cubes pass through mismatched slopes in the x64 slice while byte-inverted cubes die; current implementation follows the fatal interpretation).
-5. Continue parser/runtime performance work while preserving complete level data.
-
+1. Complete the canonical slope port: exact `collidedWithSlopeInternal` transcription
+   including pre-slope strip collision (top strip implemented for platformer, gated
+   on slope engagement; side strips and strip inset bytes pending), the crest
+   re-contact cadence, the velocity-direction-relative `slopeUphill` inversion
+   (release slide-back), and mirrored force-regime horizontal exactness. Canonical
+   ignored targets: steep entry (tick 99), release (tick 84), leftward (tick 47).
+2. Canonical descent validation needs elevated-arrival probes: floor-level approach
+   rams the descending slope's wall corner (fatal for every non-cube mode at tick 28,
+   correctly), so real descent behavior must be probed arriving from above.
+3. Extend trigger execution coverage further and validate against machine-oracle
+   traces where the slice permits.
+4. Validate renderer batch ordering and advance generated glow, color channels,
+   background/ground geometry, animation and screenshot comparison.
+5. Resolve the portal-inversion slope contradiction documented in RESEARCH.md.
 
 ## Repository layout
 
