@@ -85,6 +85,7 @@ pub enum DynamicCollisionShape {
     TeleportPortal {
         target_x: Option<f64>,
         target_y: Option<f64>,
+        target_ordinal: Option<usize>,
         preserve_entry_offset: bool,
         keep_x: bool,
         keep_y: bool,
@@ -190,14 +191,23 @@ fn object_group_list_contains(value: Option<&str>, wanted: i32) -> bool {
     })
 }
 
-type TeleportTargetProperties = (Option<f64>, Option<f64>, bool, bool, bool, u8);
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ResolvedTeleportTarget {
+    target_x: Option<f64>,
+    target_y: Option<f64>,
+    target_ordinal: Option<usize>,
+    preserve_entry_offset: bool,
+    keep_x: bool,
+    keep_y: bool,
+    gravity_mode: u8,
+}
 
 fn teleport_target_properties(
     level: &LevelData,
     object: &gd_level::LevelObject,
     id: i32,
     level_y: f64,
-) -> Option<TeleportTargetProperties> {
+) -> Option<ResolvedTeleportTarget> {
     let bool_property = |key: &str| object.get(key) == Some("1");
     let number_property = |key: &str| {
         object
@@ -231,15 +241,14 @@ fn teleport_target_properties(
     } else {
         (None, None)
     };
-    (target_x.is_some() || target_y.is_some()).then(|| {
-        (
-            target_x,
-            target_y,
-            bool_property("351"),
-            bool_property("352"),
-            bool_property("353"),
-            number_property("354") as u8,
-        )
+    (target_x.is_some() || target_y.is_some()).then(|| ResolvedTeleportTarget {
+        target_x,
+        target_y,
+        target_ordinal: member.map(|member| member.ordinal),
+        preserve_entry_offset: bool_property("351"),
+        keep_x: bool_property("352"),
+        keep_y: bool_property("353"),
+        gravity_mode: number_property("354") as u8,
     })
 }
 
@@ -439,20 +448,14 @@ impl StaticLevelCollision {
                 })
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
                 teleport_target_properties(level, object, id, f64::from(level_y)).map(
-                    |(
-                        target_x,
-                        target_y,
-                        preserve_entry_offset,
-                        keep_x,
-                        keep_y,
-                        gravity_mode,
-                    )| DynamicCollisionShape::TeleportPortal {
-                        target_x,
-                        target_y,
-                        preserve_entry_offset,
-                        keep_x,
-                        keep_y,
-                        gravity_mode,
+                    |target| DynamicCollisionShape::TeleportPortal {
+                        target_x: target.target_x,
+                        target_y: target.target_y,
+                        target_ordinal: target.target_ordinal,
+                        preserve_entry_offset: target.preserve_entry_offset,
+                        keep_x: target.keep_x,
+                        keep_y: target.keep_y,
+                        gravity_mode: target.gravity_mode,
                         orb: hitbox.object_type == 46,
                     },
                 )
@@ -644,14 +647,8 @@ impl StaticLevelCollision {
                 }
                 out.stats.imported_toggle_orbs += 1;
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
-                let Some((
-                    target_x,
-                    target_y,
-                    preserve_entry_offset,
-                    keep_x,
-                    keep_y,
-                    gravity_mode,
-                )) = teleport_target_properties(level, object, id, f64::from(level_y))
+                let Some(target) =
+                    teleport_target_properties(level, object, id, f64::from(level_y))
                 else {
                     out.stats.unsupported_objects += 1;
                     continue;
@@ -659,12 +656,12 @@ impl StaticLevelCollision {
                 if !dynamic_collision {
                     out.teleport_portals.push(TeleportPortal {
                         collision: collision_box,
-                        target_x,
-                        target_y,
-                        preserve_entry_offset,
-                        keep_x,
-                        keep_y,
-                        gravity_mode,
+                        target_x: target.target_x,
+                        target_y: target.target_y,
+                        preserve_entry_offset: target.preserve_entry_offset,
+                        keep_x: target.keep_x,
+                        keep_y: target.keep_y,
+                        gravity_mode: target.gravity_mode,
                         orb: hitbox.object_type == 46,
                     });
                 }

@@ -322,21 +322,36 @@ impl GameplayKernel {
                 DynamicCollisionShape::TeleportPortal {
                     target_x,
                     target_y,
+                    target_ordinal,
                     preserve_entry_offset,
                     keep_x,
                     keep_y,
                     gravity_mode,
                     orb,
-                } => self.teleport_portals.push(TeleportPortal {
-                    collision,
-                    target_x,
-                    target_y,
-                    preserve_entry_offset,
-                    keep_x,
-                    keep_y,
-                    gravity_mode,
-                    orb,
-                }),
+                } => {
+                    let (target_x, target_y) = target_ordinal
+                        .and_then(|ordinal| {
+                            scene
+                                .objects
+                                .iter()
+                                .find(|object| object.ordinal == ordinal)
+                        })
+                        .map(|object| {
+                            let [x, y] = object.transformed_position();
+                            (Some(x), Some(y + 90.0))
+                        })
+                        .unwrap_or((target_x, target_y));
+                    self.teleport_portals.push(TeleportPortal {
+                        collision,
+                        target_x,
+                        target_y,
+                        preserve_entry_offset,
+                        keep_x,
+                        keep_y,
+                        gravity_mode,
+                        orb,
+                    });
+                }
                 DynamicCollisionShape::ToggleOrb {
                     target_group,
                     activate_group,
