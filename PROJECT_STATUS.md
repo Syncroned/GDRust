@@ -56,9 +56,10 @@ Not implemented / not canonical yet:
 
 ## Verification snapshot
 
-- 330 workspace tests passing, clippy clean.
+- 331 workspace tests passing (304 in `gd_sim`), clippy clean.
 - End-to-end determinism validated: two independent 20,000-tick headless runs of `rainbow-gun.gmd` produce bit-identical player state (x30252.884765625, y99.0, alive) with full trigger orchestration active.
 - `gamemode-test.gmd` renders with correct classic-GD visual composition (background grid, textured blocks, spike glow, ground strip) through portal-driven mode transitions without faults.
+- Input-on-slope behavior oracle-validated for ship thrust, ball gravity flip, UFO hop and robot jump: discrete actions break slope contact immediately while continuous ship thrust maintains engagement. Slope-ascent horizontal drag is pinned as ratio-independent across 0.5/1.0/2.0.
 
 ## Immediate priorities
 
