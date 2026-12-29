@@ -17,7 +17,7 @@ Implemented:
 - Initial background/ground color-channel rendering.
 - Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
-- Player cube sprite composited at the initial state in static probe renders.
+- Layered player icon compositing for cube/ship/UFO/ball/wave/swing primary, secondary and white detail frames, including reconstructed ship/UFO cube riders; robot/spider currently use the cube fallback pending animated composite sprites.
 - Camera zoom, offset and rotation transform support in the sprite projection path, coupled to fixed-step trigger execution in `render-level`; foundational static-camera centering and edge-camera clamps use the same runtime constraints as simulation.
 - Foundational 2.2 UISettings object layout: target/reference groups, center and edge anchoring, group-parent deltas, screen-space projection above gameplay, and removal of UI objects from collision.
 
@@ -58,7 +58,7 @@ The renderer can produce recognizable static object compositions for local compa
 
 - Static level rendering now uses level-selected tiled background/ground textures, ground line coloring, black below-ground fill, and center-based internal camera projection.
 
-- `render-level` supports optional fixed-step pre-simulation, rendering the resulting mode icon, visual rotation, mini scale, gravity flip, and follow-camera position.
+- `render-level` supports optional fixed-step pre-simulation, rendering the resulting mode icon, visual rotation, mini scale, gravity flip, and follow-camera position. Player insertion now accounts for dynamically inserted background/ground sprites, fixing the regression where opaque environment layers could completely hide the player.
 
 - Object rendering supports Geometry Dash 2.2 split-axis warp/shear transforms from keys131/132.
 

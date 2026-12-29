@@ -1,3 +1,4 @@
+mod player_icon;
 mod render_level;
 use render_level::{RenderLevelRequest, render_level_command};
 
