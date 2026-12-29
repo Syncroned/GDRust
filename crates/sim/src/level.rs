@@ -113,6 +113,19 @@ pub struct Collectible {
     pub item_id: i32,
 }
 
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TeleportCommand {
+    pub source_x: f64,
+    pub source_y: f64,
+    pub target_x: Option<f64>,
+    pub target_y: Option<f64>,
+    pub preserve_entry_offset: bool,
+    pub keep_x: bool,
+    pub keep_y: bool,
+    pub gravity_mode: u8,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TeleportPortal {
     pub collision: SolidBox,

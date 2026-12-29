@@ -169,6 +169,18 @@ struct CountWatcher {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TeleportEvent {
+    pub source_x: f64,
+    pub source_y: f64,
+    pub target_x: Option<f64>,
+    pub target_y: Option<f64>,
+    pub preserve_entry_offset: bool,
+    pub keep_x: bool,
+    pub keep_y: bool,
+    pub gravity_mode: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct CameraShake {
     elapsed: f64,
     duration: f64,
@@ -204,6 +216,7 @@ pub struct TriggerRuntime {
     pub reset_events: Vec<i32>,
     pub time_warp_events: Vec<f64>,
     pub player_control_events: Vec<(bool, bool, bool, bool)>,
+    pub teleport_events: Vec<TeleportEvent>,
     pub pulses: Vec<PulseEffect>,
     pub areas: Vec<AreaEffect>,
     pub items: HashMap<i32, i64>,
@@ -258,6 +271,7 @@ impl TriggerRuntime {
             reset_events: Vec::new(),
             time_warp_events: Vec::new(),
             player_control_events: Vec::new(),
+            teleport_events: Vec::new(),
             pulses: Vec::new(),
             areas: Vec::new(),
             items: HashMap::new(),
@@ -388,6 +402,7 @@ impl TriggerRuntime {
         self.reset_events.clear();
         self.time_warp_events.clear();
         self.player_control_events.clear();
+        self.teleport_events.clear();
         self.scene_dirty = false;
         self.collision_candidates.clear();
         let jump_released = self.touch_input_held && !jump_held;
@@ -1285,6 +1300,26 @@ impl TriggerRuntime {
                     trigger.stop_rotation,
                     trigger.player_command,
                 ));
+            }
+            TriggerKind::Teleport => {
+                let target = self
+                    .scene
+                    .objects
+                    .iter()
+                    .find(|object| {
+                        object.ordinal != trigger.ordinal && object.groups.contains(&trigger.target_group)
+                    })
+                    .map(|object| object.transformed_position());
+                self.teleport_events.push(TeleportEvent {
+                    source_x: trigger.x,
+                    source_y: trigger.y + 90.0,
+                    target_x: target.map(|position| position[0]),
+                    target_y: target.map(|position| position[1] + 90.0),
+                    preserve_entry_offset: trigger.teleport_preserve_entry_offset,
+                    keep_x: trigger.teleport_keep_x,
+                    keep_y: trigger.teleport_keep_y,
+                    gravity_mode: trigger.teleport_gravity_mode,
+                });
             }
             TriggerKind::CameraRotate => {
                 let target = if trigger.camera_rotate_additive {

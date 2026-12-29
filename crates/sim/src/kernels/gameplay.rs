@@ -757,6 +757,48 @@ impl GameplayKernel {
         }
     }
 
+
+    pub fn apply_teleport(&mut self, state: &mut PlayerState, command: crate::level::TeleportCommand) {
+        let offset_x = if command.preserve_entry_offset {
+            state.x - command.source_x
+        } else {
+            0.0
+        };
+        let offset_y = if command.preserve_entry_offset {
+            state.y - command.source_y
+        } else {
+            0.0
+        };
+        state.x = if command.keep_x {
+            state.x
+        } else {
+            command.target_x.map_or(state.x, |x| x + offset_x)
+        };
+        state.y = if command.keep_y {
+            state.y
+        } else {
+            command.target_y.map_or(state.y, |y| y + offset_y)
+        };
+        let target_gravity = match command.gravity_mode {
+            1 => Some(false),
+            2 => Some(true),
+            3 => Some(!state.upside_down),
+            _ => None,
+        };
+        if let Some(target) = target_gravity
+            && target != state.upside_down
+        {
+            state.upside_down = target;
+            state.velocity_y *= 0.5;
+            state.on_ground = false;
+        }
+        if self.active_mode == GameMode::Cube {
+            self.cube.force_airborne(state);
+        } else {
+            state.on_ground = false;
+        }
+    }
+
     /// Teleport portal/orb behavior reconstructed from `teleportPlayer` and the
     /// group-target resolution rules documented in GDPlayer. This is not yet
     /// executable-oracle validated because the object-spec harness does not build

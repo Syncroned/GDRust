@@ -111,6 +111,21 @@ impl LevelRuntime {
         {
             self.release_jump_next_tick |= release_jump;
         }
+        for event in self.trigger_runtime.teleport_events.drain(..) {
+            self.kernel.apply_teleport(
+                &mut self.player,
+                crate::level::TeleportCommand {
+                    source_x: event.source_x,
+                    source_y: event.source_y,
+                    target_x: event.target_x,
+                    target_y: event.target_y,
+                    preserve_entry_offset: event.preserve_entry_offset,
+                    keep_x: event.keep_x,
+                    keep_y: event.keep_y,
+                    gravity_mode: event.gravity_mode,
+                },
+            );
+        }
         if self.trigger_runtime.end_events != 0 {
             self.completed = true;
         }
@@ -512,6 +527,45 @@ mod tests {
             .find(|object| object.groups.contains(&7))
             .unwrap();
         assert!(!target.active);
+    }
+
+    #[test]
+    fn teleport_trigger_moves_player_to_grouped_target() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,300,3,150,57,7;1,3022,2,-10,3,15,51,7;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.player.x, 300.0);
+        assert_eq!(runtime.player.y, 240.0);
+    }
+
+    #[test]
+    fn teleport_trigger_applies_keep_offsets_and_gravity_mode() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,300,3,150,57,7;1,3022,2,-10,3,15,51,7,351,1,353,1,354,2;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert!(runtime.player.x > 300.0);
+        assert!(runtime.player.y < 110.0);
+        assert!(runtime.player.upside_down);
     }
 
 }
