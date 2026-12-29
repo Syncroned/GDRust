@@ -905,10 +905,14 @@ fn main() -> Result<()> {
                 .get(&1001)
                 .map(|channel| channel.rgba)
                 .unwrap_or([0.0, 0.4, 1.0, 1.0]);
-            let background_id = header_value(&package, "kA6")
-                .and_then(|value| value.parse::<u32>().ok())
-                .filter(|id| (1..=59).contains(id))
-                .unwrap_or(1);
+            let background_id = if trigger_runtime.background_id > 0 {
+                trigger_runtime.background_id as u32
+            } else {
+                header_value(&package, "kA6")
+                    .and_then(|value| value.parse::<u32>().ok())
+                    .filter(|id| (1..=59).contains(id))
+                    .unwrap_or(1)
+            };
             let background_name = format!("game_bg_{background_id:02}_001");
             let background_image = ["-hd", "-uhd", ""]
                 .iter()
@@ -964,10 +968,14 @@ fn main() -> Result<()> {
                     additive: false,
                 },
             );
-            let ground_id = header_value(&package, "kA7")
-                .and_then(|value| value.parse::<u32>().ok())
-                .filter(|id| (1..=22).contains(id))
-                .unwrap_or(1);
+            let ground_id = if trigger_runtime.ground_id > 0 {
+                trigger_runtime.ground_id as u32
+            } else {
+                header_value(&package, "kA7")
+                    .and_then(|value| value.parse::<u32>().ok())
+                    .filter(|id| (1..=22).contains(id))
+                    .unwrap_or(1)
+            };
             let ground_name = format!("groundSquare_{ground_id:02}_001");
             let ground_image = ["-hd", "-uhd", ""]
                 .iter()

@@ -182,6 +182,9 @@ pub struct TriggerRuntime {
     camera_tweens: Vec<CameraTween>,
     camera_rotation_target: f64,
     pub camera_transform: CameraTransform,
+    pub background_id: i32,
+    pub ground_id: i32,
+    pub middleground_id: i32,
     pub gravity_events: Vec<f64>,
     pub end_events: usize,
     pub reset_events: Vec<i32>,
@@ -229,6 +232,9 @@ impl TriggerRuntime {
             camera_tweens: Vec::new(),
             camera_rotation_target: 0.0,
             camera_transform: CameraTransform::default(),
+            background_id: 0,
+            ground_id: 0,
+            middleground_id: 0,
             gravity_events: Vec::new(),
             end_events: 0,
             reset_events: Vec::new(),
@@ -1223,6 +1229,15 @@ impl TriggerRuntime {
             }
             TriggerKind::TimeWarp => {
                 self.time_warp_events.push(trigger.time_mod);
+            }
+            TriggerKind::Background => {
+                self.background_id = trigger.environment_id;
+            }
+            TriggerKind::Ground => {
+                self.ground_id = trigger.environment_id;
+            }
+            TriggerKind::MiddleGround => {
+                self.middleground_id = trigger.environment_id;
             }
             TriggerKind::PlayerControl => {
                 self.player_control_events.push((
@@ -2484,6 +2499,20 @@ mod tests {
         runtime.set_camera(150.0, 0.0, 50.0, 50.0);
         runtime.advance(12.0, 0.0);
         assert_eq!(runtime.scene.objects[0].area_move, [5.0, 0.0]);
+    }
+
+    #[test]
+    fn environment_triggers_update_runtime_ids() {
+        let level = parse_level_data(
+            "kA6,0;1,3029,2,10,3,15,533,7;1,3030,2,10,3,15,533,4;1,3031,2,10,3,15,533,2;",
+        );
+        let mut runtime = TriggerRuntime::new(TriggerScene::from_level(&level));
+        for _ in 0..10 {
+            runtime.advance_with_player_input(20.0, 105.0, 1.0 / 240.0, false, false);
+        }
+        assert_eq!(runtime.background_id, 7);
+        assert_eq!(runtime.ground_id, 4);
+        assert_eq!(runtime.middleground_id, 2);
     }
 
 }
