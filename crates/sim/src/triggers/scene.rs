@@ -291,6 +291,10 @@ pub struct TriggerScene {
     pub objects: Vec<SceneObject>,
     pub triggers: Vec<TriggerObject>,
     pub color_channels: HashMap<i32, ColorChannelState>,
+    pub group_objects: HashMap<i32, Vec<usize>>,
+    pub collision_trigger_indices: Vec<usize>,
+    pub touch_trigger_indices: Vec<usize>,
+    pub spawn_group_triggers: HashMap<i32, Vec<usize>>,
 }
 
 pub fn numeric_property(object: &LevelObject, key: &str) -> Option<f64> {
@@ -694,10 +698,39 @@ impl TriggerScene {
             }
         }
         triggers.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.ordinal.cmp(&b.ordinal)));
+        let mut group_objects: HashMap<i32, Vec<usize>> = HashMap::new();
+        for (index, object) in objects.iter().enumerate() {
+            for group in &object.groups {
+                group_objects.entry(*group).or_default().push(index);
+            }
+        }
+        let mut collision_trigger_indices = Vec::new();
+        let mut touch_trigger_indices = Vec::new();
+        let mut spawn_group_triggers: HashMap<i32, Vec<usize>> = HashMap::new();
+        for (index, trigger) in triggers.iter().enumerate() {
+            if matches!(
+                trigger.kind,
+                TriggerKind::Collision | TriggerKind::InstantCollision | TriggerKind::PlayerTouchToggle
+            ) {
+                collision_trigger_indices.push(index);
+            }
+            if trigger.touch {
+                touch_trigger_indices.push(index);
+            }
+            if trigger.spawn_only {
+                for group in &trigger.groups {
+                    spawn_group_triggers.entry(*group).or_default().push(index);
+                }
+            }
+        }
         Self {
             objects,
             triggers,
             color_channels,
+            group_objects,
+            collision_trigger_indices,
+            touch_trigger_indices,
+            spawn_group_triggers,
         }
     }
 }

@@ -115,3 +115,17 @@ Metrics:
 
 - 2026-12-28: Parallelized large object-string parsing with Rayon while preserving object/property order, and reduced container decode copies by pre-sizing gzip output from the ISIZE footer plus moving valid UTF-8 instead of lossy-copying it. On the resized 8-vCPU VM, hot large-level package loads measure about 28-32 ms for `signal-drift.gmd` (79,199 objects) and 15-20 ms for `rainbow-gun.gmd` (52,529 objects), down from the prior 64.17/44.76 ms regression entries measured before this work on the smaller VM. Small levels remain on the deterministic sequential parser below 4,096 objects; large-parse ordering is covered by a 5,000-object test.
 
+
+## Runtime-orchestration benchmark snapshot
+
+`gdrt bench --runtime` now measures trigger orchestration, camera updates, dynamic collision synchronization and death-respawn behavior rather than the isolated physics kernel. On `signal-drift.gmd` (79,199 objects), 1,000 fixed steps measured about 551.6µs/tick (about 1,813 ticks/s, roughly 7.6× the 240Hz real-time rate) on the VM. This section of the level keeps multiple move tweens and area effects active, with 873 candidate objects in the final dynamic-collision refresh set, so it is a stress case rather than a typical steady-state measurement. The benchmark includes respawn snapshot restoration when deaths occur.
+
+Supporting optimizations added for this measurement:
+
+- trigger target, spawn-group, touch and collision-trigger lookup indices are precomputed instead of scanning every scene object/trigger each tick;
+- area effects reset and recompute only affected group members;
+- dynamic collision transforms are cached by object ordinal and refreshed only for tween/area/activation candidates;
+- dynamic collision broad-phase data is shared copy-on-write across mode kernels;
+- dynamic collision synchronization is horizontally windowed around the player because only player-near interaction geometry can affect gameplay.
+
+The windowed/cached dynamic path is a performance-oriented reconstruction and still requires oracle validation for fast long-distance animated collision geometry.

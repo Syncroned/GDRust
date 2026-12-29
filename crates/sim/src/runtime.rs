@@ -28,7 +28,7 @@ impl LevelRuntime {
         trigger_runtime: TriggerRuntime,
     ) -> Self {
         let camera = CameraState::default();
-        kernel.sync_dynamic_collision(&trigger_runtime.scene);
+        kernel.sync_dynamic_collision(&trigger_runtime.scene, player.x, None);
         let initial_snapshot =
             SimulationSnapshot::capture_with_triggers(&player, &kernel, &camera, &trigger_runtime);
         Self {
@@ -77,8 +77,14 @@ impl LevelRuntime {
         if self.trigger_runtime.end_events != 0 {
             self.completed = true;
         }
-        self.kernel
-            .sync_dynamic_collision(&self.trigger_runtime.scene);
+        if self.trigger_runtime.scene_dirty() {
+            let candidates = self.trigger_runtime.collision_candidate_ordinals();
+            self.kernel.sync_dynamic_collision(
+                &self.trigger_runtime.scene,
+                self.player.x,
+                candidates.as_ref(),
+            );
+        }
         self.previous_jump_held = input.jump_held;
     }
 

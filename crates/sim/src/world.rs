@@ -214,8 +214,8 @@ impl HazardObject {
 pub struct CollisionList<T = SolidBox> {
     items: Vec<T>,
     cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
-    dynamic_items: Vec<T>,
-    dynamic_cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
+    dynamic_items: std::sync::Arc<Vec<T>>,
+    dynamic_cells: std::sync::Arc<std::collections::HashMap<(i32, i32), Vec<usize>>>,
 }
 
 impl<T> Default for CollisionList<T> {
@@ -223,8 +223,8 @@ impl<T> Default for CollisionList<T> {
         Self {
             items: Vec::new(),
             cells: std::collections::HashMap::new(),
-            dynamic_items: Vec::new(),
-            dynamic_cells: std::collections::HashMap::new(),
+            dynamic_items: std::sync::Arc::new(Vec::new()),
+            dynamic_cells: std::sync::Arc::new(std::collections::HashMap::new()),
         }
     }
 }
@@ -256,8 +256,8 @@ where
     }
 
     pub fn clear_dynamic(&mut self) {
-        self.dynamic_items.clear();
-        self.dynamic_cells.clear();
+        std::sync::Arc::make_mut(&mut self.dynamic_items).clear();
+        std::sync::Arc::make_mut(&mut self.dynamic_cells).clear();
     }
 
     pub fn push_dynamic(&mut self, object: T) {
@@ -265,12 +265,18 @@ where
         let bounds = object.bounds();
         let (min_x, max_x) = Self::cell_range(bounds.left, bounds.right);
         let (min_y, max_y) = Self::cell_range(bounds.bottom, bounds.top);
+        let cells = std::sync::Arc::make_mut(&mut self.dynamic_cells);
         for x in min_x..=max_x {
             for y in min_y..=max_y {
-                self.dynamic_cells.entry((x, y)).or_default().push(index);
+                cells.entry((x, y)).or_default().push(index);
             }
         }
-        self.dynamic_items.push(object);
+        std::sync::Arc::make_mut(&mut self.dynamic_items).push(object);
+    }
+
+    pub fn copy_dynamic_from(&mut self, source: &Self) {
+        self.dynamic_items = std::sync::Arc::clone(&source.dynamic_items);
+        self.dynamic_cells = std::sync::Arc::clone(&source.dynamic_cells);
     }
 
     pub fn dynamic_len(&self) -> usize {
@@ -322,22 +328,26 @@ impl CollisionList<SolidBox> {
         } else {
             false
         };
-        let removed_dynamic = if let Some(index) = self.dynamic_items.iter().position(|item| *item == object) {
-            self.dynamic_items.remove(index);
-            true
-        } else {
-            false
-        };
-        if removed || removed_dynamic {
+        let mut removed_dynamic = false;
+        if self.dynamic_items.contains(&object) {
+            let dynamic_items: Vec<SolidBox> = self
+                .dynamic_items
+                .iter()
+                .copied()
+                .filter(|item| *item != object)
+                .collect();
+            self.dynamic_items = std::sync::Arc::new(Vec::new());
+            self.dynamic_cells = std::sync::Arc::new(std::collections::HashMap::new());
+            for item in dynamic_items {
+                self.push_dynamic(item);
+            }
+            removed_dynamic = true;
+        }
+        if removed {
             self.cells.clear();
-            self.dynamic_cells.clear();
             let items = std::mem::take(&mut self.items);
             for item in items {
                 self.push(item);
-            }
-            let dynamic_items = std::mem::take(&mut self.dynamic_items);
-            for item in dynamic_items {
-                self.push_dynamic(item);
             }
         }
         removed || removed_dynamic

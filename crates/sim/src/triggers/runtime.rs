@@ -202,6 +202,10 @@ pub struct TriggerRuntime {
     camera_half_height: f64,
     previous_camera_x: f64,
     previous_camera_y: f64,
+    scene_dirty: bool,
+    collision_candidates: HashSet<usize>,
+    area_state_applied: bool,
+    area_affected_indices: Vec<usize>,
 }
 
 impl TriggerRuntime {
@@ -242,6 +246,10 @@ impl TriggerRuntime {
             camera_half_height: 160.0,
             previous_camera_x: 0.0,
             previous_camera_y: 0.0,
+            scene_dirty: false,
+            collision_candidates: HashSet::new(),
+            area_state_applied: false,
+            area_affected_indices: Vec::new(),
         }
     }
 
@@ -254,6 +262,29 @@ impl TriggerRuntime {
 
     pub fn active_tween_count(&self) -> usize {
         self.tweens.len()
+    }
+
+    pub fn active_tween_target_count(&self) -> usize {
+        self.tweens.iter().map(|tween| tween.targets.len()).sum()
+    }
+
+    pub fn scene_dirty(&self) -> bool {
+        self.scene_dirty || !self.tweens.is_empty() || !self.areas.is_empty()
+    }
+
+    /// Object ordinals whose collision transforms may have changed this tick.
+    /// `None` means the set is unknown and all dynamic bindings must be refreshed.
+    pub fn collision_candidate_ordinals(&self) -> Option<std::collections::HashSet<usize>> {
+        let mut out = self.collision_candidates.clone();
+        for tween in &self.tweens {
+            out.extend(tween.targets.iter().map(|target| target.index));
+        }
+        for effect in &self.areas {
+            if let Some(indices) = self.scene.group_objects.get(&effect.spec.group) {
+                out.extend(indices.iter().copied());
+            }
+        }
+        Some(out)
     }
 
     pub fn color_channel(&self, channel: i32) -> ColorChannelState {
@@ -324,6 +355,8 @@ impl TriggerRuntime {
     ) {
         self.gravity_events.clear();
         self.end_events = 0;
+        self.scene_dirty = false;
+        self.collision_candidates.clear();
         let jump_released = self.touch_input_held && !jump_held;
         self.time += dt_seconds;
         let player_delta = [player_x - self.player_x, player_y - self.player_y];
@@ -458,22 +491,42 @@ impl TriggerRuntime {
     }
 
     fn step_area_effects(&mut self) {
-        for object in &mut self.scene.objects {
+        if self.areas.is_empty() {
+            if !self.area_state_applied {
+                return;
+            }
+            self.area_state_applied = false;
+        } else {
+            self.area_state_applied = true;
+            let mut affected = HashSet::new();
+            for effect in &self.areas {
+                if let Some(indices) = self.scene.group_objects.get(&effect.spec.group) {
+                    affected.extend(indices.iter().copied());
+                }
+            }
+            self.area_affected_indices = affected.into_iter().collect();
+        }
+        for object_index in self.area_affected_indices.clone() {
+            let object = &mut self.scene.objects[object_index];
             object.area_move = [0.0, 0.0];
             object.area_rotation = 0.0;
             object.area_scale = [1.0, 1.0];
             object.area_opacity = 1.0;
         }
+        if self.areas.is_empty() {
+            self.area_affected_indices.clear();
+            return;
+        }
         for effect_index in 0..self.areas.len() {
             let effect = self.areas[effect_index];
             let reference = self.area_reference(&effect.spec);
-            for object_index in 0..self.scene.objects.len() {
-                if !self.scene.objects[object_index]
-                    .groups
-                    .contains(&effect.spec.group)
-                {
-                    continue;
-                }
+            let object_indices = self
+                .scene
+                .group_objects
+                .get(&effect.spec.group)
+                .cloned()
+                .unwrap_or_default();
+            for object_index in object_indices {
                 let position = self.scene.objects[object_index].transformed_position();
                 let (raw, eased) = self.area_progress(&effect, position, reference);
                 let factor = 1.0 - eased;
@@ -542,7 +595,7 @@ impl TriggerRuntime {
     }
 
     fn fire_touch_triggers(&mut self) {
-        for index in 0..self.scene.triggers.len() {
+        for index in self.scene.touch_trigger_indices.clone() {
             let trigger = &self.scene.triggers[index];
             if !trigger.touch
                 || trigger.x > self.player_x
@@ -565,12 +618,10 @@ impl TriggerRuntime {
 
     fn target_indices(&self, group: i32) -> Vec<usize> {
         self.scene
-            .objects
-            .iter()
-            .enumerate()
-            .filter(|(_, object)| object.groups.contains(&group))
-            .map(|(index, _)| index)
-            .collect()
+            .group_objects
+            .get(&group)
+            .cloned()
+            .unwrap_or_default()
     }
 
     fn center_of(&self, group: i32) -> Option<[f64; 2]> {
@@ -603,15 +654,12 @@ impl TriggerRuntime {
     ) {
         let mut indices: Vec<usize> = self
             .scene
-            .triggers
-            .iter()
-            .enumerate()
-            .filter(|(_, trigger)| {
-                trigger.spawn_only
-                    && trigger.groups.contains(&group)
-                    && !self.trigger_disabled(trigger)
-            })
-            .map(|(index, _)| index)
+            .spawn_group_triggers
+            .get(&group)
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|index| !self.trigger_disabled(&self.scene.triggers[*index]))
             .collect();
         if ordered {
             indices.sort_by(|a, b| {
@@ -739,7 +787,7 @@ impl TriggerRuntime {
 
     fn step_collision_triggers(&mut self) {
         let player = self.player_rect();
-        for index in 0..self.scene.triggers.len() {
+        for index in self.scene.collision_trigger_indices.clone() {
             let trigger = self.scene.triggers[index].clone();
             if self.trigger_disabled(&trigger) {
                 continue;
@@ -894,8 +942,12 @@ impl TriggerRuntime {
     }
 
     fn activate_with_remap(&mut self, trigger_index: usize, remap: &HashMap<i32, i32>) {
+        self.scene_dirty = true;
         let mut trigger = self.scene.triggers[trigger_index].clone();
         trigger.target_group = Self::remap_group(trigger.target_group, remap);
+        for index in self.target_indices(trigger.target_group) {
+            self.collision_candidates.insert(index);
+        }
         trigger.move_target_group = Self::remap_group(trigger.move_target_group, remap);
         trigger.move_center_group = Self::remap_group(trigger.move_center_group, remap);
         trigger.collision_false_group = Self::remap_group(trigger.collision_false_group, remap);

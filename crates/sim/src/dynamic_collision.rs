@@ -12,8 +12,14 @@ pub fn transformed_binding(
 ) -> Option<([f64; 2], [f64; 2])> {
     let object = scene
         .objects
-        .iter()
-        .find(|object| object.ordinal == binding.ordinal)?;
+        .get(binding.ordinal)
+        .filter(|object| object.ordinal == binding.ordinal)
+        .or_else(|| {
+            scene
+                .objects
+                .iter()
+                .find(|object| object.ordinal == binding.ordinal)
+        })?;
     if !object.active {
         return None;
     }
@@ -24,6 +30,23 @@ pub fn transformed_binding(
             (object.scale_multiplier[1] * object.area_scale[1]).abs(),
         ],
     ))
+}
+
+pub fn cached_transformed_binding(
+    binding: &DynamicCollisionBinding,
+    scene: &TriggerScene,
+    cache: &mut Vec<Option<([f64; 2], [f64; 2])>>,
+    refresh: bool,
+) -> Option<([f64; 2], [f64; 2])> {
+    if cache.len() <= binding.ordinal {
+        cache.resize(binding.ordinal + 1, None);
+    }
+    if !refresh && let Some(value) = cache[binding.ordinal] {
+        return Some(value);
+    }
+    let value = transformed_binding(binding, scene);
+    cache[binding.ordinal] = value;
+    value
 }
 
 pub fn dynamic_box(
@@ -50,28 +73,56 @@ pub fn apply_dynamic_collision(
     solids: &mut CollisionList,
     hazards: &mut CollisionList<HazardObject>,
 ) {
+    apply_dynamic_collision_near(bindings, scene, solids, hazards, 0.0, f64::INFINITY);
+}
+
+pub fn apply_dynamic_collision_near(
+    bindings: &[DynamicCollisionBinding],
+    scene: &TriggerScene,
+    solids: &mut CollisionList,
+    hazards: &mut CollisionList<HazardObject>,
+    center_x: f64,
+    half_width: f64,
+) {
+    let mut cache = Vec::new();
+    apply_dynamic_collision_near_cached(
+        bindings, scene, solids, hazards, center_x, half_width, &mut cache, None,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn apply_dynamic_collision_near_cached(
+    bindings: &[DynamicCollisionBinding],
+    scene: &TriggerScene,
+    solids: &mut CollisionList,
+    hazards: &mut CollisionList<HazardObject>,
+    center_x: f64,
+    half_width: f64,
+    cache: &mut Vec<Option<([f64; 2], [f64; 2])>>,
+    candidates: Option<&std::collections::HashSet<usize>>,
+) {
     solids.clear_dynamic();
     hazards.clear_dynamic();
     for binding in bindings {
-        let Some(([x, level_y], [scale_x, scale_y])) = transformed_binding(binding, scene) else {
+        let refresh = candidates.is_none_or(|set| set.contains(&binding.ordinal));
+        let Some(([x, level_y], [scale_x, scale_y])) =
+            cached_transformed_binding(binding, scene, cache, refresh)
+        else {
             continue;
         };
+        let width = binding.width * scale_x;
+        let height = binding.height * scale_y;
+        if x + width * 0.5 < center_x - half_width || x - width * 0.5 > center_x + half_width {
+            continue;
+        }
         match binding.shape {
             DynamicCollisionShape::Solid { breakable } => solids.push_dynamic(
-                SolidBox::from_level_center(
-                    x,
-                    level_y,
-                    binding.width * scale_x,
-                    binding.height * scale_y,
-                )
-                .with_breakable(breakable),
+                SolidBox::from_level_center(x, level_y, width, height)
+                    .with_breakable(breakable),
             ),
             DynamicCollisionShape::HazardRect => {
                 hazards.push_dynamic(HazardObject::Rect(SolidBox::from_level_center(
-                    x,
-                    level_y,
-                    binding.width * scale_x,
-                    binding.height * scale_y,
+                    x, level_y, width, height,
                 )));
             }
             DynamicCollisionShape::HazardCircle { radius } => {

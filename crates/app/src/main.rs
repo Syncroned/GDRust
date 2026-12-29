@@ -10,7 +10,7 @@ use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::sprites::SpriteInstance;
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_sim::{
-    FollowCamera, GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
+    FollowCamera, GameMode, GameplayKernel, InputState, LevelRuntime, PhysicsKernel, PlayerSpeed, PlayerState,
     HsvAdjust, StaticLevelCollision, TriggerRuntime, TriggerScene, transform_color,
 };
 
@@ -50,6 +50,9 @@ enum Command {
         ticks: u64,
         #[arg(long, default_value_t = 5)]
         parse_iterations: usize,
+        /// Include trigger-runtime orchestration, camera updates and death-respawn timing.
+        #[arg(long)]
+        runtime: bool,
     },
     /// Render a static level view using externally supplied Geometry Dash sprite assets.
     RenderLevel {
@@ -348,7 +351,7 @@ fn main() -> Result<()> {
             state.scale = if state.mini { 0.6 } else { 1.0 };
             state.upside_down = header_value(&package, "kA11") == Some("1");
             let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
-            kernel.sync_dynamic_collision(&trigger_runtime.scene);
+            kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
             let mut camera = gd_sim::CameraState::default();
             let follow_camera = FollowCamera::default();
             let mut samples = Vec::new();
@@ -370,7 +373,7 @@ fn main() -> Result<()> {
                     hold && tick == 2,
                     jump_held,
                 );
-                kernel.sync_dynamic_collision(&trigger_runtime.scene);
+                kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
                 samples.push(state.clone());
                 if state.dead {
                     break;
@@ -409,6 +412,7 @@ fn main() -> Result<()> {
             path,
             ticks,
             parse_iterations,
+            runtime,
         } => {
             let started = std::time::Instant::now();
             let mut package = None;
@@ -433,19 +437,42 @@ fn main() -> Result<()> {
             let simulation_started = std::time::Instant::now();
             let mut resets = 0_u64;
             let mut simulated_ticks = 0_u64;
-            while simulated_ticks < ticks {
-                kernel.step(
-                    &mut state,
-                    InputState {
-                        jump_held: false,
-                        player2_jump_held: false,
-                    },
-                    1.0 / 240.0,
+            let input = InputState {
+                jump_held: false,
+                player2_jump_held: false,
+            };
+            let mut runtime_state = None;
+            if runtime {
+                let scene = TriggerScene::from_level(&package.level);
+                let mut level_runtime = LevelRuntime::new(
+                    state.clone(),
+                    kernel.clone(),
+                    TriggerRuntime::new(scene),
                 );
-                simulated_ticks += 1;
-                if state.dead {
-                    state = initial_state.clone();
-                    resets += 1;
+                while simulated_ticks < ticks {
+                    level_runtime.step(input, 1.0 / 240.0);
+                    simulated_ticks += 1;
+                }
+                state = level_runtime.player;
+                runtime_state = Some(serde_json::json!({
+                    "completed": level_runtime.completed,
+                    "active_tweens": level_runtime.trigger_runtime.active_tween_count(),
+                    "active_tween_targets": level_runtime.trigger_runtime.active_tween_target_count(),
+                    "collision_candidates": level_runtime.trigger_runtime.collision_candidate_ordinals().map_or(usize::MAX, |set| set.len()),
+                    "dynamic_bindings": level_runtime.kernel.dynamic_bindings.len(),
+                    "dynamic_solids": level_runtime.kernel.cube.solids.dynamic_len(),
+                    "dynamic_hazards": level_runtime.kernel.cube.hazards.dynamic_len(),
+                    "camera_x": level_runtime.camera.x,
+                    "camera_y": level_runtime.camera.y,
+                }));
+            } else {
+                while simulated_ticks < ticks {
+                    kernel.step(&mut state, input, 1.0 / 240.0);
+                    simulated_ticks += 1;
+                    if state.dead {
+                        state = initial_state.clone();
+                        resets += 1;
+                    }
                 }
             }
             let simulation_elapsed = simulation_started.elapsed();
@@ -459,6 +486,8 @@ fn main() -> Result<()> {
                     "parse_average_ms": parse_elapsed.as_secs_f64() * 1000.0 / parse_iterations as f64,
                     "requested_ticks": ticks,
                     "simulated_ticks": simulated_ticks,
+                    "runtime_orchestration": runtime,
+                    "runtime_state": runtime_state,
                     "death_resets": resets,
                     "simulation_ms": simulation_elapsed.as_secs_f64() * 1000.0,
                     "nanoseconds_per_tick": simulation_elapsed.as_nanos() as f64 / simulated_ticks as f64,
@@ -514,7 +543,7 @@ fn main() -> Result<()> {
             let mut camera = gd_sim::CameraState::default();
             let follow_camera = FollowCamera::default();
             let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
-            kernel.sync_dynamic_collision(&trigger_runtime.scene);
+            kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
             for tick in 1..=ticks {
                 kernel.step(
                     &mut player_state,
@@ -532,7 +561,7 @@ fn main() -> Result<()> {
                     hold && tick == 2,
                     hold && tick >= 2,
                 );
-                kernel.sync_dynamic_collision(&trigger_runtime.scene);
+                kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
                 if player_state.dead {
                     break;
                 }

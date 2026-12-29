@@ -3,6 +3,7 @@ use crate::level::{
     SpeedPortal, TeleportPortal, ToggleOrb,
 };
 use crate::world::{
+    SolidBox,
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
 use crate::{
@@ -69,6 +70,7 @@ pub struct GameplayKernel {
     secondary_active_mode: GameMode,
     noncube_pad_latches: Vec<bool>,
     dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
+    dynamic_transform_cache: Vec<Option<([f64; 2], [f64; 2])>>,
     noncube_ring_input_consumed: bool,
     previous_jump_held: bool,
     pre_mode_upside_down: bool,
@@ -119,6 +121,7 @@ impl GameplayKernel {
             secondary_active_mode: GameMode::Cube,
             noncube_pad_latches: Vec::new(),
             dynamic_interaction_baseline: None,
+            dynamic_transform_cache: Vec::new(),
             noncube_ring_input_consumed: false,
             previous_jump_held: false,
             pre_mode_upside_down: false,
@@ -129,7 +132,12 @@ impl GameplayKernel {
     ///
     /// Static geometry remains in each kernel's broad-phase list; only grouped objects are
     /// rebuilt here. Rotated rectangles are still represented by their axis-aligned bases.
-    pub fn sync_dynamic_collision(&mut self, scene: &crate::triggers::TriggerScene) {
+    pub fn sync_dynamic_collision(
+        &mut self,
+        scene: &crate::triggers::TriggerScene,
+        player_x: f64,
+        candidates: Option<&std::collections::HashSet<usize>>,
+    ) {
         if self.dynamic_bindings.is_empty() {
             return;
         }
@@ -164,9 +172,26 @@ impl GameplayKernel {
         self.secondary_spider.spider_pads.clear_dynamic();
         self.secondary_spider.spider_orbs.clear_dynamic();
         for binding in &self.dynamic_bindings {
-            let Some(collision) = crate::dynamic_collision::dynamic_box(binding, scene) else {
+            let refresh = candidates.is_none_or(|set| set.contains(&binding.ordinal));
+            let Some(([x, level_y], [scale_x, scale_y])) =
+                crate::dynamic_collision::cached_transformed_binding(
+                    binding,
+                    scene,
+                    &mut self.dynamic_transform_cache,
+                    refresh,
+                )
+            else {
                 continue;
             };
+            let collision = SolidBox::from_level_center(
+                x,
+                level_y,
+                binding.width * scale_x,
+                binding.height * scale_y,
+            );
+            if collision.right < player_x - 1000.0 || collision.left > player_x + 1000.0 {
+                continue;
+            }
             let center_x = (collision.left + collision.right) * 0.5;
             match binding.shape {
                 DynamicCollisionShape::ModePortal(mode) => {
@@ -234,14 +259,22 @@ impl GameplayKernel {
                 _ => {}
             }
         }
+        let mut template_solids = CollisionList::default();
+        let mut template_hazards = CollisionList::default();
+        crate::dynamic_collision::apply_dynamic_collision_near_cached(
+            &self.dynamic_bindings,
+            scene,
+            &mut template_solids,
+            &mut template_hazards,
+            player_x,
+            1000.0,
+            &mut self.dynamic_transform_cache,
+            candidates,
+        );
         macro_rules! sync_kernel {
             ($kernel:expr) => {
-                crate::apply_dynamic_collision(
-                    &self.dynamic_bindings,
-                    scene,
-                    &mut $kernel.solids,
-                    &mut $kernel.hazards,
-                );
+                $kernel.solids.copy_dynamic_from(&template_solids);
+                $kernel.hazards.copy_dynamic_from(&template_hazards);
             };
         }
         sync_kernel!(self.cube);
