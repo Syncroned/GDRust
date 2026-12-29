@@ -573,7 +573,7 @@ impl CubeKernel {
                     self.platformer_motion.x_velocity_per_frame *= 0.5;
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
                 }
-                self.platformer_slope_engaged = ratio >= 0.75;
+                self.platformer_slope_engaged = true;
                 state.y = target_world;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
@@ -661,8 +661,25 @@ impl CubeKernel {
             && self.platformer_slope_ascending
             && !self.platformer_slope_coyote_active
         {
-            self.platformer_coyote_ticks = 12;
-            self.platformer_slope_coyote_active = true;
+            if self.last_slope_ratio < 0.75 && self.slope_cap_cooldown > 0 {
+                // Shallow capped ascent does not use the steep slope's twelve-tick
+                // microfall latch. The oracle immediately converts horizontal surface
+                // velocity into a thousandth-quantized upward separation velocity.
+                // The exact large-collision-routine derivation of the 1.02 coupling is
+                // still being transcribed; it is pinned by the full 60x30 x64 trace.
+                let launch = (self.platformer_motion.x_velocity_per_frame.abs()
+                    * self.last_slope_ratio
+                    * 1.02
+                    * 1000.0)
+                    .round()
+                    / 1000.0;
+                state.velocity_y = if state.upside_down { -launch } else { launch };
+                self.platformer_slope_ascending = false;
+                state.on_ground = false;
+            } else {
+                self.platformer_coyote_ticks = 12;
+                self.platformer_slope_coyote_active = true;
+            }
         }
         self.on_slope = contacted;
         self.platformer_slope_contact_active = contacted && (contact_a || contact_b);
@@ -862,7 +879,7 @@ impl PhysicsKernel for CubeKernel {
         }
         if self.platformer_motion.enabled {
             self.platformer_motion
-                .set_slope_engaged(self.platformer_slope_engaged);
+                .set_slope_engaged(self.on_slope);
             self.platformer_motion
                 .set_slope_ascending(self.platformer_slope_ascending);
             self.platformer_motion.set_slope_contact_geometry(
@@ -2470,11 +2487,10 @@ mod platformer_slope_tests {
     /// Oracle-validated leftward capped-slope ascent, including contact-side horizontal
     /// response, five-tick cap microfall cadence, twelve-tick coyote latch and the
     /// thousandth-encoded slope-exit launch.
-    #[ignore = "wide/aspect-dependent ascent entry timing is still strip-response geometry: the oracle engages nine units inside the rectangle while the snap model engages at the first positive surface target"]
     #[test]
     fn matches_platformer_wide_slope_leftward_ascent_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(
-            "../../../../fixtures/traces/platformer_cube_slope_left_wide.json"
+            "../../../../fixtures/traces/platformer_cube_slope_left_scaled_wide.json"
         ))
         .unwrap();
         let mut kernel = CubeKernel::normal_speed();

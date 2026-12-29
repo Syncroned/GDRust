@@ -57,14 +57,14 @@ Not implemented / not canonical yet:
 
 ## Verification snapshot
 
-- Workspace tests and clippy pass after the particle milestone (338 tests total).
+- Workspace tests and clippy pass after the scaled-slope milestone (339 tests total, including 306 `gd_sim` tests).
 - End-to-end determinism validated: two independent 20,000-tick headless runs of `rainbow-gun.gmd` produce bit-identical player state (x30252.884765625, y99.0, alive) with full trigger orchestration active.
 - `gamemode-test.gmd` renders with correct classic-GD visual composition (background grid, textured blocks, spike glow, ground strip) through portal-driven mode transitions without faults.
 - Input-on-slope behavior oracle-validated for ship thrust, ball gravity flip, UFO hop and robot jump: discrete actions break slope contact immediately while continuous ship thrust maintains engagement. Slope-ascent horizontal drag is pinned as ratio-independent across 0.5/1.0/2.0.
 
 ## Immediate priorities
 
-1. Port the decompiled `collidedWithSlopeInternal` edge-strip collision routine (decomp lines 157104-158060). Steep direction-0 ascent is now oracle-matched, but the wide 60x30 ascent fixture exposes the remaining strip-entry timing gap, and the port remains the critical path for wall slopes (directions 4-7) and general slope-interior response. The current vertical-snap implementation remains valid for its oracle-validated cases.
+1. Port the decompiled `collidedWithSlopeInternal` edge-strip collision routine (decomp lines 157104-158060). Steep direction-0 ascent and correctly scaled 60x30 shallow ascent are now oracle-matched, including shallow cosine terminal scaling and immediate capped-exit launch; the former "wide" fixture was harness-invalid because object `bw` did not survive slope `customSetup`. The strip port remains the critical path for wall slopes (directions 4-7), high-speed/interior penetration and general slope response. The current vertical-snap implementation remains valid for its oracle-validated cases.
 2. Extend trigger execution coverage further (lock/static camera edge cases, remaining gameplay trigger keys) and validate against machine-oracle traces where the slice permits.
 3. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison; pixel-art and editor-only object rendering nuances are documented.
 4. Resolve the portal-inversion slope contradiction documented in RESEARCH.md (canonical portal-inverted cubes pass through mismatched slopes in the x64 slice while byte-inverted cubes die; current implementation follows the fatal interpretation).
@@ -90,7 +90,7 @@ Not implemented / not canonical yet:
 Latest verification after cross-mode fixed-point ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 301 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 306 `gd_sim` tests (339 workspace tests total).
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 

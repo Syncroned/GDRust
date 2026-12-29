@@ -212,7 +212,7 @@ impl PlatformerMotion {
         // cos(player slope rotation); this is why entering a steep slope first bleeds speed
         // even before the slope force itself is applied. Swing is excluded in the binary.
         let mut terminal = base_terminal_per_frame;
-        if self.slope_contact_active
+        if self.slope_engaged
             && !self.slope_cap_exempt
             && state.mode != crate::GameMode::Swing
         {
