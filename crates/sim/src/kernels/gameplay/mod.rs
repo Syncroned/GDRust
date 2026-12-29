@@ -83,6 +83,9 @@ pub struct GameplayKernel {
     dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
     dynamic_transform_cache: crate::dynamic_collision::DynamicTransformCache,
     noncube_ring_input_consumed: bool,
+    noncube_on_slope: bool,
+    noncube_last_slope_target: f64,
+    noncube_slope_cap_cooldown: u8,
     flying_touched_rings: Vec<bool>,
     previous_jump_held: bool,
     pre_mode_upside_down: bool,
@@ -234,6 +237,9 @@ impl GameplayKernel {
             dynamic_interaction_baseline: None,
             dynamic_transform_cache: Vec::new(),
             noncube_ring_input_consumed: false,
+            noncube_on_slope: false,
+            noncube_last_slope_target: 0.0,
+            noncube_slope_cap_cooldown: 0,
             flying_touched_rings: Vec::new(),
             previous_jump_held: false,
             pre_mode_upside_down: false,
@@ -844,6 +850,111 @@ impl GameplayKernel {
             }
             break;
         }
+    }
+
+    /// Unrotated descending slope support for non-cube modes. This shares the original
+    /// capped-entry cadence and radius-on-slope response validated for cube collision.
+    fn collide_noncube_slopes(&mut self, state: &mut PlayerState, dt_seconds: f64) {
+        if !matches!(
+            self.active_mode,
+            GameMode::Ship | GameMode::Ball | GameMode::Ufo | GameMode::Robot | GameMode::Spider | GameMode::Swing
+        ) || state.dead
+            || state.upside_down
+            || self.cube.slopes.is_empty()
+        {
+            self.noncube_on_slope = false;
+            return;
+        }
+        let was_on_slope = self.noncube_on_slope;
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let radius = (outer.right - outer.left) * 0.5;
+        // Slope contact is radial rather than a strict rectangle overlap: a player resting
+        // exactly on the cap is still touching even when the AABB edges only meet.
+        let slope_contact_outer = crate::world::SolidBox {
+            left: outer.left - 0.001,
+            right: outer.right + 0.001,
+            bottom: outer.bottom - 0.001,
+            top: outer.top + 0.001,
+            breakable: false,
+            ice: false,
+        };
+        let mut contacted = false;
+        for slope in self.cube.slopes.overlapping(slope_contact_outer) {
+            if !boxes_overlap(slope.bounds, slope_contact_outer) {
+                continue;
+            }
+            let ratio = ((slope.bounds.top - slope.bounds.bottom)
+                / (slope.bounds.right - slope.bounds.left)) as f32;
+            let slope_angle = ratio.atan();
+            let surface = slope.surface_y(state.x);
+            let radius_on_slope = radius as f32 / slope_angle.cos();
+            let uncapped_target = surface as f32 + radius_on_slope;
+            let cap_target = slope.bounds.top as f32 + radius as f32;
+            let cap_hysteresis = if ratio < 0.35 { 0.1 } else { 0.5 };
+            let capped_region = uncapped_target > cap_target - cap_hysteresis;
+            let mut target = uncapped_target.min(cap_target);
+            target = target.max(slope.bounds.bottom as f32);
+            let target = f64::from(target);
+            let stationary_target =
+                was_on_slope && (target - self.noncube_last_slope_target).abs() < 0.000_001;
+            let cap_suppressed = capped_region && self.noncube_slope_cap_cooldown > 0;
+            if cap_suppressed {
+                self.noncube_slope_cap_cooldown -= 1;
+            }
+            let step_down_gap = state.y - target;
+            let floor_center = 90.0 + radius;
+            let past_floor_endpoint = self.active_mode != GameMode::Robot
+                && was_on_slope
+                && target < floor_center - 1.0;
+            let can_snap = !cap_suppressed
+                && !past_floor_endpoint
+                && if was_on_slope {
+                    step_down_gap < 4.0
+                        && !stationary_target
+                        && !(state.velocity_y > 0.0 && target < state.y)
+                } else {
+                    state.y < target
+                };
+            if can_snap {
+                state.y = target;
+                state.velocity_y = 0.0;
+                state.on_ground = true;
+                contacted = true;
+                self.noncube_last_slope_target = target;
+                if capped_region {
+                    let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
+                        / (slope.bounds.right - slope.bounds.left);
+                    self.noncube_slope_cap_cooldown = if slope_ratio < 0.35 {
+                        3
+                    } else if slope_ratio < 0.75 {
+                        2
+                    } else {
+                        1
+                    };
+                }
+            } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
+                let speed = match self.active_mode {
+                    GameMode::Ship => self.ship.speed_units_per_second,
+                    GameMode::Ball => self.ball.speed_units_per_second,
+                    GameMode::Ufo => self.ufo.speed_units_per_second,
+                    GameMode::Robot => self.robot.speed_units_per_second,
+                    GameMode::Spider => self.spider.speed_units_per_second,
+                    GameMode::Swing => self.swing.speed_units_per_second,
+                    _ => self.cube.speed_units_per_second,
+                };
+                state.velocity_y =
+                    -(speed / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
+                if self.active_mode == GameMode::Robot && capped_region {
+                    // Robot's ordinary controller suppresses vertical integration while its
+                    // ground flag is set, but the original slope-cadence tick has already
+                    // accumulated one gravity step before collision rewrites the velocity.
+                    let dt_frames = dt_seconds * 60.0;
+                    state.y -= self.robot.gravity_per_frame * dt_frames * dt_frames * 0.9;
+                }
+                state.on_ground = false;
+            }
+        }
+        self.noncube_on_slope = contacted;
     }
 
     /// Flying-mode ring coefficients reconstructed from the `PlayerObject::ringJump`
@@ -1501,6 +1612,7 @@ impl PhysicsKernel for GameplayKernel {
             state.dead = true;
         }
 
+        self.collide_noncube_slopes(state, dt_seconds);
         self.collide_noncube_rings(state, input);
         self.collide_flying_rings(state, input);
         self.collide_noncube_pads(state);

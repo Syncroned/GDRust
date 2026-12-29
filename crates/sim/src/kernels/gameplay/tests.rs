@@ -1708,6 +1708,49 @@
     }
 
     #[test]
+    fn noncube_unrotated_descending_slopes_match_oracle_traces() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u32,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        for (mode, fixture) in [
+            (GameMode::Ship, include_str!("../../../../../fixtures/traces/ship_slope45_downhill.json")),
+            (GameMode::Ball, include_str!("../../../../../fixtures/traces/ball_slope45_downhill.json")),
+            (GameMode::Ufo, include_str!("../../../../../fixtures/traces/ufo_slope45_downhill.json")),
+            (GameMode::Robot, include_str!("../../../../../fixtures/traces/robot_slope45_downhill.json")),
+            (GameMode::Spider, include_str!("../../../../../fixtures/traces/spider_slope45_downhill.json")),
+            (GameMode::Swing, include_str!("../../../../../fixtures/traces/swing_slope45_downhill.json")),
+        ] {
+            let oracle: Trace = serde_json::from_str(fixture).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.slopes.push(crate::world::SlopeObject {
+                bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!((state.x - sample.x).abs() < 0.000_2, "{mode:?} tick {} x {} vs {}", sample.tick, state.x, sample.x);
+                assert!((state.y - sample.y).abs() < 0.000_2, "{mode:?} tick {} y {} vs {}", sample.tick, state.y, sample.y);
+                assert!((state.velocity_y - sample.vy).abs() < 0.000_2, "{mode:?} tick {} vy {} vs {}", sample.tick, state.velocity_y, sample.vy);
+                assert_eq!(state.on_ground, sample.on_ground, "{mode:?} tick {} ground", sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn flying_ring_does_not_activate_on_first_contact_press() {
         let mut kernel = GameplayKernel::normal_speed();
         kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
