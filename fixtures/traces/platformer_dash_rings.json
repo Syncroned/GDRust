@@ -13,8 +13,10 @@
         "speed": 1,
         "endBoost": 1,
         "maxDuration": 0,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -950,8 +952,10 @@
         "speed": 1,
         "endBoost": 1,
         "maxDuration": 0,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -1887,8 +1891,10 @@
         "speed": 1,
         "endBoost": 1,
         "maxDuration": 0,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 1,
@@ -3129,8 +3135,10 @@
         "speed": 2,
         "endBoost": 1,
         "maxDuration": 0,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -4066,8 +4074,10 @@
         "speed": 1,
         "endBoost": 0.5,
         "maxDuration": 0,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -5003,8 +5013,10 @@
         "speed": 1,
         "endBoost": 0,
         "maxDuration": 0,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -5940,8 +5952,10 @@
         "speed": 1,
         "endBoost": 1,
         "maxDuration": 0.05,
-        "stopSlide": false
+        "stopSlide": false,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -6872,8 +6886,10 @@
         "speed": 1,
         "endBoost": 1,
         "maxDuration": 0,
-        "stopSlide": true
+        "stopSlide": true,
+        "allowCollide": false
       },
+      "solid": null,
       "actions": [
         {
           "tick": 20,
@@ -7794,6 +7810,1880 @@
           "vy": 0,
           "vx": 0,
           "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "wallStopsDash",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": false,
+        "allowCollide": false
+      },
+      "solid": {
+        "x": 50,
+        "y": 15
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.4737548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "wallAllowCollide",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": false,
+        "allowCollide": true
+      },
+      "solid": {
+        "x": 50,
+        "y": 15
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.4737548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 20,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
           "upsideDown": false,
           "dead": false
         }

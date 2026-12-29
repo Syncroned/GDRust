@@ -39,6 +39,7 @@ pub struct CubeKernel {
     slope_cap_cooldown: u8,
     platformer_slope_engaged: bool,
     platformer_slope_separation_applied: bool,
+    platformer_dash_wall_contact: bool,
     ground_contact: bool,
     solid_support_contact: bool,
     ground_grace_ticks: u32,
@@ -83,6 +84,7 @@ impl CubeKernel {
             slope_cap_cooldown: 0,
             platformer_slope_engaged: false,
             platformer_slope_separation_applied: false,
+            platformer_dash_wall_contact: false,
             ground_contact: false,
             solid_support_contact: false,
             ground_grace_ticks: 0,
@@ -306,6 +308,7 @@ impl CubeKernel {
             state.dash_max_duration = ring.dash.max_duration;
             state.dash_elapsed_seconds = 0.0;
             state.dash_stop_slide = ring.dash.stop_slide;
+            state.dash_allow_collide = ring.dash.allow_collide;
             state.dash_slope = crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
             state.dashing = true;
             state.on_ground = false;
@@ -633,14 +636,23 @@ impl CubeKernel {
                     continue;
                 }
                 let center_x = (solid.left + solid.right) * 0.5;
+                let mut horizontal_collision = false;
                 if state.x < center_x && outer.right > solid.left {
                     state.x = state.x.min(solid.left - half_width);
-                    self.platformer_motion.zero_velocity();
-                    state.velocity_x = 0.0;
+                    horizontal_collision = true;
                 } else if state.x > center_x && outer.left < solid.right {
                     state.x = state.x.max(solid.right + half_width);
-                    self.platformer_motion.zero_velocity();
-                    state.velocity_x = 0.0;
+                    horizontal_collision = true;
+                }
+                if horizontal_collision {
+                    if state.dashing && !state.dash_allow_collide {
+                        // Wall contact is reported on the collision tick, while the original
+                        // dash-stop path takes effect on the following physics update.
+                        self.platformer_dash_wall_contact = true;
+                    } else {
+                        self.platformer_motion.zero_velocity();
+                        state.velocity_x = 0.0;
+                    }
                 }
             }
             let outer = crate::world::player_outer_box_scaled(state.x, state.y, state.scale);
@@ -723,6 +735,10 @@ impl PhysicsKernel for CubeKernel {
         }
         if state.dashing && self.platformer_motion.enabled {
             state.dash_elapsed_seconds += dt_seconds;
+        }
+        if state.dashing && self.platformer_motion.enabled && self.platformer_dash_wall_contact {
+            self.stop_platformer_dash(state);
+            self.platformer_dash_wall_contact = false;
         }
         if state.dashing
             && self.platformer_motion.enabled

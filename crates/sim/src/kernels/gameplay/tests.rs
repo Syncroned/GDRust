@@ -3411,6 +3411,7 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         name: String,
         object: Object,
         actions: Vec<Action>,
+        solid: Option<Wall>,
         samples: Vec<Sample>,
     }
     #[derive(Deserialize)]
@@ -3426,6 +3427,8 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         max_duration: f64,
         #[serde(rename = "stopSlide", default)]
         stop_slide: bool,
+        #[serde(rename = "allowCollide", default)]
+        allow_collide: bool,
     }
     fn one() -> f64 {
         1.0
@@ -3435,6 +3438,11 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         tick: u64,
         kind: String,
         button: u8,
+    }
+    #[derive(Deserialize)]
+    struct Wall {
+        x: f64,
+        y: f64,
     }
     #[derive(Deserialize)]
     struct Sample {
@@ -3463,9 +3471,14 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
                 end_boost: case.object.end_boost,
                 max_duration: case.object.max_duration,
                 stop_slide: case.object.stop_slide,
-                ..crate::world::DashRingProperties::default()
+                allow_collide: case.object.allow_collide,
             },
         });
+        if let Some(solid) = case.solid {
+            kernel.cube.solids.push(SolidBox::from_level_center(
+                solid.x, solid.y, 30.0, 30.0,
+            ));
+        }
         let mut state = PlayerState {
             y: 105.0,
             on_ground: true,

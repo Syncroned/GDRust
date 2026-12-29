@@ -28,7 +28,7 @@ Implemented and test-covered:
 - Oracle-validated yellow/pink/gravity jump pads and rings, imported from real level object data (rings currently at 1e-5 trace tolerance).
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
-- Oracle-validated extended jump orbs, red pads, non-platformer dash-orb hold/release behavior and dash-stop modifiers; platformer cube dash force, rotation, Speed, End Boost, Max Duration and Stop Slide are additionally oracle-validated, while Allow Collide remains open.
+- Oracle-validated extended jump orbs, red pads, non-platformer dash-orb hold/release behavior and dash-stop modifiers; platformer cube dash force, rotation, Speed, End Boost, Max Duration, Stop Slide and Allow Collide wall interaction are additionally oracle-validated.
 - Oracle-validated mini-player solid collision and level-start mode/speed/mini/gravity application.
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
