@@ -422,10 +422,37 @@ pub enum RingKind {
     GravityDash,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DashRingProperties {
+    /// Editor key 586. Platformer dash velocity multiplier.
+    pub speed: f64,
+    /// Editor key 588. Force applied when a platformer dash ends.
+    pub end_boost: f64,
+    /// Editor key 590. Automatic platformer dash timeout in seconds.
+    pub max_duration: f64,
+    /// Editor key 587. Collision does not stop the dash.
+    pub allow_collide: bool,
+    /// Editor key 589. Clear residual force when the dash ends.
+    pub stop_slide: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct JumpRing {
     pub kind: RingKind,
     pub collision: SolidBox,
+    pub rotation_degrees: f64,
+    pub dash: DashRingProperties,
+}
+
+impl Default for JumpRing {
+    fn default() -> Self {
+        Self {
+            kind: RingKind::Yellow,
+            collision: SolidBox::from_internal_center(0.0, 0.0, 0.0, 0.0),
+            rotation_degrees: 0.0,
+            dash: DashRingProperties::default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

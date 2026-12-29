@@ -658,6 +658,7 @@
         kernel.cube.rings.push(crate::world::JumpRing {
             kind: crate::world::RingKind::Dash,
             collision: SolidBox::from_level_center(45.0, 75.0, 36.0, 36.0),
+            ..crate::world::JumpRing::default()
         });
         kernel
             .dash_stops
@@ -1096,6 +1097,7 @@
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(80.0, 15.0, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
                 y: 165.0,
@@ -1174,6 +1176,7 @@
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(110.0, 45.0, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState::default();
             for sample in case.samples.iter().skip(1) {
@@ -1256,6 +1259,7 @@
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(80.0, 35.0, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
                 y: 165.0,
@@ -1335,6 +1339,7 @@
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(80.0, 35.0, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
                 y: 165.0,
@@ -1419,6 +1424,7 @@
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(80.0, 35.0, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
                 y: 165.0,
@@ -1782,6 +1788,7 @@
                     ring_width,
                     ring_height,
                 ),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
                 y: 165.0,
@@ -1923,6 +1930,7 @@
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(0.0, 15.0, 100.0, 100.0),
+                ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
                 y: 105.0,
@@ -2077,6 +2085,7 @@
         kernel.cube.rings.push(crate::world::JumpRing {
             kind: crate::world::RingKind::Yellow,
             collision: SolidBox::from_level_center(0.0, 15.0, 100.0, 100.0),
+            ..crate::world::JumpRing::default()
         });
         let mut state = PlayerState {
             y: 105.0,

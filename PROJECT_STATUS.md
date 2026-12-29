@@ -28,7 +28,7 @@ Implemented and test-covered:
 - Oracle-validated yellow/pink/gravity jump pads and rings, imported from real level object data (rings currently at 1e-5 trace tolerance).
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
-- Oracle-validated extended jump orbs, red pads, dash-orb hold/release behavior and dash-stop modifiers.
+- Oracle-validated extended jump orbs, red pads, dash-orb hold/release behavior and dash-stop modifiers; dash-ring Speed/End Boost/Max Duration/Allow Collide/Stop Slide properties and rotation are imported and propagated through static/dynamic collision data.
 - Oracle-validated mini-player solid collision and level-start mode/speed/mini/gravity application.
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
@@ -55,7 +55,7 @@ Not implemented / not canonical yet:
 
 ## Immediate priorities
 
-1. Resolve remaining oracle limitations for arbitrarily rotated/custom flying rings, dash custom properties, rotated slopes and trigger execution.
+1. Resolve remaining oracle limitations for arbitrarily rotated/custom flying rings, dash custom behavior, rotated slopes and trigger execution.
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
 4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, broader slope-orientation and advanced collision response; implement checkpoint systems.
@@ -81,7 +81,7 @@ Not implemented / not canonical yet:
 Latest verification after non-uniform flying-ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 258 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 259 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 

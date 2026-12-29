@@ -1334,6 +1334,7 @@ mod tests {
             kernel.rings.push(JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
+                ..JumpRing::default()
             });
             assert_matches_oracle_tolerance(oracle, kernel, |tick| tick == 34, 0.000_01);
         }
@@ -1345,6 +1346,7 @@ mod tests {
         kernel.rings.push(JumpRing {
             kind: RingKind::Yellow,
             collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
+            ..JumpRing::default()
         });
         assert_matches_oracle_tolerance(
             include_str!("../../../../fixtures/traces/cube_yellow_ring_early_hold.json"),
@@ -1360,6 +1362,7 @@ mod tests {
         kernel.rings.push(JumpRing {
             kind: RingKind::Yellow,
             collision: SolidBox::from_level_center(45.0, 15.0, 36.0, 36.0),
+            ..JumpRing::default()
         });
         assert_matches_oracle_tolerance(
             include_str!("../../../../fixtures/traces/cube_yellow_ring_continuous_hold.json"),
@@ -1385,6 +1388,7 @@ mod tests {
             kernel.rings.push(JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(45.0, 75.0, 36.0, 36.0),
+                ..JumpRing::default()
             });
             assert_matches_oracle_tolerance(
                 oracle,

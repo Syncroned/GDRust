@@ -447,8 +447,17 @@ impl GameplayKernel {
                 DynamicCollisionShape::Pad(kind) => {
                     self.cube.pads.push(crate::world::JumpPad { kind, collision });
                 }
-                DynamicCollisionShape::Ring(kind) => {
-                    self.cube.rings.push(crate::world::JumpRing { kind, collision });
+                DynamicCollisionShape::Ring {
+                    kind,
+                    rotation_degrees,
+                    dash,
+                } => {
+                    self.cube.rings.push(crate::world::JumpRing {
+                        kind,
+                        collision,
+                        rotation_degrees,
+                        dash,
+                    });
                 }
                 DynamicCollisionShape::GravityPortal { inverse, toggle } => {
                     self.gravity_portals.push(GravityPortal {

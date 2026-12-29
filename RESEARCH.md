@@ -255,6 +255,10 @@ The x64 platformer 30x30 unrotated descending-slope probe shows the same capped-
 
 `fixtures/traces/cube_toggle_orb_input.json` places toggle orb1594 on the cube path, touches it before a grounded press, then presses at tick60. The oracle activates the custom ring before cube movement through the touched-ring/`pushButton` path. Activation does not suppress the ordinary cube jump, but it consumes the fresh-press bit: the first jump uses the already-held impulse11.18 rather than the fresh-press10.964 sequence. GDRust now reproduces that ordering and impulse while preserving contact-triggered activation for input that is already held when overlap begins.
 
+### Dash ring custom properties
+
+Decompiled `DashRingObject::customObjectSetup` and its save-string path establish the 2.2 editor keys: 586 is Speed, 588 is End Boost, 590 is Max Duration, 587 is Allow Collide and 589 is Stop Slide. `startDashing` stores the source ring, stops rotation and computes a rotation-dependent dash slope for non-platformer players; platformer players instead use the ring rotation and Speed to construct a dash force vector. `stopDashing` applies End Boost as player force and invokes player-command 543 when Stop Slide is set. GDRust now imports and propagates these properties through static and dynamic ring collision data, but the x64 dash state machine and mode-specific behavioral validation remain open.
+
 ### Cube dual-portal activation and exit
 
 - Unlike mirror-portal probes, dual portal id286 and exit portal id287 execute in the machine-translated oracle. Dual activation copies the primary cube into a companion with opposite gravity. The companion is then stepped once during the activation tick, so its x position is one horizontal step ahead of the primary at the first visible dual sample; the one-step offset remains constant thereafter.

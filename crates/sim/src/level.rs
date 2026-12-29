@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::objectdb::object_hitbox;
 use crate::ui::compute_ui_layout;
 use crate::world::{
-    CircularHazard, CollisionList, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
+    CircularHazard, CollisionList, DashRingProperties, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
     RingKind, SizePortal, SlopeObject, SolidBox, OrientedCollisionObject, ForceObject,
 };
 use crate::{GameMode, PlayerSpeed};
@@ -74,7 +74,11 @@ pub enum DynamicCollisionShape {
     ModePortal(GameMode),
     SpeedPortal(PlayerSpeed),
     Pad(PadKind),
-    Ring(RingKind),
+    Ring {
+        kind: RingKind,
+        rotation_degrees: f64,
+        dash: DashRingProperties,
+    },
     GravityPortal { inverse: bool, toggle: bool },
     SizePortal { mini: bool },
     SpiderPad { facing_down: bool },
@@ -421,6 +425,13 @@ impl StaticLevelCollision {
                     .and_then(|value| value.parse::<f64>().ok())
                     .unwrap_or(0.0)
             };
+            let dash_properties = DashRingProperties {
+                speed: force_numeric("586"),
+                end_boost: force_numeric("588"),
+                max_duration: force_numeric("590"),
+                allow_collide: object.get("587") == Some("1"),
+                stop_slide: object.get("589") == Some("1"),
+            };
             if hitbox.object_type == 40 && !object_has_groups(object) {
                 out.force_objects.push(ForceObject {
                     collision: collision_box,
@@ -487,7 +498,11 @@ impl StaticLevelCollision {
             } else if let Some(kind) = pad_kind {
                 Some(DynamicCollisionShape::Pad(kind))
             } else if let Some(kind) = ring_kind {
-                Some(DynamicCollisionShape::Ring(kind))
+                Some(DynamicCollisionShape::Ring {
+                    kind,
+                    rotation_degrees: rotation,
+                    dash: dash_properties,
+                })
             } else if hitbox.object_type == 42 {
                 Some(DynamicCollisionShape::GravityPortal {
                     inverse: false,
@@ -649,6 +664,8 @@ impl StaticLevelCollision {
                     out.rings.push(JumpRing {
                         kind,
                         collision: collision_box,
+                        rotation_degrees: rotation,
+                        dash: dash_properties,
                     });
                 }
                 out.stats.imported_rings += 1;
@@ -894,6 +911,21 @@ mod tests {
         let ring = collision.rings[0].collision;
         assert_eq!((ring.left, ring.right), (64.0, 136.0));
         assert_eq!((ring.bottom, ring.top), (96.0, 114.0));
+    }
+
+    #[test]
+    fn imports_dash_ring_custom_properties() {
+        let level = parse_level_data(
+            "kS38,1;1,1704,2,100,3,15,6,45,586,1.5,588,0.8,590,2,587,1,589,1;",
+        );
+        let collision = StaticLevelCollision::from_level(&level);
+        let ring = collision.rings[0];
+        assert_eq!(ring.rotation_degrees, 45.0);
+        assert_eq!(ring.dash.speed, 1.5);
+        assert_eq!(ring.dash.end_boost, 0.8);
+        assert_eq!(ring.dash.max_duration, 2.0);
+        assert!(ring.dash.allow_collide);
+        assert!(ring.dash.stop_slide);
     }
 
     #[test]
