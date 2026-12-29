@@ -1984,6 +1984,40 @@
     }
 
     #[test]
+    fn dual_gravity_portal_flips_same_mode_companion_oppositely() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.gravity_portals.push(crate::world::GravityPortal {
+            inverse: false,
+            toggle: false,
+            collision: SolidBox::from_internal_center(100.0, 250.0, 25.0, 22.5),
+        });
+        kernel.dual_portals.push(crate::level::DualPortal {
+            exit: false,
+            collision: SolidBox::from_internal_center(-1000.0, 0.0, 1.0, 1.0),
+        });
+        let mut dual = PlayerState {
+            x: 95.0,
+            y: 250.0,
+            velocity_y: 15.0,
+            upside_down: true,
+            gravity_sign: -1,
+            dual_active: true,
+            ..PlayerState::default()
+        };
+        dual.dual_player = None;
+        let mut state = PlayerState {
+            x: 95.0,
+            y: 105.0,
+            velocity_y: -15.0,
+            dual_player: Some(Box::new(dual)),
+            ..PlayerState::default()
+        };
+        kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+        assert!(state.upside_down);
+        assert!(!state.dual_player.as_deref().unwrap().upside_down);
+    }
+
+    #[test]
     fn matches_dual_activation_oracle() {
         assert_dual_case("activation", None, None, |_| false);
     }

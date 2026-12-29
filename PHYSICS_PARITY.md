@@ -32,6 +32,7 @@ Partially implemented and oracle-probed:
 - Yellow, pink and gravity jump pads.
 - Spider pad auto-teleport and airborne spider-orb input teleport for normal-gravity isolated probes, plus repeated inverse-gravity pad activation and inverse airborne spider-orb activation preserving the trigger-imposed orientation rather than blindly toggling gravity.
 - Foundational cube dual portals: opposite-gravity companion creation, activation-tick companion movement, dual flat-boundary velocity accumulation, held-input cube interaction, independent ship-mode, mini-portal, rectangular-solid and yellow-pad activation, circular-hazard and wrong-gravity floor-death propagation, and primary/companion exit-state selection.
+- Dual gravity portals implement executable/decompilation-backed opposite-orientation coupling when both players share the same gravity-coupling mode category (cube/wave basic; other vehicle modes distinct); full trace validation and green-toggle latching remain open.
 - Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.

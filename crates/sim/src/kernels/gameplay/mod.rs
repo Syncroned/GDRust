@@ -1051,6 +1051,28 @@ impl GameplayKernel {
         }
     }
 
+    fn gravity_coupling_mode(mode: GameMode) -> u8 {
+        match mode {
+            GameMode::Cube | GameMode::Wave => 0,
+            GameMode::Ship => 1,
+            GameMode::Ball => 2,
+            GameMode::Ufo => 3,
+            GameMode::Robot => 4,
+            GameMode::Spider => 5,
+            GameMode::Swing => 6,
+        }
+    }
+
+    fn flip_player_gravity(player: &mut PlayerState, target: bool) -> bool {
+        if player.upside_down == target {
+            return false;
+        }
+        player.upside_down = target;
+        player.velocity_y *= 0.5;
+        player.on_ground = false;
+        true
+    }
+
     fn update_dual_player(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         if self.dual_portals.is_empty() {
             return;
@@ -1144,6 +1166,25 @@ impl GameplayKernel {
             }
         }
 
+        for portal in &self.gravity_portals {
+            if !boxes_overlap(secondary_outer, portal.collision) || dual.dead {
+                continue;
+            }
+            let target = if portal.toggle {
+                !dual.upside_down
+            } else {
+                portal.inverse
+            };
+            if Self::flip_player_gravity(&mut dual, target) {
+                if Self::gravity_coupling_mode(self.active_mode)
+                    == Self::gravity_coupling_mode(self.secondary_active_mode)
+                {
+                    Self::flip_player_gravity(state, !target);
+                }
+                break;
+            }
+        }
+
         self.collide_secondary_teleport_portals(&mut dual, input, dt_seconds);
 
         let mut primary_exit = false;
@@ -1229,16 +1270,18 @@ impl PhysicsKernel for GameplayKernel {
             if !boxes_overlap(outer, portal.collision) || state.dead {
                 continue;
             }
-            if portal.toggle {
-                state.velocity_y *= 0.5;
-                state.upside_down = !state.upside_down;
-                state.on_ground = false;
-                break;
-            }
-            if state.upside_down != portal.inverse {
-                state.upside_down = portal.inverse;
-                state.velocity_y *= 0.5;
-                state.on_ground = false;
+            let target = if portal.toggle {
+                !state.upside_down
+            } else {
+                portal.inverse
+            };
+            if Self::flip_player_gravity(state, target) {
+                let couple = state.dual_player.is_some()
+                    && Self::gravity_coupling_mode(self.active_mode)
+                        == Self::gravity_coupling_mode(self.secondary_active_mode);
+                if couple && let Some(dual) = state.dual_player.as_deref_mut() {
+                    Self::flip_player_gravity(dual, !target);
+                }
                 break;
             }
         }
