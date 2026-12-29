@@ -218,7 +218,7 @@ impl LevelRuntime {
             self.kernel.sync_dynamic_collision(
                 &self.trigger_runtime.scene,
                 self.player.x,
-                candidates.as_ref(),
+                candidates.as_deref(),
             );
         }
         self.previous_jump_held = input.jump_held;

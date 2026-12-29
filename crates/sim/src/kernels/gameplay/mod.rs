@@ -237,7 +237,7 @@ impl GameplayKernel {
         &mut self,
         scene: &crate::triggers::TriggerScene,
         player_x: f64,
-        candidates: Option<&std::collections::HashSet<usize>>,
+        candidates: Option<&[usize]>,
     ) {
         if self.dynamic_bindings.is_empty() {
             return;
@@ -275,8 +275,10 @@ impl GameplayKernel {
         self.spider.spider_orbs.clear_dynamic();
         self.secondary_spider.spider_pads.clear_dynamic();
         self.secondary_spider.spider_orbs.clear_dynamic();
+        let mut template_solids = CollisionList::default();
+        let mut template_hazards = CollisionList::default();
         for binding in &self.dynamic_bindings {
-            let refresh = candidates.is_none_or(|set| set.contains(&binding.ordinal));
+            let refresh = candidates.is_none_or(|set| set.binary_search(&binding.ordinal).is_ok());
             let Some(([x, level_y], [scale_x, scale_y], _rotation)) =
                 crate::dynamic_collision::cached_transformed_binding(
                     binding,
@@ -293,11 +295,39 @@ impl GameplayKernel {
                 binding.width * scale_x.abs(),
                 binding.height * scale_y.abs(),
             );
-            if collision.right < player_x - 1000.0 || collision.left > player_x + 1000.0 {
+            let mut width = binding.width * scale_x.abs();
+            let mut height = binding.height * scale_y.abs();
+            let quarter_turns = (_rotation / 90.0).round() as i64;
+            let quarter_rotation = (_rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
+            if quarter_rotation && quarter_turns.rem_euclid(2) == 1 {
+                std::mem::swap(&mut width, &mut height);
+            }
+            if x + width * 0.5 < player_x - 1000.0 || x - width * 0.5 > player_x + 1000.0 {
                 continue;
             }
             let center_x = (collision.left + collision.right) * 0.5;
             match binding.shape {
+                DynamicCollisionShape::Solid { breakable } => {
+                    if scale_x >= 0.0 && scale_y >= 0.0 {
+                        template_solids.push_dynamic(
+                            SolidBox::from_level_center(x, level_y, width, height)
+                                .with_breakable(breakable),
+                        );
+                    }
+                }
+                DynamicCollisionShape::HazardRect => {
+                    template_hazards.push_dynamic(crate::world::HazardObject::Rect(
+                        SolidBox::from_level_center(x, level_y, width, height),
+                    ));
+                }
+                DynamicCollisionShape::HazardCircle { radius } => {
+                    let dynamic_radius = radius * scale_x.max(scale_y);
+                    if dynamic_radius > 0.0 {
+                        template_hazards.push_dynamic(crate::world::HazardObject::Circle(
+                            crate::world::CircularHazard::from_level_center(x, level_y, dynamic_radius),
+                        ));
+                    }
+                }
                 DynamicCollisionShape::ModePortal(mode) => {
                     self.mode_portals.push(ModePortal { collision, mode });
                 }
@@ -360,11 +390,12 @@ impl GameplayKernel {
                         Vec::new()
                     } else {
                         scene
-                            .objects
-                            .iter()
-                            .filter(|object| {
-                                object.ordinal != binding.ordinal && object.groups.contains(&target_group)
-                            })
+                            .group_objects
+                            .get(&target_group)
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|index| scene.objects.get(*index))
+                            .filter(|object| object.ordinal != binding.ordinal)
                             .map(|object| {
                                 let [x, y] = object.transformed_position();
                                 [x, y + 90.0]
@@ -407,21 +438,8 @@ impl GameplayKernel {
                 DynamicCollisionShape::MirrorPortal { mirrored } => {
                     self.mirror_portals.push(MirrorPortal { collision, mirrored });
                 }
-                _ => {}
             }
         }
-        let mut template_solids = CollisionList::default();
-        let mut template_hazards = CollisionList::default();
-        crate::dynamic_collision::apply_dynamic_collision_near_cached(
-            &self.dynamic_bindings,
-            scene,
-            &mut template_solids,
-            &mut template_hazards,
-            player_x,
-            1000.0,
-            &mut self.dynamic_transform_cache,
-            candidates,
-        );
         macro_rules! sync_kernel {
             ($kernel:expr) => {
                 $kernel.solids.copy_dynamic_from(&template_solids);

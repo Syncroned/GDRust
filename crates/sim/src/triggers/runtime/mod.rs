@@ -366,16 +366,26 @@ impl TriggerRuntime {
 
     /// Object ordinals whose collision transforms may have changed this tick.
     /// `None` means the set is unknown and all dynamic bindings must be refreshed.
-    pub fn collision_candidate_ordinals(&self) -> Option<std::collections::HashSet<usize>> {
-        let mut out = self.collision_candidates.clone();
+    pub fn collision_candidate_ordinals(&self) -> Option<Vec<usize>> {
+        let mut out: Vec<usize> = self
+            .collision_candidates
+            .iter()
+            .copied()
+            .collect();
         for tween in &self.tweens {
-            out.extend(tween.targets.iter().map(|target| target.index));
+            out.extend(tween.targets.iter().filter_map(|target| {
+                self.scene.objects.get(target.index).map(|object| object.ordinal)
+            }));
         }
         for effect in &self.areas {
             if let Some(indices) = self.scene.group_objects.get(&effect.spec.group) {
-                out.extend(indices.iter().copied());
+                out.extend(indices.iter().filter_map(|index| {
+                    self.scene.objects.get(*index).map(|object| object.ordinal)
+                }));
             }
         }
+        out.sort_unstable();
+        out.dedup();
         Some(out)
     }
 
@@ -1064,7 +1074,9 @@ impl TriggerRuntime {
         let mut trigger = self.scene.triggers[trigger_index].clone();
         trigger.target_group = Self::remap_group(trigger.target_group, remap);
         for index in self.target_indices(trigger.target_group) {
-            self.collision_candidates.insert(index);
+            if let Some(object) = self.scene.objects.get(index) {
+                self.collision_candidates.insert(object.ordinal);
+            }
         }
         trigger.move_target_group = Self::remap_group(trigger.move_target_group, remap);
         trigger.move_center_group = Self::remap_group(trigger.move_center_group, remap);

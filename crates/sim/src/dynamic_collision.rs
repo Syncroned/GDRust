@@ -103,12 +103,12 @@ pub fn apply_dynamic_collision_near_cached(
     center_x: f64,
     half_width: f64,
     cache: &mut DynamicTransformCache,
-    candidates: Option<&std::collections::HashSet<usize>>,
+    candidates: Option<&[usize]>,
 ) {
     solids.clear_dynamic();
     hazards.clear_dynamic();
     for binding in bindings {
-        let refresh = candidates.is_none_or(|set| set.contains(&binding.ordinal));
+        let refresh = candidates.is_none_or(|set| set.binary_search(&binding.ordinal).is_ok());
         let Some(([x, level_y], [scale_x, scale_y], rotation)) =
             cached_transformed_binding(binding, scene, cache, refresh)
         else {
