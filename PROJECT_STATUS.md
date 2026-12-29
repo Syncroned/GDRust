@@ -54,6 +54,12 @@ Not implemented / not canonical yet:
 - No binary-derived reverse-engineering notebook entries verified against Geometry Dash 2.2.
 - Benchmark history exists in `PERFORMANCE.md`, but no sustained automated regression dashboard exists.
 
+## Verification snapshot
+
+- 330 workspace tests passing, clippy clean.
+- End-to-end determinism validated: two independent 20,000-tick headless runs of `rainbow-gun.gmd` produce bit-identical player state (x30252.884765625, y99.0, alive) with full trigger orchestration active.
+- `gamemode-test.gmd` renders with correct classic-GD visual composition (background grid, textured blocks, spike glow, ground strip) through portal-driven mode transitions without faults.
+
 ## Immediate priorities
 
 1. Port the decompiled `collidedWithSlopeInternal` edge-strip collision routine (decomp lines 157104-158060). This single port is the critical path for three documented gaps: ascending slope traversal (oracle fixture `platformer_cube_slope_left.json` proves the horizontal halving cadence during ascent differs from validated descent response), wall slopes (directions 4-7), and general slope-interior response. The current vertical-snap implementation remains valid for its oracle-validated descending cases.
