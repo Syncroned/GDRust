@@ -4,6 +4,7 @@ pub mod gameplay;
 pub mod platformer;
 pub mod robot;
 pub mod ship;
+pub mod slope;
 pub mod spider;
 pub mod static_collision;
 pub mod swing;
