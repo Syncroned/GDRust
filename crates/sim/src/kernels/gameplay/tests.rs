@@ -4853,3 +4853,107 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             }
         }
     }
+
+    #[test]
+    fn matches_noncube_dual_teleport_orb_input_routing_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            mode: String,
+            which: String,
+            #[serde(rename = "orbY")]
+            orb_y: f64,
+            samples: Vec<Sample>,
+        }
+        #[derive(Deserialize)]
+        struct Sample {
+            tick: u64,
+            player2: PlayerSample,
+        }
+        #[derive(Deserialize)]
+        struct PlayerSample {
+            x: f64,
+            y: f64,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/noncube_dual_teleport_orb_input.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            if case.which != "player2" {
+                continue;
+            }
+            let mode = match case.mode.as_str() {
+                "ship" => GameMode::Ship,
+                "ball" => GameMode::Ball,
+                "ufo" => GameMode::Ufo,
+                "wave" => GameMode::Wave,
+                "robot" => GameMode::Robot,
+                "spider" => GameMode::Spider,
+                "swing" => GameMode::Swing,
+                other => panic!("unknown mode {other}"),
+            };
+            let level = gd_level::parse_level_data("kA6,0;1,286,2,30,3,15;");
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.dual_portals = collision.dual_portals.clone();
+            kernel.teleport_portals.push(crate::level::TeleportPortal {
+                collision: SolidBox::from_level_center(100.0, case.orb_y, 36.0, 36.0),
+                target_x: Some(300.0),
+                target_y: Some(240.0),
+                target_candidates: Vec::new(),
+                preserve_entry_offset: false,
+                keep_x: false,
+                keep_y: false,
+                gravity_mode: 0,
+                smooth_camera_ease: false,
+                orb: true,
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, mode);
+            let mut activation_sample = None;
+            for tick in 1..=74_u64 {
+                let held = (70..73).contains(&tick);
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: held && case.which == "player1",
+                        player2_jump_held: held && case.which == "player2",
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                if tick == 70 {
+                    activation_sample = Some((
+                        state.x,
+                        state.y,
+                        state.dual_player.as_deref().map(|dual| (dual.x, dual.y)),
+                    ));
+                }
+            }
+            let oracle_tick70 = case.samples.iter().find(|sample| sample.tick == 70).unwrap();
+            let (primary_x, primary_y, secondary) = activation_sample.unwrap();
+            let (secondary_x, secondary_y) = secondary.unwrap();
+            let near_target = |x: f64, y: f64| (x - 300.0).abs() < 5.0 && (y - 240.0).abs() < 20.0;
+            let oracle_secondary_teleported = near_target(oracle_tick70.player2.x, oracle_tick70.player2.y);
+            let implementation_secondary_teleported = near_target(secondary_x, secondary_y);
+            assert_eq!(
+                implementation_secondary_teleported, oracle_secondary_teleported,
+                "{} {} secondary teleport outcome: implementation ({secondary_x}, {secondary_y}), oracle ({}, {})",
+                case.mode, case.which, oracle_tick70.player2.x, oracle_tick70.player2.y
+            );
+            assert!(
+                !near_target(primary_x, primary_y),
+                "{} {} primary unexpectedly teleported to ({primary_x}, {primary_y})",
+                case.mode,
+                case.which
+            );
+        }
+    }

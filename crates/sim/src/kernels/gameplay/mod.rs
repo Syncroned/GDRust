@@ -165,6 +165,10 @@ fn collide_teleport_portals_for_mode(
             } else if context.fresh_press {
                 if context.secondary_player {
                     context.touched[index]
+                        && matches!(
+                            active_mode,
+                            GameMode::Cube | GameMode::Ball | GameMode::Robot | GameMode::Spider
+                        )
                 } else {
                     active_mode == GameMode::Spider
                         && !context.touched[index]

@@ -46,7 +46,7 @@ Implemented and test-covered:
 Not implemented / not canonical yet:
 
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and several unrotated descending-slope cases are covered across cube and non-cube modes, but rotated/ceiling slopes, broader slope-input combinations, generalized endpoint behavior, platforms, moving objects, brick-destruction visual effects and much richer original collision semantics are missing.
-- Toggle orbs, rotated spider interaction variants, complete platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport orb ordering/repetition, primary hitbox boundaries and foundational dual cube input routing are oracle-validated but non-cube secondary routing remains open.
+- Toggle orbs, rotated spider interaction variants, complete platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport orb ordering/repetition, primary hitbox boundaries and dual cube/non-cube direct player2 input routing are oracle-validated, while held-input flying-mode secondary routing remains open.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/area/toggle/spawn behavior exists, plus reconstruction-backed UISettings startup layout/collision removal, but gameplay-coupled triggers, exact pulse filtering/copy-channel behavior, tint oracle validation and trigger oracle validation generally are missing.
 - Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces plus decompilation-backed camera zoom/offset/rotation trigger tweens, exact zoom target normalization/clamping, static/edge foundations shared by simulation and fixed-step rendering, runtime-camera synchronization of zoom/rotation/offset/shake trigger output, and exact Mode Camera state transitions and padding-scaled vertical deadzones, but free-mode/grid integration and exact camera easing/static/mode motion are missing.
 - Object rendering is partial and now includes foundational screen-space UI object anchoring above gameplay, but still lacks generated glow assets/validation, exact color inheritance, detail-separated executable batch ordering, child hierarchies, particles, camera effects, exact UI resizing/layer behavior and exact visual parity.
@@ -82,7 +82,7 @@ Not implemented / not canonical yet:
 Latest verification after cross-mode fixed-point ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 277 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 291 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 
