@@ -1481,11 +1481,17 @@ impl GameplayKernel {
                 .resize(self.collectibles.len(), false);
         }
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let dual_outer = state.dual_player.as_ref().filter(|dual| !dual.dead).map(|dual| {
+            player_mode_outer_box_scaled(dual.x, dual.y, dual.scale, self.secondary_active_mode)
+        });
         for index in 0..self.collectibles.len() {
             if self.collectible_collected[index] {
                 continue;
             }
-            if boxes_overlap(outer, self.collectibles[index].collision) {
+            let collision = self.collectibles[index].collision;
+            let overlapped = boxes_overlap(outer, collision)
+                || dual_outer.is_some_and(|dual| boxes_overlap(dual, collision));
+            if overlapped {
                 self.collectible_collected[index] = true;
                 self.collectible_activations
                     .push((
@@ -1505,11 +1511,17 @@ impl GameplayKernel {
             self.checkpoint_activated.resize(self.checkpoints.len(), false);
         }
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let dual_outer = state.dual_player.as_ref().filter(|dual| !dual.dead).map(|dual| {
+            player_mode_outer_box_scaled(dual.x, dual.y, dual.scale, self.secondary_active_mode)
+        });
         for index in 0..self.checkpoints.len() {
             if self.checkpoint_activated[index] {
                 continue;
             }
-            if boxes_overlap(outer, self.checkpoints[index]) {
+            let collision = self.checkpoints[index];
+            if boxes_overlap(outer, collision)
+                || dual_outer.is_some_and(|dual| boxes_overlap(dual, collision))
+            {
                 self.checkpoint_activated[index] = true;
                 self.newly_activated_checkpoint = Some(index);
             }
