@@ -343,3 +343,7 @@ Trigger1347 copies the movement of center group71 into target group51 for its du
 - Stop trigger1616 affects running object tweens whose source trigger belongs to its target group: mode580=0 removes them,1 pauses elapsed time,2 resumes.
 
 - Wide-slope follow-up: capped-entry airborne cadence scales with the slope aspect ratio (one airborne tick for 30x30, two for 60x30), slope-fall velocity is rounded to three decimals, and uncapping has roughly half-a-unit target hysteresis. These reproduce the oracle through tick109, but endpoint exit is still not solved.
+
+### Wide-slope endpoint follow-up
+
+Additional machine-oracle probes varied slope width through x scale factors0.5,0.75,1,1.5 and2 while holding height constant. Exit remains quantized to fixed-step positions, but the effective horizontal egress margin is neither the slope-angle cosine radius nor a constant45-degree diagonal radius alone. A combined constant-radius/previous-x experiment matched the width-60 endpoint but regressed the width-30 oracle by one tick, so it was discarded rather than kept as a hard-coded special case. The correct endpoint rule remains unresolved and must be derived from the decompiled slope collision routine or a denser oracle matrix.
