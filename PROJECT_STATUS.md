@@ -94,7 +94,7 @@ Renderer integration now supports fixed-step pre-simulation before capture, incl
 
 Pre-simulated rendering now applies reconstructed camera trigger zoom/offset/rotation transforms and mirror-portal screen mirroring to captures; camera triggers still await direct oracle validation.
 
-- LevelRuntime checkpoint orchestration now steps physics, follow camera and triggers together, captures trigger state in practice checkpoints, restores latest checkpoints, and falls back to a full attempt restart.
+- LevelRuntime checkpoint orchestration now steps physics, follow camera and triggers together, captures trigger and Time Warp state in practice checkpoints, restores latest checkpoints, and falls back to a full attempt restart.
 
 - Runtime collision now rebuilds dynamic grouped solids/hazards from trigger state each tick and shares them across primary, dual and mode-specific kernels.
 

@@ -124,7 +124,7 @@ Do not normalize, clamp or re-represent values unless the transformation is prov
 
 Mirror-portal activation and deactivation positions are oracle-backed for the foundational cube case. Mirroring affects screen orientation, not the sign of world-space horizontal integration.
 
-- Practice checkpoint orchestration restores player, kernel latch, camera and trigger-scene state; exact death-animation timing and interactive object memory outside represented triggers remain incomplete.
+- Practice checkpoint orchestration restores player, kernel latch, camera, trigger-scene state and the persistent Time Warp multiplier; exact death-animation timing and interactive object memory outside represented triggers remain incomplete.
 
 - Grouped solid and hazard collision now tracks move/scale/toggle trigger state across all mode kernels. Rotate triggers orbit object centers, but rotated rectangular collision shapes remain approximated as axis-aligned; portals, pads, rings, slopes and other interactions are not yet dynamically synchronized.
 
@@ -152,7 +152,7 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 Reset trigger3618 has a foundational collectable-reset coupling: grouped collectable physical availability and scene visibility can be restored through the kernel reset path. Exact trigger activation timing, checkpoint reset behavior and noncollectable target semantics are not oracle-validated because machine-translated `gdsim.js` skips trigger type20 objects.
 
-Time Warp trigger1935 now has a foundational fixed-step coupling: key120 replaces the persistent runtime time multiplier and subsequent player, camera and trigger time advance by scaled fixed-step durations. Exact original frame-time accumulation, death-animation timing, negative/zero values, audio synchronization and checkpoint persistence are not yet oracle-validated.
+Time Warp trigger1935 now has a foundational fixed-step coupling: key120 replaces the persistent runtime time multiplier and subsequent player, camera and trigger time advance by scaled fixed-step durations. Exact original frame-time accumulation, death-animation timing, negative/zero values and audio synchronization are not yet oracle-validated. Checkpoint persistence of the represented time multiplier is implemented and unit-tested, but remains reconstruction-backed rather than executable-oracle-validated.
 
 End Trigger3600 now implements the platformer end sequence foundation from decompilation: TargetPos key71 resolves the first active object in the target group, falling back to the trigger position; Instant key487 teleports immediately and completes, while the default path locks normal simulation into a one-second pull with ease-in exponent1.8 and 360-degree rotation before completion. SpawnID key51 activates the referenced spawn-only group. Unit tests cover instant target transfer, one-second completion/target position and spawn-group activation. Exact cocos action scheduling, end visual/audio effects, classic non-platformer end behavior, dual-camera details and oracle validation remain open.
 

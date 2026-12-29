@@ -11,6 +11,7 @@ pub struct SimulationSnapshot {
     pub kernel: GameplayKernel,
     pub camera: CameraState,
     pub trigger_runtime: Option<TriggerRuntime>,
+    pub time_warp: f64,
 }
 
 impl SimulationSnapshot {
@@ -20,6 +21,7 @@ impl SimulationSnapshot {
             kernel: kernel.clone(),
             camera: camera.clone(),
             trigger_runtime: None,
+            time_warp: 1.0,
         }
     }
 
@@ -98,6 +100,10 @@ impl PracticeCheckpointStore {
         };
         snapshot.restore(player, kernel, camera);
         true
+    }
+
+    pub fn latest(&self) -> Option<&SimulationSnapshot> {
+        self.snapshots.last()
     }
 
     pub fn restore_latest_with_triggers(

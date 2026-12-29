@@ -319,12 +319,14 @@ impl LevelRuntime {
     }
 
     pub fn place_checkpoint(&mut self) {
-        self.checkpoints.place(SimulationSnapshot::capture_with_triggers(
+        let mut snapshot = SimulationSnapshot::capture_with_triggers(
             &self.player,
             &self.kernel,
             &self.camera,
             &self.trigger_runtime,
-        ));
+        );
+        snapshot.time_warp = self.time_warp;
+        self.checkpoints.place(snapshot);
     }
 
     pub fn remove_latest_checkpoint(&mut self) -> bool {
@@ -333,18 +335,24 @@ impl LevelRuntime {
 
     /// Restore the newest practice checkpoint, or restart the attempt when none exists.
     pub fn respawn(&mut self) {
-        if !self.checkpoints.restore_latest_with_triggers(
+        let restored_checkpoint = self.checkpoints.restore_latest_with_triggers(
             &mut self.player,
             &mut self.kernel,
             &mut self.camera,
             &mut self.trigger_runtime,
-        ) {
+        );
+        if restored_checkpoint {
+            if let Some(snapshot) = self.checkpoints.latest() {
+                self.time_warp = snapshot.time_warp;
+            }
+        } else {
             self.initial_snapshot.restore_with_triggers(
                 &mut self.player,
                 &mut self.kernel,
                 &mut self.camera,
                 &mut self.trigger_runtime,
             );
+            self.time_warp = self.initial_snapshot.time_warp;
         }
         for ordinal in self.user_coin_ordinals.iter().copied() {
             if let Some(object) = self.trigger_runtime.scene.objects.get_mut(ordinal)
@@ -394,6 +402,23 @@ mod tests {
         assert!(!runtime.player.dead);
         assert_eq!(runtime.player.x, 0.0);
         assert_eq!(runtime.trigger_runtime.scene.objects[0].move_offset, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn checkpoint_respawn_restores_time_warp_state() {
+        let mut runtime = runtime();
+        runtime.time_warp = 0.5;
+        runtime.place_checkpoint();
+        runtime.time_warp = 0.25;
+        runtime.player.dead = true;
+        runtime.respawn();
+        assert_eq!(runtime.time_warp, 0.5);
+
+        runtime.checkpoints.clear();
+        runtime.time_warp = 0.25;
+        runtime.player.dead = true;
+        runtime.respawn();
+        assert_eq!(runtime.time_warp, 1.0);
     }
 
     #[test]
