@@ -257,6 +257,71 @@ impl CubeKernel {
         })
     }
 
+    fn set_dash_force(state: &mut PlayerState, ring: JumpRing) {
+        let radians = -ring.rotation_degrees.to_radians();
+        let magnitude = ring.dash.speed * 5.77;
+        let mut force_x = radians.cos() * magnitude;
+        let mut force_y = radians.sin() * magnitude;
+        if state.upside_down {
+            std::mem::swap(&mut force_x, &mut force_y);
+        }
+        state.dash_force_x_per_frame = force_x;
+        state.dash_force_y_per_frame = force_y;
+    }
+
+    /// Platformer dash rings fire through `pushButton` before central movement. Ordinary
+    /// rings keep the cube's post-movement impulse ordering.
+    fn activate_platformer_dash_rings(
+        &mut self,
+        state: &mut PlayerState,
+        input: InputState,
+        fresh_press: bool,
+    ) -> bool {
+        if state.dead
+            || self.rings.is_empty()
+            || !input.jump_held
+            || self.dash_input_consumed
+            || self.ring_input_consumed
+        {
+            return false;
+        }
+        if self.touched_rings.len() != self.rings.len() {
+            self.touched_rings.resize(self.rings.len(), false);
+        }
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        for index in 0..self.rings.len() {
+            let ring = self.rings[index];
+            if !matches!(ring.kind, RingKind::Dash | RingKind::GravityDash)
+                || !ring_boxes_overlap(outer, ring.collision)
+                || self.touched_rings[index] != fresh_press
+            {
+                continue;
+            }
+            if ring.kind == RingKind::GravityDash {
+                state.upside_down = !state.upside_down;
+                state.velocity_y *= 0.5;
+            }
+            Self::set_dash_force(state, ring);
+            state.dash_end_boost = ring.dash.end_boost;
+            state.dash_max_duration = ring.dash.max_duration;
+            state.dash_elapsed_seconds = 0.0;
+            state.dash_stop_slide = ring.dash.stop_slide;
+            state.dash_slope = crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+            state.dashing = true;
+            state.on_ground = false;
+            self.ground_contact = false;
+            self.ground_grace_ticks = 0;
+            self.platformer_coyote_ticks = 0;
+            self.platformer_motion.reset_friction_timing();
+            self.platformer_motion.start_slide();
+            self.ring_input_consumed = true;
+            self.dash_input_consumed = true;
+            self.touched_rings[index] = false;
+            return true;
+        }
+        false
+    }
+
     /// Ring input is resolved through the original touched-ring ordering. Fresh presses
     /// require contact registered on a prior update, while an already-held input can
     /// activate on the first contact tick. The impulse itself is applied before boundary
@@ -300,6 +365,7 @@ impl CubeKernel {
                 state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
             }
             RingKind::Dash => {
+                Self::set_dash_force(state, ring);
                 state.dash_slope =
                     crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                 state.dashing = true;
@@ -307,6 +373,7 @@ impl CubeKernel {
             RingKind::GravityDash => {
                 state.upside_down = !state.upside_down;
                 state.velocity_y *= 0.5;
+                Self::set_dash_force(state, ring);
                 state.dash_slope =
                     crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                 state.dashing = true;
@@ -321,6 +388,17 @@ impl CubeKernel {
         }
         self.touched_rings[index] = false;
         true
+    }
+
+    fn stop_platformer_dash(&mut self, state: &mut PlayerState) {
+        state.dashing = false;
+        if state.dash_stop_slide {
+            self.platformer_motion.stop_slide();
+        }
+        self.platformer_motion.x_velocity_per_frame *= state.dash_end_boost;
+        state.velocity_y *= state.dash_end_boost;
+        state.dash_force_x_per_frame *= state.dash_end_boost;
+        state.dash_force_y_per_frame *= state.dash_end_boost;
     }
 
     fn register_ring_contacts(&mut self, state: &PlayerState) {
@@ -643,7 +721,17 @@ impl PhysicsKernel for CubeKernel {
                 self.ground_contact = false;
             }
         }
-        if state.dashing && !input.jump_held {
+        if state.dashing && self.platformer_motion.enabled {
+            state.dash_elapsed_seconds += dt_seconds;
+        }
+        if state.dashing
+            && self.platformer_motion.enabled
+            && (!input.jump_held
+                || (state.dash_max_duration > 0.0
+                    && state.dash_elapsed_seconds > state.dash_max_duration))
+        {
+            self.stop_platformer_dash(state);
+        } else if state.dashing && !input.jump_held {
             state.dashing = false;
         }
         if !input.jump_held {
@@ -655,6 +743,9 @@ impl PhysicsKernel for CubeKernel {
             self.has_ring_activation_candidate(state, input, fresh_ring_press);
         let dash_start_x = state.x;
         let dash_start_y = state.y;
+        if self.platformer_motion.enabled {
+            self.activate_platformer_dash_rings(state, input, fresh_ring_press);
+        }
         if self.platformer_motion.enabled {
             self.platformer_motion
                 .set_slope_engaged(self.platformer_slope_engaged);
@@ -728,7 +819,11 @@ impl PhysicsKernel for CubeKernel {
             }
         }
         if state.dashing {
-            state.velocity_y = 0.0;
+            state.velocity_y = if self.platformer_motion.enabled {
+                state.dash_force_y_per_frame
+            } else {
+                0.0
+            };
         }
         if state.upside_down {
             state.velocity_y = state.velocity_y.min(15.0);
@@ -739,7 +834,10 @@ impl PhysicsKernel for CubeKernel {
         if (!self.ground_contact || self.on_slope) && !state.dashing {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
-        } else if state.dashing && !self.platformer_motion.enabled {
+        } else if state.dashing && self.platformer_motion.enabled {
+            let dy = (state.dash_force_y_per_frame * dt_frames) as f32 * 0.9_f32;
+            state.y = ((state.y as f32) + dy) as f64;
+        } else if state.dashing {
             state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
         }
 
@@ -750,8 +848,12 @@ impl PhysicsKernel for CubeKernel {
         let ceiling_center_y = 360.0 - radius;
         let mut support_contact = false;
         let mut boundary_support = false;
+        let platformer_dash_floor_contact = !state.dashing
+            || !self.platformer_motion.enabled
+            || state.dash_force_y_per_frame < -0.000_001;
         if state.velocity_y <= 0.0
             && state.y <= ground_center_y
+            && platformer_dash_floor_contact
             && (!state.dual_active || !state.upside_down)
         {
             state.y = ground_center_y;

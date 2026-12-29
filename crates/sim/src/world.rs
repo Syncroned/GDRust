@@ -441,7 +441,7 @@ pub enum RingKind {
     GravityDash,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DashRingProperties {
     /// Editor key 586. Platformer dash velocity multiplier.
     pub speed: f64,
@@ -453,6 +453,18 @@ pub struct DashRingProperties {
     pub allow_collide: bool,
     /// Editor key 589. Clear residual force when the dash ends.
     pub stop_slide: bool,
+}
+
+impl Default for DashRingProperties {
+    fn default() -> Self {
+        Self {
+            speed: 1.0,
+            end_boost: 1.0,
+            max_duration: 0.0,
+            allow_collide: false,
+            stop_slide: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

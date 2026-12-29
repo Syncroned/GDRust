@@ -426,8 +426,14 @@ impl StaticLevelCollision {
                     .unwrap_or(0.0)
             };
             let dash_properties = DashRingProperties {
-                speed: force_numeric("586"),
-                end_boost: force_numeric("588"),
+                speed: object
+                    .get("586")
+                    .and_then(|value| value.parse::<f64>().ok())
+                    .unwrap_or(1.0),
+                end_boost: object
+                    .get("588")
+                    .and_then(|value| value.parse::<f64>().ok())
+                    .unwrap_or(1.0),
                 max_duration: force_numeric("590"),
                 allow_collide: object.get("587") == Some("1"),
                 stop_slide: object.get("589") == Some("1"),

@@ -68,6 +68,14 @@ impl PlatformerMotion {
         self.x_velocity_per_frame = 0.0;
     }
 
+    pub fn reset_friction_timing(&mut self) {
+        self.friction_elapsed_frames = 0.0;
+    }
+
+    pub fn start_slide(&mut self) {
+        self.sliding = true;
+    }
+
     pub fn set_on_ice(&mut self, on_ice: bool) {
         self.on_ice = on_ice;
     }
@@ -117,6 +125,17 @@ impl PlatformerMotion {
     ) {
         let dt_frames = dt_seconds * 60.0;
         self.update_input(input);
+        if state.dashing {
+            self.friction_elapsed_frames += dt_frames;
+            // Platformer dash force is displacement force rather than ordinary input
+            // velocity. Central movement applies it at the same 0.9 multiplier as
+            // vertical movement, while the exposed horizontal velocity stays pinned to
+            // the force vector so post-release friction resumes from it exactly.
+            self.x_velocity_per_frame = state.dash_force_x_per_frame;
+            state.velocity_x = self.x_velocity_per_frame * 60.0;
+            state.x += self.x_velocity_per_frame * dt_frames * 0.9;
+            return;
+        }
         let force_acceleration = self.pending_force_acceleration;
         self.pending_force_acceleration = 0.0;
         self.x_velocity_per_frame += force_acceleration * dt_frames;

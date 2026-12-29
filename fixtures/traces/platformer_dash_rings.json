@@ -1,0 +1,7803 @@
+{
+  "source": "gd-level-viewer/gdsim.js x64 machine-translated executable slice with object rectangle/platformer patches",
+  "harnessCaveat": "Rotated cases patch effective object rotation at x64 object offset 680 after sim.start because authored object-spec rotation propagation is incomplete.",
+  "ticks": 120,
+  "cases": [
+    {
+      "name": "idleHorizontal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 60,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.4737548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20.772005081176758,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 22.070255279541016,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 23.368505477905273,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 24.66675567626953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 25.96500587463379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 27.263256072998047,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 28.561506271362305,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 29.859756469726562,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 31.15800666809082,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 32.45625686645508,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 33.75450897216797,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 35.05276107788086,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 36.35101318359375,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 37.64926528930664,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 38.94751739501953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 40.24576950073242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 41.54402160644531,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 42.8422737121582,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 44.140525817871094,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 45.438777923583984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 46.737030029296875,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 48.035282135009766,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 49.333534240722656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 50.63178634643555,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 53.30762481689453,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.510351806312055,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 54.62322235107422,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.262385977901886,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 55.879615783691406,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.025578611640849,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 57.079471588134766,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.799427576738054,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 58.22533416748047,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.5834533382879385,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 59.31963348388672,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.377197940455439,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 60.364688873291016,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.18022403541783,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 61.36271667480469,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.992113956004185,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 62.315834045410156,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.8124688300660465,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 63.2260627746582,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.640907734701432,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 64.09532928466797,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.477066888538749,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 64.92547607421875,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.320598880367937,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 65.71826934814453,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.1711719324832073,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 66.47538757324219,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.028469197175358,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 67.19843292236328,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.892188084881937,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 67.88894653320312,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.7620396225706436,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 68.54838562011719,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.6377478409954804,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 69.17814636230469,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.5190491895263767,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 69.77957153320312,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.405691977311476,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 70.35392761230469,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.297435839587126,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 70.9024429321289,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.1940512280039117,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 71.42626953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.0953189238880228,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 71.92652893066406,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.0010295734058556,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 72.4042739868164,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.9109832436462104,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 72.86051940917969,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.8249889986787864,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 73.29623413085938,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.742864494690047,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 73.71234130859375,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.6644355933379695,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 74.10972595214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.5895359925058317,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 74.48922729492188,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.5180068736720769,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 74.85165405273438,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.4496965651485356,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 75.19776916503906,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.3844602204729273,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "upDiagonal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": -45,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 60,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 0.918001651763916,
+          "y": 105.91799926757812,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 1.836003303527832,
+          "y": 106.83599853515625,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 2.754004955291748,
+          "y": 107.75399780273438,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 3.672006607055664,
+          "y": 108.6719970703125,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 4.59000825881958,
+          "y": 109.58999633789062,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 5.508009910583496,
+          "y": 110.50799560546875,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 6.426011562347412,
+          "y": 111.42599487304688,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 7.344013214111328,
+          "y": 112.343994140625,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 8.262014389038086,
+          "y": 113.26199340820312,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 9.180015563964844,
+          "y": 114.17999267578125,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 10.098016738891602,
+          "y": 115.09799194335938,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 11.01601791381836,
+          "y": 116.0159912109375,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 11.934019088745117,
+          "y": 116.93399047851562,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 12.852020263671875,
+          "y": 117.85198974609375,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 13.770021438598633,
+          "y": 118.76998901367188,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 14.68802261352539,
+          "y": 119.68798828125,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 15.606023788452148,
+          "y": 120.60598754882812,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 16.524024963378906,
+          "y": 121.52398681640625,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 17.442026138305664,
+          "y": 122.44198608398438,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 18.360027313232422,
+          "y": 123.3599853515625,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 19.27802848815918,
+          "y": 124.27798461914062,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 20.196029663085938,
+          "y": 125.19598388671875,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 21.114030838012695,
+          "y": 126.11398315429688,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 22.032032012939453,
+          "y": 127.031982421875,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 22.95003318786621,
+          "y": 127.94998168945312,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 23.86803436279297,
+          "y": 128.86798095703125,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 24.786035537719727,
+          "y": 129.78598022460938,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 25.704036712646484,
+          "y": 130.7039794921875,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 26.622037887573242,
+          "y": 131.62197875976562,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 27.5400390625,
+          "y": 132.53997802734375,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 28.458040237426758,
+          "y": 133.45797729492188,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 29.376041412353516,
+          "y": 134.3759765625,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 30.294042587280273,
+          "y": 135.29397583007812,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 31.21204376220703,
+          "y": 136.21197509765625,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 32.13004684448242,
+          "y": 137.12997436523438,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 33.04804992675781,
+          "y": 138.0479736328125,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 33.9660530090332,
+          "y": 138.96597290039062,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 34.884056091308594,
+          "y": 139.88397216796875,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 35.802059173583984,
+          "y": 140.80197143554688,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 36.720062255859375,
+          "y": 141.719970703125,
+          "vy": 4.080007553100586,
+          "vx": 4.080007553100586,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 37.69416427612305,
+          "y": 142.58937072753906,
+          "vy": 3.864,
+          "vx": 3.8964072153389493,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 38.62443161010742,
+          "y": 143.41017150878906,
+          "vy": 3.648,
+          "vx": 3.7210688926808313,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 39.51283645629883,
+          "y": 144.182373046875,
+          "vy": 3.432,
+          "vx": 3.5536207944508824,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 40.361263275146484,
+          "y": 144.90597534179688,
+          "vy": 3.216,
+          "vx": 3.3937078605539504,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 41.171512603759766,
+          "y": 145.5809783935547,
+          "vy": 3,
+          "vx": 3.240991008598979,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 41.9453010559082,
+          "y": 146.20738220214844,
+          "vy": 2.784,
+          "vx": 3.0951464149023336,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 42.684268951416016,
+          "y": 146.78518676757812,
+          "vy": 2.568,
+          "vx": 2.955864827845973,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 43.38998031616211,
+          "y": 147.31439208984375,
+          "vy": 2.352,
+          "vx": 2.8228509121345082,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 44.063934326171875,
+          "y": 147.7949981689453,
+          "vy": 2.136,
+          "vx": 2.6958226225606867,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 44.70756149291992,
+          "y": 148.2270050048828,
+          "vy": 1.92,
+          "vx": 2.574510605951437,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 45.322227478027344,
+          "y": 148.61041259765625,
+          "vy": 1.704,
+          "vx": 2.4586576300263343,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 45.90923309326172,
+          "y": 148.94520568847656,
+          "vy": 1.488,
+          "vx": 2.348018037957439,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 46.46982192993164,
+          "y": 149.2313995361328,
+          "vy": 1.272,
+          "vx": 2.242357227473941,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 47.005184173583984,
+          "y": 149.468994140625,
+          "vy": 1.056,
+          "vx": 2.141451153407094,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 47.516456604003906,
+          "y": 149.65798950195312,
+          "vy": 0.84,
+          "vx": 2.0450858526206286,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 48.004722595214844,
+          "y": 149.7983856201172,
+          "vy": 0.624,
+          "vx": 1.9530569903192958,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 48.47101593017578,
+          "y": 149.8901824951172,
+          "vy": 0.408,
+          "vx": 1.8651694267735262,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 48.916324615478516,
+          "y": 149.93338012695312,
+          "vy": 0.192,
+          "vx": 1.7812368035414792,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 49.34159469604492,
+          "y": 149.927978515625,
+          "vy": -0.024,
+          "vx": 1.7010811483111001,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 49.74772644042969,
+          "y": 149.8739776611328,
+          "vy": -0.24,
+          "vx": 1.6245324975242836,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 50.135581970214844,
+          "y": 149.77137756347656,
+          "vy": -0.456,
+          "vx": 1.5514285359829507,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 50.505985260009766,
+          "y": 149.62017822265625,
+          "vy": -0.672,
+          "vx": 1.481614252672851,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 50.85972213745117,
+          "y": 149.42037963867188,
+          "vy": -0.888,
+          "vx": 1.414941612075295,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 51.197540283203125,
+          "y": 149.17198181152344,
+          "vy": -1.104,
+          "vx": 1.3512692402698563,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 51.52015686035156,
+          "y": 148.87498474121094,
+          "vy": -1.32,
+          "vx": 1.2904621251624546,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 51.82825469970703,
+          "y": 148.52938842773438,
+          "vy": -1.536,
+          "vx": 1.2323913302031726,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 52.12248992919922,
+          "y": 148.13519287109375,
+          "vy": -1.752,
+          "vx": 1.176933720986772,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 52.40348434448242,
+          "y": 147.69239807128906,
+          "vy": -1.968,
+          "vx": 1.123971704156186,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 52.67183303833008,
+          "y": 147.2010040283203,
+          "vy": -2.184,
+          "vx": 1.0733929780553546,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 52.928104400634766,
+          "y": 146.6610107421875,
+          "vy": -2.4,
+          "vx": 1.0250902946026816,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 53.17284393310547,
+          "y": 146.07241821289062,
+          "vy": -2.616,
+          "vx": 0.9789612318801872,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "rightHeldHorizontal",
+      "object": {
+        "id": 1704,
+        "x": 73.19709777832031,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 1,
+          "kind": "p",
+          "button": 3
+        },
+        {
+          "tick": 80,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 100,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0.02812499925494194,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.11249999701976776,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0.08437499403953552,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.22499999403953552,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0.16874998807907104,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.3374999910593033,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0.28125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.44999998807907104,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0.421875,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.5624999850988388,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0.590624988079071,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.6749999821186066,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0.7874999642372131,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7874999791383743,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 1.0124999284744263,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.8999999761581421,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 1.2656248807907104,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.0124999731779099,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 1.5468748807907104,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.1249999701976776,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 1.8562498092651367,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.2374999672174454,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 2.1937499046325684,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.3499999642372131,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 2.5593748092651367,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.462499961256981,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 2.953124761581421,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.5749999582767487,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 3.374999761581421,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.6874999552965164,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 3.8249998092651367,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.7999999523162842,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 4.303124904632568,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.912499949336052,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 4.809374809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.0249999463558197,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 5.34375,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.1374999433755875,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 5.90625,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.2499999403953552,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 6.496874809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.362499937415123,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 7.115624904632568,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.4749999344348907,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 7.762499809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.5874999314546585,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 8.4375,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.6999999284744263,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 9.140625,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.812499925494194,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.871874809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.924999922513962,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.63124942779541,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.0374999195337296,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.418749809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.1499999165534973,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.234375,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.262499913573265,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 13.078125,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.374999910593033,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 13.949999809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.4874999076128006,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 14.84999942779541,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.5999999046325684,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 15.778124809265137,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.712499901652336,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 16.734375,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.824999898672104,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 17.71875,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.9374998956918716,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 18.731250762939453,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.049999892711639,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 19.771875381469727,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.162499889731407,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 20.840625762939453,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.274999886751175,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 21.9375,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.387499883770943,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 23.0625,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.4999998807907104,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 24.215625762939453,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.612499877810478,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 25.396875381469727,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.724999874830246,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 26.606250762939453,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.837499871850014,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 27.84375,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.9499998688697815,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 29.109375,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.062499865889549,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 30.403125762939453,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.174999862909317,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 31.710128784179688,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.228015487194294,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 33.0024299621582,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.169200313645014,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 34.30799865722656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.222281182858458,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 35.598880767822266,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.163530520232208,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 36.90304946899414,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.216675174620807,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 38.19254684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.1579875795865,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 39.49534606933594,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.211194592056641,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 40.78348922729492,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.152568653575466,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 42.0849494934082,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.205836628962524,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 43.371768951416016,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.1472709675654595,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 44.67191696166992,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.200598541919439,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 45.95743942260742,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.142091809000926,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 47.256309509277344,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.195477648888082,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 48.540565490722656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.137028526015505,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 49.83818435668945,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.190471327835587,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 51.14901351928711,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.24331289814216,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 52.44509506225586,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.184325628721711,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 53.7544059753418,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.237236338142515,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 55.04898452758789,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.17831743002127,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 56.356807708740234,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.231295731676671,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 57.64991760253906,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.172443655377392,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 58.95629119873047,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.22548803699677,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 60.24796676635742,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.166701297261882,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 61.55291748046875,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.219810280409311,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 62.84318923950195,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.161087415435292,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 64.1467514038086,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.214259554752537,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 65.43565368652344,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.155599135441434,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 66.73786163330078,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.208833017907895,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 68.02542114257812,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.150233647135586,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 69.32630157470703,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.203527891344788,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 70.612548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.144988203245623,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 71.9121322631836,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.198341458697903,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 73.19709777832031,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.1398601179653385,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 74.49534606933594,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 75.79359436035156,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 77.09184265136719,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 78.39009094238281,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 79.68833923339844,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 80.98658752441406,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 82.28483581542969,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 83.58308410644531,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 84.88133239746094,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 86.17958068847656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 87.47782897949219,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 91,
+          "x": 88.77607727050781,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 92,
+          "x": 90.07432556152344,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 93,
+          "x": 91.37257385253906,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 94,
+          "x": 92.67082214355469,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 95,
+          "x": 93.96907043457031,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 96,
+          "x": 95.26731872558594,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 97,
+          "x": 96.56556701660156,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 98,
+          "x": 97.86381530761719,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 99,
+          "x": 99.16206359863281,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 100,
+          "x": 100.58833312988281,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.705089367784374,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 101,
+          "x": 101.9985580444336,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.640907113140658,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 102,
+          "x": 103.3929214477539,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.577446908853316,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 103,
+          "x": 104.77159881591797,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.514700631855932,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 104,
+          "x": 106.134765625,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.452660250466589,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 105,
+          "x": 107.48259735107422,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.391317823359786,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 106,
+          "x": 108.81526184082031,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.330665498549936,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 107,
+          "x": 110.1329345703125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.270695512386289,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 108,
+          "x": 111.43578338623047,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.211400188559163,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 109,
+          "x": 112.7239761352539,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.152771937117362,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 110,
+          "x": 114.02548217773438,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.2060376255646,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 111,
+          "x": 115.31234741210938,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.147469702955789,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 112,
+          "x": 116.612548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.2007950415366535,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 113,
+          "x": 117.89811706542969,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.142286097997473,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 114,
+          "x": 119.19703674316406,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.195669752133442,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 115,
+          "x": 120.48133850097656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.1372184680993795,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 116,
+          "x": 121.77900695800781,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.190659133071042,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 117,
+          "x": 123.08988189697266,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.243498590568742,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 118,
+          "x": 124.3860092163086,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.184509232108518,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 119,
+          "x": 125.69536590576172,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.237417875991245,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 120,
+          "x": 126.989990234375,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.178496925569225,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "speed2Horizontal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 2,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 60,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 7.7895026206970215,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 10.386003494262695,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 12.982503890991211,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 15.579004287719727,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 20.772005081176758,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 23.368505477905273,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 25.96500587463379,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 28.561506271362305,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 31.15800666809082,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 33.75450897216797,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 36.351009368896484,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 38.947509765625,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 41.544010162353516,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 44.14051055908203,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 46.73701095581055,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 49.33351135253906,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 51.93001174926758,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 54.526512145996094,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 57.12301254272461,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 59.719512939453125,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 62.31601333618164,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 64.91251373291016,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 67.50901794433594,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 70.10552215576172,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 72.7020263671875,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 75.29853057861328,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 77.89503479003906,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 80.49153900146484,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 83.08804321289062,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 85.6845474243164,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 88.28105163574219,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 90.87755584716797,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 93.47406005859375,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 96.07056427001953,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 98.66706848144531,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 101.2635726928711,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 103.86007690429688,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.540003776550293,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 106.61524963378906,
+          "y": 105,
+          "vy": 0,
+          "vx": 11.02070361262411,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 109.24644470214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 10.524771955803772,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 111.75923156738281,
+          "y": 105,
+          "vy": 0,
+          "vx": 10.051157223281699,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 114.15894317626953,
+          "y": 105,
+          "vy": 0,
+          "vx": 9.598855153476109,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 116.45066833496094,
+          "y": 105,
+          "vy": 0,
+          "vx": 9.166906676575877,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 118.63926696777344,
+          "y": 105,
+          "vy": 0,
+          "vx": 8.754395880910877,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 120.72937774658203,
+          "y": 105,
+          "vy": 0,
+          "vx": 8.36044807083566,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 122.72543334960938,
+          "y": 105,
+          "vy": 0,
+          "vx": 7.98422791200837,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 124.63166809082031,
+          "y": 105,
+          "vy": 0,
+          "vx": 7.624937660132093,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 126.4521255493164,
+          "y": 105,
+          "vy": 0,
+          "vx": 7.281815469402864,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 128.19065856933594,
+          "y": 105,
+          "vy": 0,
+          "vx": 6.954133777077498,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 129.8509521484375,
+          "y": 105,
+          "vy": 0,
+          "vx": 6.641197760735874,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 131.43653869628906,
+          "y": 105,
+          "vy": 0,
+          "vx": 6.342343864966415,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 132.95077514648438,
+          "y": 105,
+          "vy": 0,
+          "vx": 6.056938394350716,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 134.39686584472656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.784376169763874,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 135.77789306640625,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.524079245141287,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 137.09677124023438,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.275495681990961,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 138.35629272460938,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.038098379052753,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 139.55914306640625,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.811383954622952,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 140.70785522460938,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.594871679174252,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 141.8048858642578,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.3881024560078234,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 142.8525390625,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.1906378477760455,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 143.85305786132812,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.002059146811711,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 144.8085479736328,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.821966487292421,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 145.72103881835938,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.649977997357573,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 146.59246826171875,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.485728989380094,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 147.4246826171875,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.328871186675939,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 148.21945190429688,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.1790719850116633,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 148.97845458984375,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.0360137473441537,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 149.70330810546875,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.8993931302970712,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 150.39553833007812,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.7689204409458545,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "endBoostHalfHorizontal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 0.5,
+        "maxDuration": 0,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 60,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.4737548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20.772005081176758,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 22.070255279541016,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 23.368505477905273,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 24.66675567626953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 25.96500587463379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 27.263256072998047,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 28.561506271362305,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 29.859756469726562,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 31.15800666809082,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 32.45625686645508,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 33.75450897216797,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 35.05276107788086,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 36.35101318359375,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 37.64926528930664,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 38.94751739501953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 40.24576950073242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 41.54402160644531,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 42.8422737121582,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 44.140525817871094,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 45.438777923583984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 46.737030029296875,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 48.035282135009766,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 49.333534240722656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 50.63178634643555,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 52.618831634521484,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.7551759031560277,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 53.27663040161133,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.631192988950943,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 53.90482711791992,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.5127893058204247,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 54.504756927490234,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.399713788369027,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 55.07769012451172,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.2917266691439693,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 55.624839782714844,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.1885989702277193,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 56.147369384765625,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.090112017708915,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 56.646385192871094,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.9960569780020925,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 57.12294387817383,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.9062344150330233,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 57.57805633544922,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.820453867350716,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 58.012691497802734,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.7385334442693745,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 58.427764892578125,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.6602994401839686,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 58.824161529541016,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.5855859662416036,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 59.202720642089844,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.514234598587679,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 59.56424331665039,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.4460940424409685,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 59.90950012207031,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.3810198112853218,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 60.239219665527344,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.3188739204977402,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 60.554100036621094,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.2595245947631883,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 60.85481262207031,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.202845988655738,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 61.141990661621094,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.148717919793563,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 61.4162483215332,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.0970256140019559,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 61.67816162109375,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.0476594619440114,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 61.92829132080078,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.0005147867029278,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 62.16716384887695,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.9554916218231052,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 62.395286560058594,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.9124944993393932,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 62.61314392089844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.8714322473450234,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 62.821197509765625,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.8322177966689848,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 63.01988983154297,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7947679962529158,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 63.20964050292969,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7590034368360384,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 63.39085388183594,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7248482825742678,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 63.56391143798828,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.6922301102364636,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "endBoostZeroHorizontal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 0,
+        "maxDuration": 0,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 60,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.4737548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20.772005081176758,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 22.070255279541016,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 23.368505477905273,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 24.66675567626953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 25.96500587463379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 27.263256072998047,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 28.561506271362305,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 29.859756469726562,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 31.15800666809082,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 32.45625686645508,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 33.75450897216797,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 35.05276107788086,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 36.35101318359375,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 37.64926528930664,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 38.94751739501953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 40.24576950073242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 41.54402160644531,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 42.8422737121582,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 44.140525817871094,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 45.438777923583984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 46.737030029296875,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 48.035282135009766,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 49.333534240722656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 50.63178634643555,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "maxDurationShortHorizontal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0.05,
+        "stopSlide": false
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.25484275817871,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.510351806312055,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.570438385009766,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.262385977901886,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20.826833724975586,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.025578611640849,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 22.026691436767578,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.799427576738054,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 23.17255401611328,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.5834533382879385,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 24.26685333251953,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.377197940455439,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 25.311908721923828,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.18022403541783,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 26.3099365234375,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.992113956004185,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 27.26305389404297,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.8124688300660465,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 28.173280715942383,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.640907734701432,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 29.04254722595215,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.477066888538749,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 29.872697830200195,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.320598880367937,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 30.665491104125977,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.1711719324832073,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 31.422607421875,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.028469197175358,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 32.145652770996094,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.892188084881937,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 32.83616256713867,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.7620396225706436,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 33.49559783935547,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.6377478409954804,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 34.12535858154297,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.5190491895263767,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 34.72677993774414,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.405691977311476,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 35.30113983154297,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.297435839587126,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 35.84965133666992,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.1940512280039117,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 36.37348175048828,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.0953189238880228,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 36.87373733520508,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.0010295734058556,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 37.35148239135742,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.9109832436462104,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 37.8077278137207,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.8249889986787864,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 38.24344253540039,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.742864494690047,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 38.659549713134766,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.6644355933379695,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 39.05693435668945,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.5895359925058317,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 39.43643569946289,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.5180068736720769,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 39.798858642578125,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.4496965651485356,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 40.14497375488281,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.3844602204729273,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 40.47551345825195,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.322159511273698,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 40.79117965698242,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.2626623339559415,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 41.0926399230957,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.2058425295864539,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 41.38053512573242,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.1515796163839593,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 41.65547561645508,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.0997585342472767,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 41.91804122924805,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.050269400779718,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 42.168792724609375,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.003007278292389,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 42.408260345458984,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.9578719512923405,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 42.6369514465332,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.9147677139837543,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 42.855350494384766,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.873603167331574,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 43.06392288208008,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.8342910252572727,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 43.26311111450195,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7967479295558122,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 43.45333480834961,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7608942731413371,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 43.6349983215332,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7266540312468142,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 43.80848693847656,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.6939546002196871,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 43.97416687011719,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.6627266435717267,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 44.13239288330078,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.6329039449566379,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 44.28349685668945,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.6044232677636744,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 44.42780303955078,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.5772242210295404,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 44.565616607666016,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.551249131384257,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 44.697227478027344,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.5264429207594643,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 44.822914123535156,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.5027529895998498,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 44.94294738769531,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.4801291053300627,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 45.035972595214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.37210005949259106,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 45.10806655883789,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.28837754832464724,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 45.1639404296875,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.22349260167046575,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 45.20724105834961,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.17320676762673068,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    },
+    {
+      "name": "stopSlideHorizontal",
+      "object": {
+        "id": 1704,
+        "x": 0,
+        "y": 15,
+        "rotation": 0,
+        "speed": 1,
+        "endBoost": 1,
+        "maxDuration": 0,
+        "stopSlide": true
+      },
+      "actions": [
+        {
+          "tick": 20,
+          "kind": "p",
+          "button": 1
+        },
+        {
+          "tick": 60,
+          "kind": "r",
+          "button": 1
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 1,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 2,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 3,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 4,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 5,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 6,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 7,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 8,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 9,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 10,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 11,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 12,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 13,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 14,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 15,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 16,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 17,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 18,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 19,
+          "x": 0,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 20,
+          "x": 1.298250436782837,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 21,
+          "x": 2.596500873565674,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 22,
+          "x": 3.8947513103485107,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 23,
+          "x": 5.193001747131348,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 24,
+          "x": 6.4912519454956055,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 25,
+          "x": 7.789502143859863,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 26,
+          "x": 9.087752342224121,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 27,
+          "x": 10.386002540588379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 28,
+          "x": 11.684252738952637,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 29,
+          "x": 12.982502937316895,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 30,
+          "x": 14.280753135681152,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 31,
+          "x": 15.57900333404541,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 32,
+          "x": 16.877254486083984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 33,
+          "x": 18.175504684448242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 34,
+          "x": 19.4737548828125,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 35,
+          "x": 20.772005081176758,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 36,
+          "x": 22.070255279541016,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 37,
+          "x": 23.368505477905273,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 38,
+          "x": 24.66675567626953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 39,
+          "x": 25.96500587463379,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 40,
+          "x": 27.263256072998047,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 41,
+          "x": 28.561506271362305,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 42,
+          "x": 29.859756469726562,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 43,
+          "x": 31.15800666809082,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 44,
+          "x": 32.45625686645508,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 45,
+          "x": 33.75450897216797,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 46,
+          "x": 35.05276107788086,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 47,
+          "x": 36.35101318359375,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 48,
+          "x": 37.64926528930664,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 49,
+          "x": 38.94751739501953,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 50,
+          "x": 40.24576950073242,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 51,
+          "x": 41.54402160644531,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 52,
+          "x": 42.8422737121582,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 53,
+          "x": 44.140525817871094,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 54,
+          "x": 45.438777923583984,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 55,
+          "x": 46.737030029296875,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 56,
+          "x": 48.035282135009766,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 57,
+          "x": 49.333534240722656,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 58,
+          "x": 50.63178634643555,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 59,
+          "x": 51.93003845214844,
+          "y": 105,
+          "vy": 0,
+          "vx": 5.7700018882751465,
+          "onGround": false,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 60,
+          "x": 53.047977447509766,
+          "y": 105,
+          "vy": 0,
+          "vx": 4.47175149780513,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 61,
+          "x": 53.91437911987305,
+          "y": 105,
+          "vy": 0,
+          "vx": 3.4656074374526913,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 62,
+          "x": 54.58584213256836,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.6858457846824657,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 63,
+          "x": 55.106224060058594,
+          "y": 105,
+          "vy": 0,
+          "vx": 2.0815304991377994,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 64,
+          "x": 55.509521484375,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.6131861492386832,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 65,
+          "x": 55.82207489013672,
+          "y": 105,
+          "vy": 0,
+          "vx": 1.2502192752753183,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 66,
+          "x": 56.06430435180664,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.9689199457902593,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 67,
+          "x": 56.25203323364258,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.7509129637626639,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 68,
+          "x": 56.39752197265625,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.5819575513918546,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 69,
+          "x": 56.510276794433594,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.4510171057974246,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 70,
+          "x": 56.597660064697266,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.3495382596812755,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 71,
+          "x": 56.665382385253906,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.2708921533363989,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 72,
+          "x": 56.71786880493164,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.2099414204503522,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 73,
+          "x": 56.758544921875,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.16270460210037133,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 74,
+          "x": 56.790069580078125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.1260960675975828,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 75,
+          "x": 56.81449890136719,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.0977244531397178,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 76,
+          "x": 56.833431243896484,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.07573645176576442,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 77,
+          "x": 56.848106384277344,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.05869575056989186,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 78,
+          "x": 56.85947799682617,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.045489207041520124,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 79,
+          "x": 56.868289947509766,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.0352541357283149,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 80,
+          "x": 56.8751220703125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.02732195539957507,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 81,
+          "x": 56.88041687011719,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.021174515597522224,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 82,
+          "x": 56.884517669677734,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.01641024971428967,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 83,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0.012717943626387205,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 84,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 85,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 86,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 87,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 88,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 89,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        },
+        {
+          "tick": 90,
+          "x": 56.8876953125,
+          "y": 105,
+          "vy": 0,
+          "vx": 0,
+          "onGround": true,
+          "upsideDown": false,
+          "dead": false
+        }
+      ]
+    }
+  ]
+}

@@ -151,6 +151,15 @@ pub struct PlayerState {
     /// Vertical displacement per unit of horizontal travel while `dashing` in a
     /// non-platformer mode. Zero is the ordinary horizontal dash.
     pub dash_slope: f64,
+    /// Platformer dash force vector in 60 Hz velocity units. The original uses this
+    /// both as the post-release horizontal velocity and as the dash displacement force.
+    pub dash_force_x_per_frame: f64,
+    pub dash_force_y_per_frame: f64,
+    /// Platformer dash custom properties captured from the activating ring.
+    pub dash_end_boost: f64,
+    pub dash_max_duration: f64,
+    pub dash_elapsed_seconds: f64,
+    pub dash_stop_slide: bool,
     pub pad_boosted: bool,
     pub pad_gravity_suppressed: bool,
     pub on_ground: bool,
@@ -181,6 +190,12 @@ impl Default for PlayerState {
             scale: 1.0,
             dashing: false,
             dash_slope: 0.0,
+            dash_force_x_per_frame: 0.0,
+            dash_force_y_per_frame: 0.0,
+            dash_end_boost: 1.0,
+            dash_max_duration: 0.0,
+            dash_elapsed_seconds: 0.0,
+            dash_stop_slide: false,
             pad_boosted: false,
             pad_gravity_suppressed: false,
             on_ground: false,

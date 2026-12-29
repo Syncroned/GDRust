@@ -3398,3 +3398,140 @@ fn dynamic_force_objects_track_move_scale_rotation_and_toggle() {
     kernel.sync_dynamic_collision(&scene, 0.0, None);
     assert!(kernel.force_objects.is_empty());
 }
+
+
+#[test]
+fn platformer_dash_rings_match_machine_oracle_traces() {
+    #[derive(Deserialize)]
+    struct Trace {
+        cases: Vec<Case>,
+    }
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        object: Object,
+        actions: Vec<Action>,
+        samples: Vec<Sample>,
+    }
+    #[derive(Deserialize)]
+    struct Object {
+        x: f64,
+        y: f64,
+        rotation: f64,
+        #[serde(default = "one")]
+        speed: f64,
+        #[serde(rename = "endBoost", default = "one")]
+        end_boost: f64,
+        #[serde(rename = "maxDuration", default)]
+        max_duration: f64,
+        #[serde(rename = "stopSlide", default)]
+        stop_slide: bool,
+    }
+    fn one() -> f64 {
+        1.0
+    }
+    #[derive(Deserialize)]
+    struct Action {
+        tick: u64,
+        kind: String,
+        button: u8,
+    }
+    #[derive(Deserialize)]
+    struct Sample {
+        tick: u64,
+        x: f64,
+        y: f64,
+        vy: f64,
+        vx: f64,
+        #[serde(rename = "onGround")]
+        on_ground: bool,
+    }
+
+    let oracle: Trace = serde_json::from_str(include_str!(
+        "../../../../../fixtures/traces/platformer_dash_rings.json"
+    ))
+    .unwrap();
+    for case in oracle.cases {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.cube.rings.push(crate::world::JumpRing {
+            kind: crate::world::RingKind::Dash,
+            collision: SolidBox::from_level_center(case.object.x, case.object.y, 36.0, 36.0),
+            rotation_degrees: case.object.rotation,
+            dash: crate::world::DashRingProperties {
+                speed: case.object.speed,
+                end_boost: case.object.end_boost,
+                max_duration: case.object.max_duration,
+                stop_slide: case.object.stop_slide,
+                ..crate::world::DashRingProperties::default()
+            },
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            on_ground: true,
+            ..PlayerState::default()
+        };
+        let mut jump = false;
+        let mut right = false;
+        for sample in case.samples.iter().skip(1) {
+            for action in &case.actions {
+                if action.tick == sample.tick {
+                    match (action.kind.as_str(), action.button) {
+                        ("p", 1) => jump = true,
+                        ("r", 1) => jump = false,
+                        ("p", 3) => right = true,
+                        ("r", 3) => right = false,
+                        _ => {}
+                    }
+                }
+            }
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: jump,
+                    player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: right,
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_5,
+                "{} tick {} x {} vs {}",
+                case.name,
+                sample.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_5,
+                "{} tick {} y {} vs {}",
+                case.name,
+                sample.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_5,
+                "{} tick {} vy {} vs {}",
+                case.name,
+                sample.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert!(
+                (state.velocity_x / 60.0 - sample.vx).abs() < 0.000_5,
+                "{} tick {} vx {} vs {}",
+                case.name,
+                sample.tick,
+                state.velocity_x / 60.0,
+                sample.vx
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "{} tick {} ground",
+                case.name, sample.tick
+            );
+        }
+    }
+}
