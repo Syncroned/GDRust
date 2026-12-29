@@ -307,6 +307,7 @@ pub struct TriggerRuntime {
     collision_candidates: HashSet<usize>,
     effect_candidate_ordinals: Vec<usize>,
     effect_candidate_lookup: Vec<bool>,
+    collision_relevant_lookup: Vec<bool>,
     effect_candidates_dirty: bool,
     collision_candidate_scratch: Vec<usize>,
     area_state_applied: bool,
@@ -374,6 +375,7 @@ impl TriggerRuntime {
             collision_candidates: HashSet::new(),
             effect_candidate_ordinals: Vec::new(),
             effect_candidate_lookup: Vec::new(),
+            collision_relevant_lookup: Vec::new(),
             effect_candidates_dirty: true,
             collision_candidate_scratch: Vec::new(),
             area_state_applied: false,
@@ -414,6 +416,27 @@ impl TriggerRuntime {
         Some(out)
     }
 
+    /// Restricts collision-candidate output to object ordinals that have dynamic
+    /// gameplay collision bindings. An empty lookup means unrestricted.
+    pub fn set_collision_relevant_ordinals(&mut self, ordinals: impl IntoIterator<Item = usize>) {
+        self.collision_relevant_lookup.clear();
+        for ordinal in ordinals {
+            if self.collision_relevant_lookup.len() <= ordinal {
+                self.collision_relevant_lookup.resize(ordinal + 1, false);
+            }
+            self.collision_relevant_lookup[ordinal] = true;
+        }
+    }
+
+    fn collision_relevant(&self, ordinal: usize) -> bool {
+        self.collision_relevant_lookup.is_empty()
+            || self
+                .collision_relevant_lookup
+                .get(ordinal)
+                .copied()
+                .unwrap_or(false)
+    }
+
     pub fn return_collision_candidate_scratch(&mut self, mut out: Vec<usize>) {
         out.clear();
         self.collision_candidate_scratch = out;
@@ -435,6 +458,9 @@ impl TriggerRuntime {
                 for ordinal in tween.targets.iter().filter_map(|target| {
                     self.scene.objects.get(target.index).map(|object| object.ordinal)
                 }) {
+                    if !self.collision_relevant(ordinal) {
+                        continue;
+                    }
                     if ordinal < len && !self.effect_candidate_lookup[ordinal] {
                         self.effect_candidate_lookup[ordinal] = true;
                         self.effect_candidate_ordinals.push(ordinal);
@@ -446,6 +472,9 @@ impl TriggerRuntime {
                     for ordinal in indices.iter().filter_map(|index| {
                         self.scene.objects.get(*index).map(|object| object.ordinal)
                     }) {
+                        if !self.collision_relevant(ordinal) {
+                            continue;
+                        }
                         if ordinal < len && !self.effect_candidate_lookup[ordinal] {
                             self.effect_candidate_lookup[ordinal] = true;
                             self.effect_candidate_ordinals.push(ordinal);
@@ -459,6 +488,9 @@ impl TriggerRuntime {
         out.reserve(self.effect_candidate_ordinals.len() + self.collision_candidates.len());
         out.extend_from_slice(&self.effect_candidate_ordinals);
         for ordinal in self.collision_candidates.iter().copied() {
+            if !self.collision_relevant(ordinal) {
+                continue;
+            }
             if ordinal < len && !self.effect_candidate_lookup[ordinal] {
                 out.push(ordinal);
             }

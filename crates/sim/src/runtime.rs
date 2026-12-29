@@ -43,9 +43,15 @@ impl LevelRuntime {
     pub fn new(
         player: PlayerState,
         mut kernel: GameplayKernel,
-        trigger_runtime: TriggerRuntime,
+        mut trigger_runtime: TriggerRuntime,
     ) -> Self {
         let camera = CameraState::default();
+        trigger_runtime.set_collision_relevant_ordinals(
+            kernel
+                .dynamic_bindings
+                .iter()
+                .map(|binding| binding.ordinal),
+        );
         kernel.sync_dynamic_collision(&trigger_runtime.scene, player.x, None);
         let initial_snapshot =
             SimulationSnapshot::capture_with_triggers(&player, &kernel, &camera, &trigger_runtime);
