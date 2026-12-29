@@ -2851,6 +2851,36 @@
         }
     }
 
+    #[test]
+    fn force_vector_is_capped_at_decompiled_maximum() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.force_objects.push(crate::world::ForceObject {
+            collision: crate::world::SolidBox::from_level_center(-10.0, 15.0, 30.0, 30.0),
+            radius: 0.0,
+            rotation_degrees: 0.0,
+            force: 10_000.0,
+            min_force: 0.0,
+            max_force: 0.0,
+            relative: true,
+            use_range: false,
+            force_id: 0,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+        kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+        let expected = 9999.0 * 0.9 * 0.25 * 0.955;
+        assert!(
+            (kernel.platformer_motion.x_velocity_per_frame - expected).abs() < 0.000_001,
+            "{} vs {}",
+            kernel.platformer_motion.x_velocity_per_frame,
+            expected
+        );
+    }
+
 #[test]
 fn platformer_vertical_force_matches_x64_airborne_trace() {
     #[derive(serde::Deserialize)]

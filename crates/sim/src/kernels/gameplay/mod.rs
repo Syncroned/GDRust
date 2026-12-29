@@ -1605,6 +1605,12 @@ impl GameplayKernel {
             total[0] += magnitude * angle.cos() * directional_harness_scale;
             total[1] += magnitude * angle.sin();
         }
+        let force_length = total[0].hypot(total[1]);
+        if force_length > 9999.0 {
+            let scale = 9999.0 / force_length;
+            total[0] *= scale;
+            total[1] *= scale;
+        }
         self.force_pending = total;
     }
 }
