@@ -198,7 +198,7 @@ impl LevelRuntime {
             }
         }
         for time_mod in self.trigger_runtime.time_warp_events.drain(..) {
-            self.time_warp = time_mod;
+            self.time_warp = time_mod.clamp(0.1, 2.0);
         }
         for event in self.trigger_runtime.player_control_events.drain(..) {
             if event.release_platformer {
@@ -810,6 +810,24 @@ mod tests {
         assert_eq!(runtime.time_warp, 0.5);
         assert!(runtime.player.x < 24.0, "{}", runtime.player.x);
         assert!(runtime.player.x > 15.0, "{}", runtime.player.x);
+    }
+
+    #[test]
+    fn time_warp_values_are_clamped_to_original_bounds() {
+        for (value, expected) in [(0.0, 0.1), (0.05, 0.1), (3.0, 2.0), (1.5, 1.5)] {
+            let level = parse_level_data(&format!(
+                "kA6,0;1,1935,2,20,3,15,120,{value};"
+            ));
+            let mut runtime = LevelRuntime::new(
+                PlayerState::default(),
+                GameplayKernel::normal_speed(),
+                TriggerRuntime::new(TriggerScene::from_level(&level)),
+            );
+            for _ in 0..20 {
+                runtime.step(InputState::default(), 1.0 / 240.0);
+            }
+            assert_eq!(runtime.time_warp, expected);
+        }
     }
 
     #[test]

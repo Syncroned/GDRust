@@ -402,3 +402,8 @@ Executable `activatePlayerControlTrigger` routing is not a simple mutually exclu
 ## Practice checkpoints preserve Time Warp state
 
 LevelRuntime practice snapshots now store the persistent Time Warp multiplier beside player, kernel, camera and trigger-scene state. Restoring the newest checkpoint restores the multiplier active when the checkpoint was placed; a full attempt restart restores the initial value of 1.0. This closes a deterministic-state restoration gap, but it is reconstruction-backed unit behavior rather than executable-oracle validation of the original checkpoint timing.
+
+
+## Time Warp bounds
+
+Decompiled `GJBaseGameLayer::updateTimeWarp(float)` clamps the persistent multiplier into the inclusive range0.1–2.0 before storing it. Values at exactly1.0 additionally route through a virtual reset path associated with audio/time state. GDRust now clamps key120 values on every Time Warp event; the audio reset path remains outside the represented runtime.
