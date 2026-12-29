@@ -17,6 +17,7 @@ pub struct PlatformerMotion {
     on_ice: bool,
     sliding: bool,
     pending_force_acceleration: f64,
+    slope_engaged: bool,
 }
 
 impl Default for PlatformerMotion {
@@ -32,6 +33,7 @@ impl Default for PlatformerMotion {
             on_ice: false,
             sliding: false,
             pending_force_acceleration: 0.0,
+            slope_engaged: false,
         }
     }
 }
@@ -100,6 +102,10 @@ impl PlatformerMotion {
         }
         self.previous_move_left_held = input.move_left_held;
         self.previous_move_right_held = input.move_right_held;
+    }
+
+    pub fn set_slope_engaged(&mut self, engaged: bool) {
+        self.slope_engaged = engaged;
     }
 
     pub fn step(
@@ -174,12 +180,16 @@ impl PlatformerMotion {
             } else {
                 self.x_velocity_per_frame < signed_terminal
             };
-            if overshot_terminal {
+            if overshot_terminal && !self.slope_engaged {
                 // The original does not hard-clamp at terminal speed. It applies a small
                 // held-input friction coefficient after overshoot, producing the observed
-                // bounded oscillation around the speed-table value.
+                // bounded oscillation around the speed-table value. Platformer slope drag
+                // replaces this terminal correction while slope collision remains engaged.
                 self.x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
             }
+        }
+        if self.slope_engaged {
+            self.x_velocity_per_frame *= 0.998_312_5;
         }
         state.velocity_x = self.x_velocity_per_frame * 60.0;
         state.x += self.x_velocity_per_frame * dt_frames;

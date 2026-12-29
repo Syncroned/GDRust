@@ -37,7 +37,7 @@ Implemented and test-covered:
 - Oracle-backed mirror-portal state transitions and horizontal screen-mirror projection support.
 - Oracle-validated foundational platformer movement: `kA22` activation, mode-independent directional acceleration/reversal across all eight modes, release friction, terminal overshoot oscillation, bidirectional wall/ceiling stopping, left-boundary death, foundational dynamic force blocks, jumping while moving, property137 ice-block acceleration/friction and Player Control key541 input release.
 - Oracle-validated foundational cube dual-portal behavior: activation copies the primary player into an opposite-gravity companion, steps that companion once on the activation tick, reproduces dual flat-boundary velocity accumulation, independent ship-mode, mini-portal, rectangular-solid and yellow-pad activation, hazard/death-plane propagation, and exit portals preserve the touching player's state (the companion winning simultaneous overlap).
-- Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence.
+- Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence; the corresponding 30x30 platformer slope-entry trace is also oracle-matched, including its horizontal drag/contact-halving quirks.
 - Decompilation-backed flying-mode ring coefficients and teleport portal/orb target resolution, both explicitly marked oracle-unvalidated.
 - Deterministic practice-checkpoint snapshot primitives capturing player, gameplay-kernel latch state and camera state; dynamic object/trigger restoration and death/respawn orchestration remain separate incomplete work.
 - Initial modular trigger scene/runtime foundation for crossing, touch, spawn-delay, group-toggle, move, rotate, scale, alpha, color, pulse-state, camera zoom/offset/rotation and player-lock movement triggers, including the reconstructed GD easing table and static/copying/HSV-transformed color-channel state; it is unit-tested but not yet oracle-validated or coupled to rendering/collision.
@@ -58,7 +58,7 @@ Not implemented / not canonical yet:
 1. Resolve remaining oracle limitations for flying rings, dash custom properties, rotated slopes and trigger execution.
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
-4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, slope and advanced collision response; implement checkpoint systems.
+4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, broader slope-orientation and advanced collision response; implement checkpoint systems.
 5. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison.
 6. Continue parser/runtime performance work while preserving complete level data.
 

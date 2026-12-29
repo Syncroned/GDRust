@@ -34,6 +34,8 @@ pub struct CubeKernel {
     last_slope_target: f64,
     slope_jump_buffered: bool,
     slope_cap_cooldown: u8,
+    platformer_slope_engaged: bool,
+    platformer_slope_separation_applied: bool,
     ground_contact: bool,
     solid_support_contact: bool,
     ground_grace_ticks: u32,
@@ -73,6 +75,8 @@ impl CubeKernel {
             last_slope_target: 0.0,
             slope_jump_buffered: false,
             slope_cap_cooldown: 0,
+            platformer_slope_engaged: false,
+            platformer_slope_separation_applied: false,
             ground_contact: false,
             solid_support_contact: false,
             ground_grace_ticks: 0,
@@ -225,7 +229,7 @@ impl CubeKernel {
         false
     }
 
-    fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool) {
+    fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool, dt_seconds: f64) {
         if state.dead || state.upside_down || self.slopes.is_empty() {
             self.on_slope = false;
             return;
@@ -269,6 +273,11 @@ impl CubeKernel {
                     state.y < target
                 };
             if can_snap {
+                if self.platformer_motion.enabled && self.platformer_slope_engaged {
+                    self.platformer_motion.x_velocity_per_frame *= 0.5;
+                    state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
+                }
+                self.platformer_slope_engaged = true;
                 state.y = target;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
@@ -292,9 +301,30 @@ impl CubeKernel {
                 let slope_fall_velocity = (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
                 state.velocity_y = -slope_fall_velocity;
                 state.on_ground = false;
+                if self.platformer_motion.enabled
+                    && self.platformer_slope_engaged
+                    && was_on_slope
+                    && !self.platformer_slope_separation_applied
+                {
+                    self.platformer_slope_separation_applied = true;
+                    let before = self.platformer_motion.x_velocity_per_frame;
+                    // First separation from the slope has an additional collision-response
+                    // loss; persistent drag is applied by the platformer controller.
+                    self.platformer_motion.x_velocity_per_frame *= 0.979_152_297_2;
+                    state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
+                    state.x += (self.platformer_motion.x_velocity_per_frame - before)
+                        * dt_seconds
+                        * 60.0;
+                }
             }
         }
         self.on_slope = contacted;
+        // Slope engagement survives the original's one-tick slope-fall airborne cadence for
+        // as long as the player still overlaps the slope bounds.
+        if !contacted && self.slopes.overlapping(outer).is_empty() {
+            self.platformer_slope_engaged = false;
+            self.platformer_slope_separation_applied = false;
+        }
     }
 
     fn solid_support_still_overlaps(&self, state: &PlayerState) -> bool {
@@ -443,6 +473,8 @@ impl PhysicsKernel for CubeKernel {
         }
 
         if self.platformer_motion.enabled {
+            self.platformer_motion
+                .set_slope_engaged(self.platformer_slope_engaged);
             self.platformer_motion.step(state, input, dt_seconds, self.speed_units_per_second);
         } else {
             let dx = (self.speed_units_per_second * dt_seconds) as f32;
@@ -557,7 +589,7 @@ impl PhysicsKernel for CubeKernel {
 
         let ring_activated = self.collide_rings(state, input, fresh_press);
         let pad_activated = self.collide_pads(state);
-        self.collide_slopes(state, fresh_press);
+        self.collide_slopes(state, fresh_press, dt_seconds);
         let static_support = self.collide_static_solids(state);
         support_contact |= static_support;
         if ring_activated || pad_activated {
@@ -1466,4 +1498,73 @@ mod tests {
         );
     }
 
+}
+
+#[cfg(test)]
+mod platformer_slope_tests {
+    use super::*;
+    use crate::world::SolidBox;
+    use serde::Deserialize;
+
+    #[derive(Deserialize)]
+    struct Trace {
+        samples: Vec<Sample>,
+    }
+    #[derive(Deserialize)]
+    struct Sample {
+        x: f64,
+        y: f64,
+        vy: f64,
+        #[serde(rename = "onGround")]
+        on_ground: bool,
+    }
+
+    #[test]
+    fn matches_platformer_slope_entry_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_slope.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_right_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                state.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                state.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                state.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {} ground", state.tick);
+        }
+    }
 }

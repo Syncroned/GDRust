@@ -234,6 +234,11 @@ Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB
 - Mini wave floor and ceiling centers are symmetrically inset by four units relative to normal scale: 96 and 384 versus 100 and 380. This corresponds to a ten-unit scale adjustment multiplied by `1 - scale`.
 - Once the probe wave first contacts the floor before input, the oracle's exposed `onGround` flag remains true even while the wave rises through midair. GDRust reproduces this sticky flag as an oracle-observed compatibility quirk; whether it is a true gameplay flag or a harness-visible implementation artifact remains unresolved.
 
+
+### Platformer slope horizontal response
+
+The x64 platformer 30x30 unrotated descending-slope probe shows the same capped-entry vertical oscillation as classic cube movement, plus a distinct horizontal response. While slope engagement persists through the alternating grounded/airborne cadence, ordinary terminal overshoot friction is replaced by a persistent horizontal multiplier of approximately0.9983125 per240 Hz tick. Each grounded slope snap halves horizontal velocity after horizontal movement for that tick, so the pre-collision velocity determines displacement while the halved value is visible in player memory. The first separation from contact applies an additional one-time multiplier of approximately0.9791523 before the persistent drag cadence. These coefficients are empirical and validated only for the recorded right-moving 30x30 unrotated descending-entry fixture; they must not yet be generalized to other slope orientations, aspect ratios, directions or modes.
+
 ### Static slope collision
 
 - The unmodified local `gdsim.js` oracle was invalid for angle-dependent behavior because the x64 import implementations omitted `atanf` and double `atan2`; missing imports leave `X[0]` unchanged, making `atanf` act as an identity. For a 30x30 slope this produced the false radius `15/cos(1)` instead of `15/cos(atan(1))`. The local research harness is now patched with both imports; GDRust fixtures generated after the patch must not be mixed with pre-patch slope measurements.
