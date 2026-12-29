@@ -729,3 +729,28 @@ Steep ratio-1 first contact snaps straight to the cap because the huge effective
 radius-on-slope drives the uncapped target far above it — no strip-specific mechanism
 needed for the instant-cap itself. Remaining steep divergence: one exit-tick
 horizontal decrement detail (tick 39 x off by 0.011) and subsequent launch timing.
+
+
+## Harness atanf defect: the "effective angle" was never real
+
+The canonical corrected harness still had one more copy-paste defect: its `atanf`
+thunk was implemented as `Math.tan`. Since `GameObject::getSlopeAngle` is exactly
+`atanf(height / width)` in the original, the harness-produced angle field was
+`tan(ratio)` instead of `atan(ratio)` — the entire "effective angle transformation"
+documented above was a harness artifact, not game behavior. With atanf corrected to
+`Math.atan`:
+
+- the player angle field reads exactly atan(ratio) (pi/4 at ratio 1, verified)
+- the engine now uses plain `ratio.atan()` everywhere and the regenerated canonical
+  shallow (60x15) and wide (60x30) platformer fixtures match end-to-end exactly
+- the steep 30x30 fixture no longer instant-caps: it engages around tick 45 and
+  genuinely climbs the 45-degree face; the engine matches through the ascent start
+- steep x64 write decomposition: the opposing force at 45 degrees is exactly
+  accel * 1.4375 subtracted in the first horizontal write (input skipped), and the
+  overspeed friction is exactly vx * 0.0225 per tick (double the sub-40 coefficient);
+  around tick 52 the write pattern inverts to input-then-force. The exact regime
+  transition logic is being transcribed from the x64 horizontal controller rather
+  than empirically fitted.
+
+The launch, radius-on-slope and cosine terminal quantities now all use the genuine
+geometric angle; no transformation table exists in the engine anymore.

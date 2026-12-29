@@ -16,43 +16,10 @@ use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, 
 /// cosine scaling and the exit-launch tangent — uses this effective value. The exact
 /// derivation inside the x64 slope-angle computation is still being transcribed.
 fn oracle_pinned_effective_slope_angle(ratio: f64) -> f64 {
-    const SAMPLES: [(f64, f64); 18] = [
-        (0.1, 0.1003347),
-        (0.15, 0.1511352),
-        (0.2, 0.2027100),
-        (0.25, 0.2553419),
-        (0.3, 0.3093363),
-        (0.35, 0.3650285),
-        (0.4, 0.4227932),
-        (0.45, 0.4830551),
-        (0.5, 0.5463025),
-        (0.55, 0.6131052),
-        (0.6, 0.6841369),
-        (0.65, 0.7602044),
-        (0.7, 0.8422884),
-        (0.75, 0.9315965),
-        (0.8, 1.0296385),
-        (0.85, 1.1383327),
-        (0.9, 1.2601582),
-        (0.95, 1.3983825),
-    ];
-    if ratio <= 0.0 {
-        return 0.0;
-    }
-    if ratio <= SAMPLES[0].0 {
-        return SAMPLES[0].1 * ratio / SAMPLES[0].0;
-    }
-    for pair in SAMPLES.windows(2) {
-        let (r0, a0) = pair[0];
-        let (r1, a1) = pair[1];
-        if ratio <= r1 {
-            let t = (ratio - r0) / (r1 - r0);
-            return a0 + (a1 - a0) * t;
-        }
-    }
-    // Steep ratios approach a vertical effective angle; ratio 1 measured 89.23 degrees.
-    let (r1, a1) = SAMPLES[SAMPLES.len() - 1];
-    a1 + (ratio - r1) * 1.5
+    // Canonical angle: the original computes the slope angle as atan(height / width)
+    // in GameObject::getSlopeAngle. (The earlier "effective angle" was a machine-harness
+    // atanf defect — atanf was implemented as tan — not real game behavior.)
+    ratio.atan()
 }
 
 
