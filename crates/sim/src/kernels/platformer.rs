@@ -301,8 +301,13 @@ impl PlatformerMotion {
                 friction_coefficient = if self.direction == 0 { 0.2 } else { 0.05 };
             } else if self.slope_contact_active {
                 // Canonical corrected-harness write decomposition: the slope-contact
-                // overspeed friction is exactly vx * 0.05 * dt_scaled per tick.
-                friction_coefficient = 0.05;
+                // overspeed friction is exactly vx * 0.05 * dt_scaled per tick below
+                // the force regime, and doubles to 0.1 while the 40+ degree opposing
+                // force executes (steep t46 write2/write1 ratio is exactly 0.0225
+                // per tick at dt_scaled 0.225).
+                let in_force_regime =
+                    (self.slope_angle_radians * 57.295_780_181_884_766).abs() >= 40.0;
+                friction_coefficient = if in_force_regime { 0.1 } else { 0.05 };
             }
         }
 
