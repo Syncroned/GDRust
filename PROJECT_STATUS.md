@@ -56,12 +56,12 @@ Not implemented / not canonical yet:
 
 ## Immediate priorities
 
-1. Resolve remaining oracle limitations for cross-mode custom dash behavior, rotated slopes and trigger execution.
-2. Implement rotated, ceiling and non-cube slope collision with validated probes.
-3. Extend trigger execution to color, area, lock and gameplay triggers, then complete their collision/rendering coupling.
-4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, broader slope-orientation and advanced collision response; implement checkpoint systems.
-5. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison.
-6. Continue parser/runtime performance work while preserving complete level data.
+1. Port the decompiled `collidedWithSlopeInternal` edge-strip collision routine (decomp lines 157104-158060). This single port is the critical path for three documented gaps: ascending slope traversal (oracle fixture `platformer_cube_slope_left.json` proves edge-strip push-out accelerates the player horizontally beyond flat movement), wall slopes (directions 4-7), and general slope-interior response. The current vertical-snap implementation remains valid for its oracle-validated descending cases.
+2. Extend trigger execution coverage further (lock/static camera edge cases, remaining gameplay trigger keys) and validate against machine-oracle traces where the slice permits.
+3. Validate renderer batch ordering and advance generated glow, color channels, background/ground geometry, animation and screenshot comparison; pixel-art and editor-only object rendering nuances are documented.
+4. Resolve the portal-inversion slope contradiction documented in RESEARCH.md (canonical portal-inverted cubes pass through mismatched slopes in the x64 slice while byte-inverted cubes die; current implementation follows the fatal interpretation).
+5. Continue parser/runtime performance work while preserving complete level data.
+
 
 ## Repository layout
 
