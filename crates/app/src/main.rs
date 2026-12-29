@@ -1042,51 +1042,58 @@ fn main() -> Result<()> {
                     additive: false,
                 },
             );
-            let player_frame_name = match player_state.mode {
-                GameMode::Ship => "ship_01_001.png",
-                GameMode::Ball => "player_ball_01_001.png",
-                GameMode::Ufo => "bird_01_001.png",
-                GameMode::Wave => "dart_01_001.png",
-                GameMode::Swing => "swing_01_001.png",
-                GameMode::Cube | GameMode::Robot | GameMode::Spider => "player_01_001.png",
-            };
-            if trigger_runtime.player_visible
-                && let Some(player_frame) = library.frame(player_frame_name)
-            {
-                let player_texture = renderer.upload_sprite(player_frame);
-                let player_layer = (player_insertion + 1).min(instances.len());
-                let player_scale = if player_state.mini { 0.6 } else { 1.0 };
-                instances.insert(player_layer, SpriteInstance {
-                    texture: player_texture,
-                    center_x: player_state.x as f32,
-                    center_y: player_state.y as f32,
-                    width: player_frame.width() as f32 * 0.5 * player_scale,
-                    height: player_frame.height() as f32 * 0.5 * player_scale,
-                    rotation_degrees: player_state.rotation,
-                    rotation_delta_degrees: 0.0,
-                    flip_x: false,
-                    flip_y: player_state.upside_down,
-                    // Reconstructed profile colours used by the reference viewer (game colours 13/24).
-                    tint: [185.0 / 255.0, 0.0, 1.0, 1.0],
-                    additive: false,
-                });
-                if player_state.mode == GameMode::Cube
-                    && let Some(detail_frame) = library.frame("player_01_2_001.png")
-                {
-                    let detail_texture = renderer.upload_sprite(detail_frame);
-                    instances.insert((player_layer + 1).min(instances.len()), SpriteInstance {
-                        texture: detail_texture,
-                        center_x: player_state.x as f32,
-                        center_y: player_state.y as f32,
-                        width: 6.5 * player_scale,
-                        height: 6.5 * player_scale,
-                        rotation_degrees: player_state.rotation,
+            if trigger_runtime.player_visible {
+                let mut players = vec![&player_state];
+                if let Some(dual) = player_state.dual_player.as_deref() {
+                    players.push(dual);
+                }
+                for (player_index, render_state) in players.into_iter().enumerate() {
+                    let player_frame_name = match render_state.mode {
+                        GameMode::Ship => "ship_01_001.png",
+                        GameMode::Ball => "player_ball_01_001.png",
+                        GameMode::Ufo => "bird_01_001.png",
+                        GameMode::Wave => "dart_01_001.png",
+                        GameMode::Swing => "swing_01_001.png",
+                        GameMode::Cube | GameMode::Robot | GameMode::Spider => "player_01_001.png",
+                    };
+                    let Some(player_frame) = library.frame(player_frame_name) else {
+                        continue;
+                    };
+                    let player_texture = renderer.upload_sprite(player_frame);
+                    let player_layer = (player_insertion + 1 + player_index * 2).min(instances.len());
+                    let player_scale = if render_state.mini { 0.6 } else { 1.0 };
+                    instances.insert(player_layer, SpriteInstance {
+                        texture: player_texture,
+                        center_x: render_state.x as f32,
+                        center_y: render_state.y as f32,
+                        width: player_frame.width() as f32 * 0.5 * player_scale,
+                        height: player_frame.height() as f32 * 0.5 * player_scale,
+                        rotation_degrees: render_state.rotation,
                         rotation_delta_degrees: 0.0,
                         flip_x: false,
-                        flip_y: player_state.upside_down,
-                        tint: [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],
+                        flip_y: render_state.upside_down,
+                        // Reconstructed profile colours used by the reference viewer (game colours 13/24).
+                        tint: [185.0 / 255.0, 0.0, 1.0, 1.0],
                         additive: false,
                     });
+                    if render_state.mode == GameMode::Cube
+                        && let Some(detail_frame) = library.frame("player_01_2_001.png")
+                    {
+                        let detail_texture = renderer.upload_sprite(detail_frame);
+                        instances.insert((player_layer + 1).min(instances.len()), SpriteInstance {
+                            texture: detail_texture,
+                            center_x: render_state.x as f32,
+                            center_y: render_state.y as f32,
+                            width: 6.5 * player_scale,
+                            height: 6.5 * player_scale,
+                            rotation_degrees: render_state.rotation,
+                            rotation_delta_degrees: 0.0,
+                            flip_x: false,
+                            flip_y: render_state.upside_down,
+                            tint: [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],
+                            additive: false,
+                        });
+                    }
                 }
             }
             renderer.draw_sprites(

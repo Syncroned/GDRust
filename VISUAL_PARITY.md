@@ -87,7 +87,7 @@ Runtime-generated additive glow silhouettes are now synthesized for object glow 
 
 Background/Ground/MiddleGround triggers3029–3031 now update runtime environment IDs from key533. The renderer uses triggered background/ground IDs after pre-simulation, falling back to header values when no trigger fired. MiddleGround state is tracked but a middleground layer renderer, transition timing and activation oracle validation remain missing.
 
-Hide Player1612 and Show Player1613 now control runtime player visibility, including renderer omission after pre-simulation. Exact dual-player routing, transition ordering and oracle validation remain open.
+Hide Player1612 and Show Player1613 now control runtime player visibility, including renderer omission after pre-simulation. The renderer now emits both primary and dual companion mode icons when a dual player exists, with per-player position, mode frame, mini scale, gravity flip and visual rotation. Exact player2 color ownership, Hide/Show dual-player routing, transition ordering and oracle validation remain open.
 
 ### Camera shake foundation
 
