@@ -1087,6 +1087,8 @@
                 "green" => crate::world::RingKind::Green,
                 "black" => crate::world::RingKind::Black,
                 "red" => crate::world::RingKind::Red,
+                "dash" => crate::world::RingKind::Dash,
+                "gravityDash" => crate::world::RingKind::GravityDash,
                 other => panic!("unknown ring {other}"),
             };
             let mut kernel = GameplayKernel::normal_speed();
@@ -1166,6 +1168,8 @@
                 "green" => crate::world::RingKind::Green,
                 "black" => crate::world::RingKind::Black,
                 "red" => crate::world::RingKind::Red,
+                "dash" => crate::world::RingKind::Dash,
+                "gravityDash" => crate::world::RingKind::GravityDash,
                 other => panic!("unknown ring {other}"),
             };
             let mut kernel = GameplayKernel::normal_speed();
@@ -1249,6 +1253,8 @@
                 "green" => crate::world::RingKind::Green,
                 "black" => crate::world::RingKind::Black,
                 "red" => crate::world::RingKind::Red,
+                "dash" => crate::world::RingKind::Dash,
+                "gravityDash" => crate::world::RingKind::GravityDash,
                 other => panic!("unknown ring {other}"),
             };
             let mut kernel = GameplayKernel::normal_speed();
@@ -1329,6 +1335,8 @@
                 "green" => crate::world::RingKind::Green,
                 "black" => crate::world::RingKind::Black,
                 "red" => crate::world::RingKind::Red,
+                "dash" => crate::world::RingKind::Dash,
+                "gravityDash" => crate::world::RingKind::GravityDash,
                 other => panic!("unknown ring {other}"),
             };
             let mut kernel = GameplayKernel::normal_speed();
@@ -1410,6 +1418,8 @@
                 "green" => crate::world::RingKind::Green,
                 "black" => crate::world::RingKind::Black,
                 "red" => crate::world::RingKind::Red,
+                "dash" => crate::world::RingKind::Dash,
+                "gravityDash" => crate::world::RingKind::GravityDash,
                 other => panic!("unknown ring {other}"),
             };
             let mut kernel = GameplayKernel::normal_speed();
@@ -1759,6 +1769,9 @@
                 "ufo" => GameMode::Ufo,
                 "wave" => GameMode::Wave,
                 "swing" => GameMode::Swing,
+                "ball" => GameMode::Ball,
+                "robot" => GameMode::Robot,
+                "spider" => GameMode::Spider,
                 other => panic!("unknown mode {other}"),
             };
             let kind = match case.ring.as_str() {
@@ -1768,6 +1781,8 @@
                 "green" => crate::world::RingKind::Green,
                 "black" => crate::world::RingKind::Black,
                 "red" => crate::world::RingKind::Red,
+                "dash" => crate::world::RingKind::Dash,
+                "gravityDash" => crate::world::RingKind::GravityDash,
                 other => panic!("unknown ring {other}"),
             };
             let mut kernel = GameplayKernel::normal_speed();
@@ -1884,6 +1899,24 @@
             include_str!("../../../../../fixtures/traces/flying_rings_positive_scale_boundary.json"),
             false,
             |tick| (1..20).contains(&tick) || (30..38).contains(&tick),
+        );
+    }
+
+    #[test]
+    fn flying_dash_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_dash_rings.json"),
+            false,
+            |tick| (30..50).contains(&tick),
+        );
+    }
+
+    #[test]
+    fn grounded_dash_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/grounded_dash_rings.json"),
+            false,
+            |tick| (30..50).contains(&tick),
         );
     }
 

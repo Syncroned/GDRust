@@ -89,6 +89,7 @@ pub struct GameplayKernel {
     dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
     dynamic_transform_cache: crate::dynamic_collision::DynamicTransformCache,
     noncube_ring_input_consumed: bool,
+    noncube_touched_rings: Vec<bool>,
     noncube_on_slope: bool,
     noncube_last_slope_target: f64,
     noncube_slope_cap_cooldown: u8,
@@ -243,6 +244,7 @@ impl GameplayKernel {
             dynamic_interaction_baseline: None,
             dynamic_transform_cache: Vec::new(),
             noncube_ring_input_consumed: false,
+            noncube_touched_rings: Vec::new(),
             noncube_on_slope: false,
             noncube_last_slope_target: 0.0,
             noncube_slope_cap_cooldown: 0,
@@ -742,6 +744,62 @@ impl GameplayKernel {
         }
     }
 
+
+    /// Dash rings use the same pre-movement `pushButton` ordering as flying rings once
+    /// contact has been registered on a prior update. Their immediate vertical pinning is
+    /// observable on the activation tick, unlike ordinary impulse rings.
+    fn activate_noncube_dash_rings(&mut self, state: &mut PlayerState, input: InputState) {
+        if !matches!(
+            self.active_mode,
+            GameMode::Robot | GameMode::Ball | GameMode::Spider
+        ) || state.dead
+            || self.cube.rings.is_empty()
+        {
+            return;
+        }
+        if self.noncube_touched_rings.len() != self.cube.rings.len() {
+            self.noncube_touched_rings
+                .resize(self.cube.rings.len(), false);
+        }
+        if !input.jump_held || self.previous_jump_held || self.noncube_ring_input_consumed {
+            return;
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let mut activated_index = None;
+        for (index, ring) in self.cube.rings.iter().enumerate() {
+            if matches!(ring.kind, crate::world::RingKind::Dash | crate::world::RingKind::GravityDash)
+                && ring_boxes_overlap(outer, ring.collision)
+                && self.noncube_touched_rings[index]
+            {
+                activated_index = Some(index);
+                break;
+            }
+        }
+        let Some(index) = activated_index else {
+            return;
+        };
+        match self.cube.rings[index].kind {
+            crate::world::RingKind::Dash => {
+                state.velocity_y = 0.0;
+                state.dashing = true;
+            }
+            crate::world::RingKind::GravityDash => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y = 0.0;
+                state.dashing = true;
+            }
+            _ => unreachable!(),
+        }
+        state.on_ground = false;
+        self.noncube_ring_input_consumed = true;
+        match self.active_mode {
+            GameMode::Robot => self.robot.press_consumed = true,
+            GameMode::Ball => self.ball.press_consumed = true,
+            _ => {}
+        }
+        self.noncube_touched_rings[index] = false;
+    }
+
     /// Ordinary rings remain active for grounded modes. Robot-specific coefficients are
     /// reconstructed from `PlayerObject::ringJump` and validated by second-press airborne
     /// oracle probes where the robot input cannot be consumed by a normal jump.
@@ -752,16 +810,26 @@ impl GameplayKernel {
         if !matches!(
             self.active_mode,
             GameMode::Robot | GameMode::Ball | GameMode::Spider
-        ) || state.dead
-            || self.cube.rings.is_empty()
-            || !input.jump_held
-            || self.noncube_ring_input_consumed
+        ) || state.dead || self.cube.rings.is_empty()
         {
+            self.noncube_touched_rings.clear();
             return;
         }
+        if self.noncube_touched_rings.len() != self.cube.rings.len() {
+            self.noncube_touched_rings
+                .resize(self.cube.rings.len(), false);
+        }
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
-        for ring in &self.cube.rings {
-            if !boxes_overlap(outer, ring.collision) {
+        for (index, ring) in self.cube.rings.iter().enumerate() {
+            self.noncube_touched_rings[index] = ring_boxes_overlap(outer, ring.collision);
+        }
+        if !input.jump_held || self.noncube_ring_input_consumed {
+            return;
+        }
+        for (index, ring) in self.cube.rings.iter().enumerate() {
+            if !boxes_overlap(outer, ring.collision)
+                || matches!(ring.kind, crate::world::RingKind::Dash | crate::world::RingKind::GravityDash)
+            {
                 continue;
             }
             use crate::world::RingKind;
@@ -865,6 +933,7 @@ impl GameplayKernel {
                 GameMode::Ball => self.ball.press_consumed = true,
                 _ => {}
             }
+            self.noncube_touched_rings[index] = false;
             break;
         }
     }
@@ -1178,7 +1247,9 @@ impl GameplayKernel {
             if !mini && !matches!(ring.kind, RingKind::Red | RingKind::Black) {
                 self.ufo.ring_clamp_this_tick = true;
             }
-        } else if mode == GameMode::Swing {
+        } else if mode == GameMode::Swing
+            && !matches!(ring.kind, RingKind::Dash | RingKind::GravityDash)
+        {
             self.swing.ring_input_consumed = true;
         }
         if ring.kind != RingKind::Black {
@@ -1469,6 +1540,11 @@ impl GameplayKernel {
         input: InputState,
         dt_seconds: f64,
     ) {
+        if mode != GameMode::Cube && state.dashing && !input.jump_held {
+            state.dashing = false;
+        }
+        let noncube_dash_active = mode != GameMode::Cube && state.dashing;
+        let dash_start_y = state.y;
         macro_rules! step_primary {
             ($kernel:expr) => {{
                 $kernel.platformer_motion = self.platformer_motion.clone();
@@ -1485,6 +1561,13 @@ impl GameplayKernel {
             GameMode::Robot => step_primary!(self.robot),
             GameMode::Spider => step_primary!(self.spider),
             GameMode::Swing => step_primary!(self.swing),
+        }
+        if noncube_dash_active && state.dashing {
+            // PlayerObject::update pins vertical velocity during a non-platformer dash.
+            // Mode kernels may integrate their ordinary vertical response first, but the
+            // original central movement pass replaces that displacement while the dash lasts.
+            state.y = dash_start_y;
+            state.velocity_y = 0.0;
         }
     }
 
@@ -1769,6 +1852,7 @@ impl PhysicsKernel for GameplayKernel {
         self.pre_mode_upside_down = state.upside_down;
         self.apply_pending_force(state, dt_seconds);
         self.activate_flying_rings(state, input);
+        self.activate_noncube_dash_rings(state, input);
         self.activate_toggle_orbs(state, input);
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
         if self.platformer_motion.enabled && state.x < -31.0 {
