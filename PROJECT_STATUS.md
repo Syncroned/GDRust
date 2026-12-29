@@ -41,7 +41,7 @@ Implemented and test-covered:
 - Machine-oracle-validated flying-mode ring coefficients, prior-contact touched-ring ordering, pre-movement activation, boundary-inclusive edge contact, uniform scaling, exact positive first-contact scale boundaries, quarter-rotated axis swapping, arbitrary-angle unrotated-axis behavior, independent horizontal scale boundaries, wave-specific scale boundaries, ship/swing non-uniform vertical scaling and mode-specific input/terminal response for ship, UFO, wave and swing; teleport portal/orb target resolution remains explicitly oracle-unvalidated.
 - Deterministic practice-checkpoint snapshot primitives capturing player, gameplay-kernel latch state and camera state; dynamic object/trigger restoration and death/respawn orchestration remain separate incomplete work.
 - Layered mode-specific player icon rendering through the stock 2.2 icon atlas, with ship/UFO cube riders, correct fresh-installation colors and corrected player depth insertion above opaque environment layers; texture compositing now uses non-sRGB byte-space multiplication matching the original cocos2d pipeline.
-- Foundational exact-format player particles: the stock `dragEffect.plist` is parsed directly, a deterministic gravity-mode cocos particle emitter executes its lifetime/velocity/gravity/size/color dynamics, and ground-contact cube dust renders additively through the `square.png` texture at the executable-derived emitter offset.
+- Foundational exact-format player particles: stock `dragEffect.plist`/`landEffect.plist` data drives a deterministic gravity-mode cocos particle emitter; continuous cube ground dust and alternating landing bursts render additively through `square.png` with executable-derived offsets, flip behavior and strengthened primary player colors.
 - Initial modular trigger scene/runtime foundation for crossing, touch, spawn-delay, group-toggle, move, rotate, scale, alpha, color, pulse-state, camera zoom/offset/rotation and player-lock movement triggers, including the reconstructed GD easing table and static/copying/HSV-transformed color-channel state; it is unit-tested; move/scale/alpha/toggle/color state and RGB/HSV pulse application are coupled to rendering, while collision coupling is partial and oracle validation is incomplete.
 
 Not implemented / not canonical yet:
@@ -57,7 +57,7 @@ Not implemented / not canonical yet:
 
 ## Verification snapshot
 
-- Workspace tests and clippy pass after the particle milestone (336 tests total).
+- Workspace tests and clippy pass after the particle milestone (338 tests total).
 - End-to-end determinism validated: two independent 20,000-tick headless runs of `rainbow-gun.gmd` produce bit-identical player state (x30252.884765625, y99.0, alive) with full trigger orchestration active.
 - `gamemode-test.gmd` renders with correct classic-GD visual composition (background grid, textured blocks, spike glow, ground strip) through portal-driven mode transitions without faults.
 - Input-on-slope behavior oracle-validated for ship thrust, ball gravity flip, UFO hop and robot jump: discrete actions break slope contact immediately while continuous ship thrust maintains engagement. Slope-ascent horizontal drag is pinned as ratio-independent across 0.5/1.0/2.0.

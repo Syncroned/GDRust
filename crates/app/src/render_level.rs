@@ -7,7 +7,7 @@ use gd_render::assets::{
     SpriteLibrary, load_object_animations, load_object_visuals, synthesize_glow_frame,
 };
 use gd_render::font::BitmapFont;
-use gd_render::particles::{load_particle_spec, ParticleEmitter};
+use gd_render::particles::{ParticleEmitter, load_particle_spec, strong_color};
 use gd_render::sprites::SpriteInstance;
 use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::{CameraStateLike, HeadlessRenderer};
@@ -330,6 +330,16 @@ let mut renderer = HeadlessRenderer::new(width, height)?;
 let mut drag_particles = load_particle_spec(assets.join("dragEffect.plist"))
     .ok()
     .map(|spec| ParticleEmitter::new(spec, 0x4744_5253_5452_u64));
+let mut land_particles = load_particle_spec(assets.join("landEffect.plist"))
+    .ok()
+    .map(|spec| {
+        [
+            ParticleEmitter::new(spec, 0x4744_4c41_4e44_u64),
+            ParticleEmitter::new(spec, 0x4744_4c41_4e45_u64),
+        ]
+    });
+let mut land_particle_index = 0usize;
+let mut previous_on_ground = None;
 let square_texture = image::open(assets.join("square.png"))
     .ok()
     .map(|image| image.to_rgba8())
@@ -391,6 +401,8 @@ for tick in 1..=ticks {
             GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
         );
         emitter.active = player_state.on_ground && !player_state.dead && !flying;
+        let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+        emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
         let scale = player_state.scale as f32;
         let vertical_offset = (if player_state.upside_down { 13.0 } else { -13.0 }) * scale;
         emitter.set_position(
@@ -399,6 +411,31 @@ for tick in 1..=ticks {
         );
         emitter.update(1.0 / 240.0);
     }
+    if let (Some(emitters), Some(_)) = (&mut land_particles, square_texture) {
+        let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+        let flip = if player_state.upside_down { -1.0 } else { 1.0 };
+        let scale = player_state.scale as f32;
+        for emitter in emitters.iter_mut() {
+            emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
+            emitter.spec.angle_degrees = 90.0 * flip;
+            emitter.spec.gravity[1] = -500.0 * flip;
+            emitter.set_position(
+                player_state.x as f32,
+                player_state.y as f32 - 15.0 * flip * scale,
+            );
+        }
+        if player_state.on_ground
+            && previous_on_ground == Some(false)
+            && !player_state.dead
+        {
+            emitters[land_particle_index].reset_system();
+            land_particle_index ^= 1;
+        }
+        for emitter in emitters.iter_mut() {
+            emitter.update(1.0 / 240.0);
+        }
+    }
+    previous_on_ground = Some(player_state.on_ground);
     if player_state.dead {
         break;
     }
@@ -951,8 +988,17 @@ if let Some(line_frame) = library.frame("floorLine_001.png") {
         },
     );
 }
-if let (Some(emitter), Some(texture)) = (&drag_particles, square_texture) {
-    for particle in emitter.visuals() {
+if let Some(texture) = square_texture {
+    let particle_visuals = drag_particles
+        .iter()
+        .flat_map(|emitter| emitter.visuals())
+        .chain(
+            land_particles
+                .iter()
+                .flat_map(|emitters| emitters.iter())
+                .flat_map(|emitter| emitter.visuals()),
+        );
+    for particle in particle_visuals {
         instances.insert(
             (background_layer_count + 3).min(instances.len()),
             SpriteInstance {

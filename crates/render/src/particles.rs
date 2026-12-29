@@ -26,6 +26,27 @@ pub struct ParticleSpec {
     pub start_size_variance: f32,
 }
 
+
+/// Geometry Dash's `GameToolbox::strongColor`: colors without a saturated channel are scaled
+/// toward full intensity, capped at 1.5x. Player particle colors use this strengthened form.
+pub fn strong_color(rgb: [f32; 3]) -> [f32; 3] {
+    let bytes = [
+        (rgb[0].clamp(0.0, 1.0) * 255.0).round() as u32,
+        (rgb[1].clamp(0.0, 1.0) * 255.0).round() as u32,
+        (rgb[2].clamp(0.0, 1.0) * 255.0).round() as u32,
+    ];
+    if bytes.contains(&255) {
+        return rgb;
+    }
+    let maximum = bytes.iter().copied().max().unwrap_or(1).max(1) as f32;
+    let scale = (255.0 / maximum).min(1.5);
+    [
+        (rgb[0] * scale).min(1.0),
+        (rgb[1] * scale).min(1.0),
+        (rgb[2] * scale).min(1.0),
+    ]
+}
+
 fn number(value: &plist::Value, key: &str) -> Result<f32> {
     value
         .as_dictionary()
@@ -151,6 +172,12 @@ impl ParticleEmitter {
         self.elapsed = 0.0;
     }
 
+    /// cocos `resetSystem`: existing particles are discarded and a finite burst starts again.
+    pub fn reset_system(&mut self) {
+        self.clear();
+        self.active = true;
+    }
+
     fn random_unit(&mut self) -> f32 {
         self.rng ^= self.rng << 13;
         self.rng ^= self.rng >> 7;
@@ -203,13 +230,23 @@ impl ParticleEmitter {
     pub fn update(&mut self, dt_seconds: f32) {
         let emitting =
             self.active && (self.spec.duration < 0.0 || self.elapsed < self.spec.duration);
-        if emitting && self.spec.max_particles > 0 && self.spec.lifespan > 0.0 {
-            let rate = self.spec.max_particles as f32 / self.spec.lifespan;
-            self.emit_carry += dt_seconds * rate;
-            while self.emit_carry >= 1.0 && self.particles.len() < self.spec.max_particles as usize
-            {
-                self.emit_carry -= 1.0;
-                self.spawn();
+        if emitting && self.spec.max_particles > 0 {
+            if self.spec.lifespan <= 0.0 {
+                // Zero-duration base lifetimes produce an effectively infinite emission rate in
+                // cocos, so the first update of a reset burst fills the particle quota at once.
+                if self.elapsed == 0.0 {
+                    while self.particles.len() < self.spec.max_particles as usize {
+                        self.spawn();
+                    }
+                }
+            } else {
+                let rate = self.spec.max_particles as f32 / self.spec.lifespan;
+                self.emit_carry += dt_seconds * rate;
+                while self.emit_carry >= 1.0 && self.particles.len() < self.spec.max_particles as usize
+                {
+                    self.emit_carry -= 1.0;
+                    self.spawn();
+                }
             }
         }
         self.elapsed += dt_seconds;
@@ -283,6 +320,17 @@ mod tests {
     }
 
     #[test]
+    fn strong_color_scales_unsaturated_colors_like_gametoolbox() {
+        assert_eq!(strong_color([0.5, 1.0, 0.0]), [0.5, 1.0, 0.0]);
+        let scaled = strong_color([0.4, 0.2, 0.0]);
+        assert!((scaled[0] - 153.0 / 255.0).abs() < 0.002);
+        assert!((scaled[1] - 76.0 / 255.0).abs() < 0.002);
+        assert_eq!(scaled[2], 0.0);
+        let gray = strong_color([0.1, 0.1, 0.1]);
+        assert!((gray[0] - 38.0 / 255.0).abs() < 0.006);
+    }
+
+    #[test]
     fn active_emitter_spawns_and_expires_deterministic_particles() {
         let spec = ParticleSpec {
             angle_degrees: 90.0,
@@ -316,4 +364,34 @@ mod tests {
         }
         assert_eq!(emitter.len(), 0);
     }
+    #[test]
+    fn zero_lifetime_reset_burst_fills_quota_once() {
+        let spec = ParticleSpec {
+            angle_degrees: 90.0,
+            angle_variance: 0.0,
+            duration: 0.02,
+            finish_color: [0.0; 4],
+            finish_color_variance: [0.0; 4],
+            finish_size: 0.0,
+            finish_size_variance: 0.0,
+            gravity: [0.0, -500.0],
+            lifespan: 0.0,
+            lifespan_variance: 0.6,
+            max_particles: 10,
+            source_position_variance: [0.0, 0.0],
+            speed: 150.0,
+            speed_variance: 25.0,
+            start_color: [1.0; 4],
+            start_color_variance: [0.0; 4],
+            start_size: 5.0,
+            start_size_variance: 3.0,
+        };
+        let mut emitter = ParticleEmitter::new(spec, 7);
+        emitter.reset_system();
+        emitter.update(1.0 / 240.0);
+        assert_eq!(emitter.len(), 10);
+        emitter.update(0.02);
+        assert!(emitter.len() <= 10);
+    }
+
 }
