@@ -129,3 +129,33 @@ the single-frame icon is not yet visibly correct in the windowed path), sprite
 part offsets/scales approximate, no particles/text/trigger tweens. The correct
 fix is extracting the headless compositing pipeline into shared form rather than
 extending the simplified path.
+
+
+## Interactive player maturity (2026-12-29, second pass)
+
+The windowed `gdrt play` player advanced from simplified-v1 to near headless-parity composition:
+
+- Object tints resolve through the shared color-channel pipeline (`part_tint` /
+  `level_color_channels`, now crate-visible in `render_level.rs`).
+- Environment composition matches the headless recipe exactly: parallax background
+  tiles, black below-ground fill, 128-unit tiled ground row, floor line strip.
+- Static object parts compose with the exact rotation-aware transform math
+  (rotation-delta axis angles, independent 128/129 scale keys, frame-derived
+  dimensions, placement offsets, flip composition).
+- Player renders through the shared layered icon composer (vehicle plus cube rider,
+  primary green / secondary cyan defaults) — the earlier "invisible player" report
+  was a misdiagnosis caused by screenshotting the wrong window (the Wine-copy game)
+  and by death-phase timing; the icon pipeline itself was correct.
+- Stock 2.2091 drag/land particle emitters execute per step, primary-colored,
+  cleared on respawn.
+- Dynamic trigger transforms (move/rotate/scale tweens, group/area opacity) apply
+  per frame to statically composed parts; texture uploads cached by frame name.
+- Camera trigger effects apply: zoom clamping/constraints, offsets, shake,
+  rotation, mirroring.
+- Death respawn performs a full attempt reset: fresh kernel, fresh trigger runtime,
+  fresh camera, player restored to start configuration.
+
+Remaining windowed gaps: text objects, animated object frames, death explosion
+particles, orb/portal pulse flashes, exact rotated-part motion during rotation
+tweens (approximated as translation + part-local rotation), UI layer, shader
+effects, and any pulse-flash object effects beyond static channel resolution.

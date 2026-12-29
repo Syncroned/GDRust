@@ -136,3 +136,12 @@ Pre-simulated rendering now applies reconstructed camera trigger zoom/offset/rot
 - Trigger runtime now includes foundational item counters, item edit/compare, timers, count watchers, and timer-controlled group spawning.
 
 - LevelRuntime now reconstructs the viewer/documented one-second death pause before automatic checkpoint/attempt respawn; death animation detail and wall-frame timing remain incomplete.
+
+
+## Interactive player state (2026-12-29, second pass)
+
+`gdrt play` now renders with near headless-parity visual composition (see
+VISUAL_PARITY.md "Interactive player maturity"). Objects tint correctly, the
+layered player icon renders, particles execute, dynamic trigger transforms and
+camera effects apply in the windowed path. Workspace: 295+33 tests passing,
+clippy clean. Critical path unchanged: slope strip port per RESEARCH.md.
