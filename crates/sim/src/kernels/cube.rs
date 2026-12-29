@@ -2351,6 +2351,69 @@ mod platformer_slope_tests {
         );
     }
 
+    /// Oracle documents a strip-resolution gap: the original resolves slope penetration
+    /// along the surface normal (displacing the player horizontally as well as vertically),
+    /// while the current implementation only snaps vertically and halves horizontal velocity.
+    /// During leftward ascent the oracle player gains horizontal speed beyond flat movement
+    /// (the vertical edge-strip push-out), so this trace cannot match until the decompiled
+    /// `collidedWithSlopeInternal` strip logic is ported.
+    #[test]
+    #[ignore = "requires decompiled strip-based slope collision port"]
+    fn matches_platformer_slope_leftward_ascent_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_slope_left.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_left_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                state.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                state.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                state.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                state.tick
+            );
+        }
+    }
+
     #[test]
     fn matches_platformer_coyote_jump_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(
