@@ -104,6 +104,7 @@ pub struct GameplayKernel {
     noncube_slope_cap_cooldown: u8,
     flying_touched_rings: Vec<bool>,
     previous_jump_held: bool,
+    previous_player2_jump_held: bool,
     pre_mode_upside_down: bool,
     force_pending: [f64; 2],
     force_ids_this_tick: std::collections::HashSet<i32>,
@@ -123,6 +124,7 @@ struct TeleportCollisionContext<'a> {
     fresh_press: bool,
     pre_movement: bool,
     ordinary_action_available: bool,
+    secondary_player: bool,
 }
 
 fn collide_teleport_portals_for_mode(
@@ -161,9 +163,13 @@ fn collide_teleport_portals_for_mode(
             let ordering_matches = if context.pre_movement {
                 context.fresh_press && context.touched[index]
             } else if context.fresh_press {
-                active_mode == GameMode::Spider
-                    && !context.touched[index]
-                    && !context.ordinary_action_available
+                if context.secondary_player {
+                    context.touched[index]
+                } else {
+                    active_mode == GameMode::Spider
+                        && !context.touched[index]
+                        && !context.ordinary_action_available
+                }
             } else {
                 !context.touched[index]
             };
@@ -311,6 +317,7 @@ impl GameplayKernel {
             noncube_slope_cap_cooldown: 0,
             flying_touched_rings: Vec::new(),
             previous_jump_held: false,
+            previous_player2_jump_held: false,
             pre_mode_upside_down: false,
             force_pending: [0.0, 0.0],
             force_ids_this_tick: std::collections::HashSet::new(),
@@ -1571,6 +1578,7 @@ impl GameplayKernel {
             fresh_press,
             pre_movement: true,
             ordinary_action_available: false,
+            secondary_player: false,
         };
         let (activated, camera_ease, activated_orb) = collide_teleport_portals_for_mode(
             state,
@@ -1609,6 +1617,7 @@ impl GameplayKernel {
             fresh_press,
             pre_movement: false,
             ordinary_action_available,
+            secondary_player: false,
         };
         let (activated, camera_ease, activated_orb) = collide_teleport_portals_for_mode(
             state,
@@ -1643,8 +1652,8 @@ impl GameplayKernel {
         if state.dead || self.teleport_portals.is_empty() {
             return;
         }
-        let secondary_held = input.jump_held || input.player2_jump_held;
-        let fresh_press = secondary_held && !self.previous_jump_held;
+        let secondary_held = input.player2_jump_held;
+        let fresh_press = secondary_held && !self.previous_player2_jump_held;
         let mut context = TeleportCollisionContext {
             latches: &mut self.secondary_teleport_latches,
             touched: &mut self.secondary_teleport_touched,
@@ -1653,6 +1662,7 @@ impl GameplayKernel {
             fresh_press,
             pre_movement: false,
             ordinary_action_available: false,
+            secondary_player: true,
         };
         let (activated, camera_ease, activated_orb) = collide_teleport_portals_for_mode(
             state,
@@ -2196,6 +2206,7 @@ impl PhysicsKernel for GameplayKernel {
             crate::advance_visual_rotation(dual, dt_seconds);
         }
         self.previous_jump_held = input.jump_held;
+        self.previous_player2_jump_held = input.player2_jump_held;
     }
 }
 

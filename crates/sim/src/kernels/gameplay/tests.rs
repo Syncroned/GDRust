@@ -4774,3 +4774,82 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         }
         assert_ne!(implementation["green"], implementation["baseline"]);
     }
+
+
+    #[test]
+    fn matches_dual_teleport_orb_input_routing_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            which: String,
+            samples: Vec<Sample>,
+        }
+        #[derive(Deserialize)]
+        struct Sample {
+            tick: u64,
+            player1: PlayerSample,
+            player2: PlayerSample,
+        }
+        #[derive(Deserialize)]
+        struct PlayerSample {
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/cube_dual_teleport_orb_input.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let level = gd_level::parse_level_data("kA6,0;1,286,2,30,3,15;");
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.dual_portals = collision.dual_portals.clone();
+            kernel.teleport_portals.push(crate::level::TeleportPortal {
+                collision: SolidBox::from_level_center(100.0, 150.0, 36.0, 36.0),
+                target_x: Some(300.0),
+                target_y: Some(240.0),
+                target_candidates: Vec::new(),
+                preserve_entry_offset: false,
+                keep_x: false,
+                keep_y: false,
+                gravity_mode: 0,
+                smooth_camera_ease: false,
+                orb: true,
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                let held = (70..73).contains(&sample.tick);
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: held && case.which == "player1",
+                        player2_jump_held: held && case.which == "player2",
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (label, actual, expected) in [
+                    ("p1", &state, &sample.player1),
+                    ("p2", state.dual_player.as_deref().unwrap(), &sample.player2),
+                ] {
+                    assert!((actual.x - expected.x).abs() < 0.000_5, "{} tick {} {} x {} vs {}", case.which, sample.tick, label, actual.x, expected.x);
+                    assert!((actual.y - expected.y).abs() < 0.000_5, "{} tick {} {} y {} vs {}", case.which, sample.tick, label, actual.y, expected.y);
+                    assert!((actual.velocity_y - expected.vy).abs() < 0.000_5, "{} tick {} {} vy {} vs {}", case.which, sample.tick, label, actual.velocity_y, expected.vy);
+                    assert_eq!(actual.on_ground, expected.on_ground, "{} tick {} {} ground", case.which, sample.tick, label);
+                    assert_eq!(actual.upside_down, expected.upside_down, "{} tick {} {} gravity", case.which, sample.tick, label);
+                }
+            }
+        }
+    }
