@@ -17,7 +17,7 @@ pub mod world;
 pub use camera::FollowCamera;
 pub use checkpoint::{PracticeCheckpointStore, SimulationSnapshot};
 pub use kernels::{
-    BallKernel, CubeKernel, GameplayKernel, RobotKernel, ShipKernel, SpiderKernel, SwingKernel,
+    BallKernel, CubeKernel, GameplayKernel, PlatformerMotion, RobotKernel, ShipKernel, SpiderKernel, SwingKernel,
     UfoKernel, WaveKernel,
 };
 pub use dynamic_collision::apply_dynamic_collision;

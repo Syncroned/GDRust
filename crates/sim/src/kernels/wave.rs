@@ -1,5 +1,5 @@
 use crate::world::{CollisionList, HazardObject, SolidBox, boxes_overlap};
-use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
+use crate::{GameMode, InputState, PhysicsKernel, PlayerState, PlatformerMotion};
 
 /// Normal-size, normal-gravity wave movement in an empty level.
 ///
@@ -9,6 +9,7 @@ use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaveKernel {
     pub speed_units_per_second: f64,
+    pub platformer_motion: PlatformerMotion,
     pub wave_frame_velocity: f64,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
@@ -27,6 +28,7 @@ impl WaveKernel {
     pub fn normal_speed() -> Self {
         Self {
             speed_units_per_second: 311.5801048278809,
+            platformer_motion: PlatformerMotion::default(),
             wave_frame_velocity: 5.193,
             floor_center_y: 100.0,
             ceiling_center_y: 380.0,
@@ -35,6 +37,14 @@ impl WaveKernel {
             ground_latched: false,
         }
     }
+
+    pub fn set_platformer(&mut self, platformer: bool) {
+        self.platformer_motion.set_enabled(platformer);
+    }
+
+    pub fn release_platformer_directions(&mut self) {
+        self.platformer_motion.release_directions();
+    }
 }
 
 impl PhysicsKernel for WaveKernel {
@@ -42,7 +52,9 @@ impl PhysicsKernel for WaveKernel {
         let dt_frames = dt_seconds * 60.0;
         state.tick += 1;
         state.mode = GameMode::Wave;
-        state.velocity_x = self.speed_units_per_second;
+        if !self.platformer_motion.enabled {
+            state.velocity_x = self.speed_units_per_second;
+        }
 
         let frame_speed = self.wave_frame_velocity;
         state.velocity_y = if input.jump_held ^ state.upside_down {
@@ -51,8 +63,13 @@ impl PhysicsKernel for WaveKernel {
             -frame_speed
         };
 
-        let dx = (self.speed_units_per_second * dt_seconds) as f32;
-        state.x = ((state.x as f32) + dx) as f64;
+        if self.platformer_motion.enabled {
+            self.platformer_motion
+                .step(state, input, dt_seconds, self.speed_units_per_second);
+        } else {
+            let dx = (self.speed_units_per_second * dt_seconds) as f32;
+            state.x = ((state.x as f32) + dx) as f64;
+        }
         let motion_frame_speed =
             self.speed_units_per_second / 60.0 * if state.scale == 1.0 { 1.0 } else { 2.0 };
         let vertical_direction = if state.velocity_y >= 0.0 { 1.0 } else { -1.0 };

@@ -2,12 +2,13 @@ use crate::kernels::static_collision::{
     collide_rectangular_objects_for_mode, destroy_breakable_side_contacts,
 };
 use crate::world::{CollisionList, HazardObject, OrientedCollisionObject, SolidBox, boxes_overlap};
-use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
+use crate::{GameMode, InputState, PhysicsKernel, PlayerState, PlatformerMotion};
 
 /// Normal-size spider movement in empty floor/ceiling bounds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpiderKernel {
     pub speed_units_per_second: f64,
+    pub platformer_motion: PlatformerMotion,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     press_consumed: bool,
@@ -27,6 +28,7 @@ impl SpiderKernel {
     pub fn normal_speed() -> Self {
         Self {
             speed_units_per_second: 311.5801048278809,
+            platformer_motion: PlatformerMotion::default(),
             floor_center_y: 103.5,
             ceiling_center_y: 346.5,
             press_consumed: false,
@@ -36,6 +38,14 @@ impl SpiderKernel {
             spider_orbs: CollisionList::default(),
         }
     }
+
+    pub fn set_platformer(&mut self, platformer: bool) {
+        self.platformer_motion.set_enabled(platformer);
+    }
+
+    pub fn release_platformer_directions(&mut self) {
+        self.platformer_motion.release_directions();
+    }
 }
 
 impl PhysicsKernel for SpiderKernel {
@@ -43,7 +53,9 @@ impl PhysicsKernel for SpiderKernel {
         let dt_frames = dt_seconds * 60.0;
         state.tick += 1;
         state.mode = GameMode::Spider;
-        state.velocity_x = self.speed_units_per_second;
+        if !self.platformer_motion.enabled {
+            state.velocity_x = self.speed_units_per_second;
+        }
 
         let buffered_press = input.jump_held && !self.press_consumed;
         let teleport_floor_y = self.floor_center_y - 13.5 * (1.0 - state.scale);
@@ -69,8 +81,13 @@ impl PhysicsKernel for SpiderKernel {
         }
         state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
 
-        let dx = (self.speed_units_per_second * dt_seconds) as f32;
-        state.x = ((state.x as f32) + dx) as f64;
+        if self.platformer_motion.enabled {
+            self.platformer_motion
+                .step(state, input, dt_seconds, self.speed_units_per_second);
+        } else {
+            let dx = (self.speed_units_per_second * dt_seconds) as f32;
+            state.x = ((state.x as f32) + dx) as f64;
+        }
         let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
         state.y = ((state.y as f32) + dy) as f64;
 

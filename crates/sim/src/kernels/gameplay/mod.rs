@@ -7,7 +7,7 @@ use crate::world::{
     CollisionList, GravityPortal, PadKind, SizePortal, boxes_overlap, player_mode_outer_box_scaled,
 };
 use crate::{
-    BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState,
+    BallKernel, CubeKernel, GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState,
     RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
 };
 
@@ -41,6 +41,8 @@ pub struct GameplayKernel {
     pub robot: RobotKernel,
     pub spider: SpiderKernel,
     pub swing: SwingKernel,
+    platformer_motion: PlatformerMotion,
+    secondary_platformer_motion: PlatformerMotion,
     pub mode_portals: Vec<ModePortal>,
     pub speed_portals: Vec<SpeedPortal>,
     pub gravity_portals: Vec<GravityPortal>,
@@ -186,6 +188,8 @@ impl GameplayKernel {
             robot: RobotKernel::normal_speed(),
             spider: SpiderKernel::normal_speed(),
             swing: SwingKernel::normal_speed(),
+            platformer_motion: PlatformerMotion::default(),
+            secondary_platformer_motion: PlatformerMotion::default(),
             mode_portals: Vec::new(),
             speed_portals: Vec::new(),
             gravity_portals: Vec::new(),
@@ -230,16 +234,80 @@ impl GameplayKernel {
     }
 
     pub fn set_platformer(&mut self, platformer: bool) {
-        self.cube.set_platformer(platformer);
-        self.secondary_cube.set_platformer(platformer);
+        self.platformer_motion.set_enabled(platformer);
+        self.secondary_platformer_motion.set_enabled(platformer);
+        for kernel in [
+            &mut self.cube,
+            &mut self.secondary_cube,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.ship,
+            &mut self.secondary_ship,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.ball,
+            &mut self.secondary_ball,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.ufo,
+            &mut self.secondary_ufo,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.wave,
+            &mut self.secondary_wave,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.robot,
+            &mut self.secondary_robot,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.spider,
+            &mut self.secondary_spider,
+        ] {
+            kernel.set_platformer(platformer);
+        }
+        for kernel in [
+            &mut self.swing,
+            &mut self.secondary_swing,
+        ] {
+            kernel.set_platformer(platformer);
+        }
     }
 
     pub fn release_platformer_directions(&mut self, primary: bool, secondary: bool) {
         if primary {
+            self.platformer_motion.release_directions();
             self.cube.release_platformer_directions();
+            self.ship.release_platformer_directions();
+            self.ball.release_platformer_directions();
+            self.ufo.release_platformer_directions();
+            self.wave.release_platformer_directions();
+            self.robot.release_platformer_directions();
+            self.spider.release_platformer_directions();
+            self.swing.release_platformer_directions();
         }
         if secondary {
+            self.secondary_platformer_motion.release_directions();
             self.secondary_cube.release_platformer_directions();
+            self.secondary_ship.release_platformer_directions();
+            self.secondary_ball.release_platformer_directions();
+            self.secondary_ufo.release_platformer_directions();
+            self.secondary_wave.release_platformer_directions();
+            self.secondary_robot.release_platformer_directions();
+            self.secondary_spider.release_platformer_directions();
+            self.secondary_swing.release_platformer_directions();
         }
     }
 
@@ -1080,15 +1148,22 @@ impl GameplayKernel {
         input: InputState,
         dt_seconds: f64,
     ) {
+        macro_rules! step_primary {
+            ($kernel:expr) => {{
+                $kernel.platformer_motion = self.platformer_motion.clone();
+                $kernel.step(state, input, dt_seconds);
+                self.platformer_motion = $kernel.platformer_motion.clone();
+            }};
+        }
         match mode {
-            GameMode::Cube => self.cube.step(state, input, dt_seconds),
-            GameMode::Ship => self.ship.step(state, input, dt_seconds),
-            GameMode::Ball => self.ball.step(state, input, dt_seconds),
-            GameMode::Ufo => self.ufo.step(state, input, dt_seconds),
-            GameMode::Wave => self.wave.step(state, input, dt_seconds),
-            GameMode::Robot => self.robot.step(state, input, dt_seconds),
-            GameMode::Spider => self.spider.step(state, input, dt_seconds),
-            GameMode::Swing => self.swing.step(state, input, dt_seconds),
+            GameMode::Cube => step_primary!(self.cube),
+            GameMode::Ship => step_primary!(self.ship),
+            GameMode::Ball => step_primary!(self.ball),
+            GameMode::Ufo => step_primary!(self.ufo),
+            GameMode::Wave => step_primary!(self.wave),
+            GameMode::Robot => step_primary!(self.robot),
+            GameMode::Spider => step_primary!(self.spider),
+            GameMode::Swing => step_primary!(self.swing),
         }
     }
 
@@ -1150,18 +1225,25 @@ impl GameplayKernel {
         let secondary_input = InputState {
             jump_held: input.jump_held || input.player2_jump_held,
             player2_jump_held: false,
-            move_left_held: false,
-            move_right_held: false,
+            move_left_held: input.move_left_held,
+            move_right_held: input.move_right_held,
         };
+        macro_rules! step_secondary {
+            ($kernel:expr) => {{
+                $kernel.platformer_motion = self.secondary_platformer_motion.clone();
+                $kernel.step(&mut dual, secondary_input, dt_seconds);
+                self.secondary_platformer_motion = $kernel.platformer_motion.clone();
+            }};
+        }
         match self.secondary_active_mode {
-            GameMode::Cube => self.secondary_cube.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Ship => self.secondary_ship.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Ball => self.secondary_ball.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Ufo => self.secondary_ufo.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Wave => self.secondary_wave.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Robot => self.secondary_robot.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Spider => self.secondary_spider.step(&mut dual, secondary_input, dt_seconds),
-            GameMode::Swing => self.secondary_swing.step(&mut dual, secondary_input, dt_seconds),
+            GameMode::Cube => step_secondary!(self.secondary_cube),
+            GameMode::Ship => step_secondary!(self.secondary_ship),
+            GameMode::Ball => step_secondary!(self.secondary_ball),
+            GameMode::Ufo => step_secondary!(self.secondary_ufo),
+            GameMode::Wave => step_secondary!(self.secondary_wave),
+            GameMode::Robot => step_secondary!(self.secondary_robot),
+            GameMode::Spider => step_secondary!(self.secondary_spider),
+            GameMode::Swing => step_secondary!(self.secondary_swing),
         }
         dual.tick = state.tick;
         if dual.dead {

@@ -1,0 +1,195 @@
+use crate::{InputState, PlayerState};
+
+/// Shared Geometry Dash 2.2 platformer horizontal controller.
+///
+/// The flat-ground acceleration, reversal, terminal-overshoot friction, release-friction ramp and
+/// ice-surface coefficients are oracle-validated against the x64 machine-translated executable.
+/// Sliding and slope-specific amplification remain separate unresolved systems.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlatformerMotion {
+    pub enabled: bool,
+    pub x_velocity_per_frame: f64,
+    direction: i8,
+    friction_elapsed_frames: f64,
+    previous_move_left_held: bool,
+    previous_move_right_held: bool,
+    input_locked: bool,
+    on_ice: bool,
+}
+
+impl Default for PlatformerMotion {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            x_velocity_per_frame: 0.0,
+            direction: 0,
+            friction_elapsed_frames: 0.0,
+            previous_move_left_held: false,
+            previous_move_right_held: false,
+            input_locked: false,
+            on_ice: false,
+        }
+    }
+}
+
+impl PlatformerMotion {
+    pub fn set_enabled(&mut self, enabled: bool) {
+        self.enabled = enabled;
+        if !enabled {
+            self.x_velocity_per_frame = 0.0;
+            self.direction = 0;
+        }
+    }
+
+    pub fn release_directions(&mut self) {
+        self.direction = 0;
+        self.friction_elapsed_frames = 0.0;
+        self.input_locked = true;
+    }
+
+    pub fn zero_velocity(&mut self) {
+        self.x_velocity_per_frame = 0.0;
+    }
+
+    pub fn set_on_ice(&mut self, on_ice: bool) {
+        self.on_ice = on_ice;
+    }
+
+    pub fn on_ice(&self) -> bool {
+        self.on_ice
+    }
+
+    fn update_input(&mut self, input: InputState) {
+        if self.input_locked {
+            if !input.move_left_held && !input.move_right_held {
+                self.input_locked = false;
+            }
+            self.previous_move_left_held = input.move_left_held;
+            self.previous_move_right_held = input.move_right_held;
+            return;
+        }
+        let fresh_right = input.move_right_held && !self.previous_move_right_held;
+        let fresh_left = input.move_left_held && !self.previous_move_left_held;
+        if fresh_left {
+            self.direction = -1;
+        }
+        if fresh_right {
+            // Generated input streams deliver button 2 before button 3; applying right after
+            // left preserves the executable's latest-direction priority for simultaneous input.
+            self.direction = 1;
+        }
+        if self.direction > 0 && !input.move_right_held {
+            self.direction = if input.move_left_held { -1 } else { 0 };
+        } else if self.direction < 0 && !input.move_left_held {
+            self.direction = if input.move_right_held { 1 } else { 0 };
+        }
+        self.previous_move_left_held = input.move_left_held;
+        self.previous_move_right_held = input.move_right_held;
+    }
+
+    pub fn step(
+        &mut self,
+        state: &mut PlayerState,
+        input: InputState,
+        dt_seconds: f64,
+        speed_units_per_second: f64,
+    ) {
+        let dt_frames = dt_seconds * 60.0;
+        self.update_input(input);
+        if self.direction == 0 {
+            // Empirical x64 2.2 flat-ground friction ramp: effective per-frame coefficient
+            // starts at 0.18 and grows by 0.162 per 60 Hz frame up to 0.9. Ice instead uses
+            // the constant low coefficient produced by the original ice/sliding multiplier path.
+            let coefficient = if self.on_ice {
+                0.027
+            } else {
+                (0.18 + 0.162 * self.friction_elapsed_frames).min(0.9)
+            };
+            self.friction_elapsed_frames += dt_frames;
+            self.x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
+            if self.x_velocity_per_frame.abs() < 0.01 {
+                self.x_velocity_per_frame = 0.0;
+            }
+        } else {
+            self.friction_elapsed_frames = 0.0;
+            let direction = f64::from(self.direction);
+            let opposing = self.x_velocity_per_frame != 0.0
+                && self.x_velocity_per_frame.signum() != direction;
+            let surface_scale = if self.on_ice { 0.2 } else { 1.0 };
+            let acceleration = (if opposing { 0.675 } else { 0.45 }) * surface_scale;
+            let terminal = speed_units_per_second / 60.0;
+            let signed_terminal = direction * terminal;
+            let before_terminal = if direction > 0.0 {
+                self.x_velocity_per_frame < signed_terminal
+            } else {
+                self.x_velocity_per_frame > signed_terminal
+            };
+            if before_terminal {
+                self.x_velocity_per_frame += direction * acceleration * dt_frames;
+            }
+            let overshot_terminal = if direction > 0.0 {
+                self.x_velocity_per_frame > signed_terminal
+            } else {
+                self.x_velocity_per_frame < signed_terminal
+            };
+            if overshot_terminal {
+                // The original does not hard-clamp at terminal speed. It applies a small
+                // held-input friction coefficient after overshoot, producing the observed
+                // bounded oscillation around the speed-table value.
+                self.x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
+            }
+        }
+        state.velocity_x = self.x_velocity_per_frame * 60.0;
+        state.x += self.x_velocity_per_frame * dt_frames;
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use crate::{GameMode, GameplayKernel, InputState, PhysicsKernel, PlayerState};
+
+    #[test]
+    fn flat_ground_acceleration_is_mode_independent() {
+        for mode in [
+            GameMode::Cube,
+            GameMode::Ship,
+            GameMode::Ball,
+            GameMode::Ufo,
+            GameMode::Wave,
+            GameMode::Robot,
+            GameMode::Spider,
+            GameMode::Swing,
+        ] {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_platformer(true);
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, mode);
+            for _ in 0..20 {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        move_right_held: true,
+                        ..InputState::default()
+                    },
+                    1.0 / 240.0,
+                );
+            }
+            // Oracle probe `platmodesprobe`: every mode reaches x=5.90625 and internal
+            // velocity 2.25 units/frame after 20 right-held 240 Hz ticks.
+            assert!(
+                (state.x - 5.90625).abs() < 0.000_01,
+                "{mode:?} x {}",
+                state.x
+            );
+            assert!(
+                (state.velocity_x - 135.0).abs() < 0.000_01,
+                "{mode:?} velocity_x {}",
+                state.velocity_x
+            );
+        }
+    }
+}

@@ -5,7 +5,7 @@ use crate::world::{
     CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
     player_outer_box_scaled,
 };
-use crate::{GameMode, InputState, PhysicsKernel, PlayerSpeed, PlayerState};
+use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState};
 
 /// Empirically validated 2.2 cube kernel for the empty-flat-ground case.
 ///
@@ -39,14 +39,7 @@ pub struct CubeKernel {
     ground_grace_ticks: u32,
     ground_state_initialized: bool,
     previous_upside_down: bool,
-    platformer: bool,
-    platformer_x_velocity_per_frame: f64,
-    platformer_direction: i8,
-    platformer_friction_elapsed_frames: f64,
-    previous_move_left_held: bool,
-    previous_move_right_held: bool,
-    platformer_input_locked: bool,
-    platformer_on_ice: bool,
+    pub platformer_motion: PlatformerMotion,
 }
 
 impl Default for CubeKernel {
@@ -85,14 +78,7 @@ impl CubeKernel {
             ground_grace_ticks: 0,
             ground_state_initialized: false,
             previous_upside_down: false,
-            platformer: false,
-            platformer_x_velocity_per_frame: 0.0,
-            platformer_direction: 0,
-            platformer_friction_elapsed_frames: 0.0,
-            previous_move_left_held: false,
-            previous_move_right_held: false,
-            platformer_input_locked: false,
-            platformer_on_ice: false,
+            platformer_motion: PlatformerMotion::default(),
         }
     }
 
@@ -103,95 +89,11 @@ impl CubeKernel {
     }
 
     pub fn set_platformer(&mut self, platformer: bool) {
-        self.platformer = platformer;
-        if !platformer {
-            self.platformer_x_velocity_per_frame = 0.0;
-            self.platformer_direction = 0;
-        }
+        self.platformer_motion.set_enabled(platformer);
     }
 
     pub fn release_platformer_directions(&mut self) {
-        self.platformer_direction = 0;
-        self.platformer_friction_elapsed_frames = 0.0;
-        self.platformer_input_locked = true;
-    }
-
-    fn update_platformer_input(&mut self, input: InputState) {
-        if self.platformer_input_locked {
-            if !input.move_left_held && !input.move_right_held {
-                self.platformer_input_locked = false;
-            }
-            self.previous_move_left_held = input.move_left_held;
-            self.previous_move_right_held = input.move_right_held;
-            return;
-        }
-        let fresh_right = input.move_right_held && !self.previous_move_right_held;
-        let fresh_left = input.move_left_held && !self.previous_move_left_held;
-        if fresh_left {
-            self.platformer_direction = -1;
-        }
-        if fresh_right {
-            // Generated input streams deliver button 2 before button 3; applying right after
-            // left preserves the executable's latest-direction priority for simultaneous input.
-            self.platformer_direction = 1;
-        }
-        if self.platformer_direction > 0 && !input.move_right_held {
-            self.platformer_direction = if input.move_left_held { -1 } else { 0 };
-        } else if self.platformer_direction < 0 && !input.move_left_held {
-            self.platformer_direction = if input.move_right_held { 1 } else { 0 };
-        }
-        self.previous_move_left_held = input.move_left_held;
-        self.previous_move_right_held = input.move_right_held;
-    }
-
-    fn step_platformer_horizontal(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
-        let dt_frames = dt_seconds * 60.0;
-        self.update_platformer_input(input);
-        if self.platformer_direction == 0 {
-            // Empirical x64 2.2 flat-ground friction ramp: effective per-frame coefficient
-            // starts at 0.18 and grows by 0.162 per 60 Hz frame up to 0.9. The exact field
-            // coupling behind this ramp remains under investigation.
-            let coefficient = if self.platformer_on_ice {
-                0.027
-            } else {
-                (0.18 + 0.162 * self.platformer_friction_elapsed_frames).min(0.9)
-            };
-            self.platformer_friction_elapsed_frames += dt_frames;
-            self.platformer_x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
-            if self.platformer_x_velocity_per_frame.abs() < 0.01 {
-                self.platformer_x_velocity_per_frame = 0.0;
-            }
-        } else {
-            self.platformer_friction_elapsed_frames = 0.0;
-            let direction = f64::from(self.platformer_direction);
-            let opposing = self.platformer_x_velocity_per_frame != 0.0
-                && self.platformer_x_velocity_per_frame.signum() != direction;
-            let surface_scale = if self.platformer_on_ice { 0.2 } else { 1.0 };
-            let acceleration = (if opposing { 0.675 } else { 0.45 }) * surface_scale;
-            let terminal = self.speed_units_per_second / 60.0;
-            let signed_terminal = direction * terminal;
-            let before_terminal = if direction > 0.0 {
-                self.platformer_x_velocity_per_frame < signed_terminal
-            } else {
-                self.platformer_x_velocity_per_frame > signed_terminal
-            };
-            if before_terminal {
-                self.platformer_x_velocity_per_frame += direction * acceleration * dt_frames;
-            }
-            let overshot_terminal = if direction > 0.0 {
-                self.platformer_x_velocity_per_frame > signed_terminal
-            } else {
-                self.platformer_x_velocity_per_frame < signed_terminal
-            };
-            if overshot_terminal {
-                // The original does not hard-clamp at terminal speed. It applies a small
-                // held-input friction coefficient after overshoot, producing the observed
-                // bounded oscillation around the speed-table value.
-                self.platformer_x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
-            }
-        }
-        state.velocity_x = self.platformer_x_velocity_per_frame * 60.0;
-        state.x += self.platformer_x_velocity_per_frame * dt_frames;
+        self.platformer_motion.release_directions();
     }
 }
 
@@ -410,8 +312,8 @@ impl CubeKernel {
     }
 
     fn update_platformer_surface(&mut self, state: &PlayerState) {
-        self.platformer_on_ice = false;
-        if !self.platformer || !state.on_ground {
+        self.platformer_motion.set_on_ice(false);
+        if !self.platformer_motion.enabled || !state.on_ground {
             return;
         }
         let half_size = 15.0 * state.scale;
@@ -428,15 +330,16 @@ impl CubeKernel {
             breakable: false,
             ice: false,
         };
-        self.platformer_on_ice = self
+        let on_ice = self
             .solids
             .overlapping(area)
             .into_iter()
             .any(|solid| solid.ice);
+        self.platformer_motion.set_on_ice(on_ice);
     }
 
     fn collide_static_solids(&mut self, state: &mut PlayerState) -> bool {
-        if self.platformer {
+        if self.platformer_motion.enabled {
             let outer = crate::world::player_outer_box_scaled(state.x, state.y, state.scale);
             for solid in self.solids.overlapping(outer) {
                 if !boxes_overlap(outer, solid) {
@@ -455,11 +358,11 @@ impl CubeKernel {
                 let center_x = (solid.left + solid.right) * 0.5;
                 if state.x < center_x && outer.right > solid.left {
                     state.x = state.x.min(solid.left - half_width);
-                    self.platformer_x_velocity_per_frame = 0.0;
+                    self.platformer_motion.zero_velocity();
                     state.velocity_x = 0.0;
                 } else if state.x > center_x && outer.left < solid.right {
                     state.x = state.x.max(solid.right + half_width);
-                    self.platformer_x_velocity_per_frame = 0.0;
+                    self.platformer_motion.zero_velocity();
                     state.velocity_x = 0.0;
                 }
             }
@@ -492,7 +395,7 @@ impl PhysicsKernel for CubeKernel {
         let gravity_scale = state.gravity_multiplier;
         state.tick += 1;
         state.mode = GameMode::Cube;
-        if !self.platformer {
+        if !self.platformer_motion.enabled {
             state.velocity_x = self.speed_units_per_second;
         }
         let size_changed = self.previous_scale != state.scale;
@@ -524,8 +427,8 @@ impl PhysicsKernel for CubeKernel {
             self.dash_input_consumed = false;
         }
 
-        if self.platformer {
-            self.step_platformer_horizontal(state, input, dt_seconds);
+        if self.platformer_motion.enabled {
+            self.platformer_motion.step(state, input, dt_seconds, self.speed_units_per_second);
         } else {
             let dx = (self.speed_units_per_second * dt_seconds) as f32;
             state.x = ((state.x as f32) + dx) as f64;
@@ -936,9 +839,27 @@ mod tests {
     }
 
     #[test]
+    fn matches_translated_executable_platformer_speed_tables() {
+        for (oracle_text, speed) in [
+            (
+                include_str!("../../../../fixtures/traces/platformer_cube_slow_speed.json"),
+                crate::PlayerSpeed::Slow,
+            ),
+            (
+                include_str!("../../../../fixtures/traces/platformer_cube_fastest_speed.json"),
+                crate::PlayerSpeed::Fastest,
+            ),
+        ] {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.set_speed(speed);
+            assert_platformer_oracle(oracle_text, kernel, |_| (true, false), 0.000_05);
+        }
+    }
+
+    #[test]
     fn matches_translated_executable_platformer_ice_movement() {
         let mut kernel = CubeKernel::normal_speed();
-        kernel.platformer_on_ice = true;
+        kernel.platformer_motion.set_on_ice(true);
         kernel.solids.push(
             SolidBox::from_level_center(0.0, -15.0, 1000.0, 30.0).with_ice(true),
         );

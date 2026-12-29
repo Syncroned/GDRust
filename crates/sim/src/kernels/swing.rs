@@ -2,12 +2,13 @@ use crate::kernels::static_collision::{
     collide_rectangular_objects_for_mode, destroy_breakable_side_contacts,
 };
 use crate::world::{CollisionList, HazardObject};
-use crate::{GameMode, InputState, PhysicsKernel, PlayerState};
+use crate::{GameMode, InputState, PhysicsKernel, PlayerState, PlatformerMotion};
 
 /// Normal-size, normal-gravity swing-copter movement in empty floor/ceiling bounds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SwingKernel {
     pub speed_units_per_second: f64,
+    pub platformer_motion: PlatformerMotion,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
@@ -25,12 +26,21 @@ impl SwingKernel {
     pub fn normal_speed() -> Self {
         Self {
             speed_units_per_second: 311.5801048278809,
+            platformer_motion: PlatformerMotion::default(),
             floor_center_y: 105.0,
             ceiling_center_y: 375.0,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
             previous_jump_held: false,
         }
+    }
+
+    pub fn set_platformer(&mut self, platformer: bool) {
+        self.platformer_motion.set_enabled(platformer);
+    }
+
+    pub fn release_platformer_directions(&mut self) {
+        self.platformer_motion.release_directions();
     }
 }
 
@@ -39,7 +49,9 @@ impl PhysicsKernel for SwingKernel {
         let dt_frames = dt_seconds * 60.0;
         state.tick += 1;
         state.mode = GameMode::Swing;
-        state.velocity_x = self.speed_units_per_second;
+        if !self.platformer_motion.enabled {
+            state.velocity_x = self.speed_units_per_second;
+        }
 
         let fresh_press = input.jump_held && !self.previous_jump_held;
         let grounded_fresh_press = fresh_press && state.on_ground;
@@ -58,8 +70,13 @@ impl PhysicsKernel for SwingKernel {
         }
         self.previous_jump_held = input.jump_held;
 
-        let dx = (self.speed_units_per_second * dt_seconds) as f32;
-        state.x = ((state.x as f32) + dx) as f64;
+        if self.platformer_motion.enabled {
+            self.platformer_motion
+                .step(state, input, dt_seconds, self.speed_units_per_second);
+        } else {
+            let dx = (self.speed_units_per_second * dt_seconds) as f32;
+            state.x = ((state.x as f32) + dx) as f64;
+        }
         let motion_velocity = if state.pad_boosted {
             state.velocity_y.clamp(-8.0, 8.0)
         } else {

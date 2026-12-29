@@ -1,6 +1,7 @@
 pub mod ball;
 pub mod cube;
 pub mod gameplay;
+pub mod platformer;
 pub mod robot;
 pub mod ship;
 pub mod spider;
@@ -12,6 +13,7 @@ pub mod wave;
 pub use ball::BallKernel;
 pub use cube::CubeKernel;
 pub use gameplay::GameplayKernel;
+pub use platformer::PlatformerMotion;
 pub use robot::RobotKernel;
 pub use ship::ShipKernel;
 pub use spider::SpiderKernel;
