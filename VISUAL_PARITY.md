@@ -33,7 +33,7 @@ Not implemented / incomplete:
 - Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.
 - Moving objects and trigger-driven visual state.
 - Background/ground sprite geometry, parallax, line details and texture variation.
-- Exact camera-trigger composition with the follow camera, static-camera exits, free-object camera modes, and full aspect-aware propagation through trigger screen-anchor/camera-constraint code (several internal trigger paths still use the legacy 569.6x320 oracle-reference constants).
+- Exact camera-trigger composition with the follow camera, static-camera exits and free-object camera modes. Static-camera/edge constraints and runtime camera reporting now propagate the aspect-correct viewport, but UISettings layout still uses the legacy reference-size reconstruction pending exact 2.2 anchoring validation.
 - Particles, trails, screen effects, exact UI layering/resizing behavior, text spacing and editor/helper rendering.
 - Automated screenshot alignment, perceptual comparison and categorized pixel-difference reports.
 

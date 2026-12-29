@@ -349,6 +349,7 @@ let follow_camera = FollowCamera {
     ..FollowCamera::default()
 };
 let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
+trigger_runtime.set_viewport(f64::from(logical_view_width), f64::from(logical_view_height));
 kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
 for tick in 1..=ticks {
     kernel.step(

@@ -170,7 +170,9 @@ impl LevelRuntime {
         if self.kernel.teleport_camera_ease {
             self.camera.teleport_ease = 0.5;
         }
+        let (viewport_width, viewport_height) = self.trigger_runtime.viewport();
         FollowCamera {
+            viewport_width: viewport_width as f32,
             padding: self.trigger_runtime.camera_mode_padding as f32,
             free_mode: self.trigger_runtime.camera_free_mode,
             mode_easing: self.trigger_runtime.camera_mode_easing as f32,
@@ -179,10 +181,10 @@ impl LevelRuntime {
         .update_with_dt(&self.player, &mut self.camera, scaled_dt as f32);
         let camera_zoom = f64::from(self.camera.zoom).max(0.05);
         self.trigger_runtime.set_camera(
-            f64::from(self.camera.x) + 569.6 / (2.0 * camera_zoom),
-            f64::from(self.camera.y) + 320.0 / (2.0 * camera_zoom),
-            569.6 / (2.0 * camera_zoom),
-            320.0 / (2.0 * camera_zoom),
+            f64::from(self.camera.x) + viewport_width / (2.0 * camera_zoom),
+            f64::from(self.camera.y) + viewport_height / (2.0 * camera_zoom),
+            viewport_width / (2.0 * camera_zoom),
+            viewport_height / (2.0 * camera_zoom),
         );
         self.trigger_runtime
             .set_teleport_rand_state(self.kernel.teleport_rand_state());
@@ -206,10 +208,10 @@ impl LevelRuntime {
         self.camera.y +=
             (camera_transform.offset[1] + self.trigger_runtime.camera_shake_offset[1]) as f32;
         self.trigger_runtime.set_camera(
-            f64::from(self.camera.x) + 569.6 / (2.0 * constrained_zoom),
-            f64::from(self.camera.y) + 320.0 / (2.0 * constrained_zoom),
-            569.6 / (2.0 * constrained_zoom),
-            320.0 / (2.0 * constrained_zoom),
+            f64::from(self.camera.x) + viewport_width / (2.0 * constrained_zoom),
+            f64::from(self.camera.y) + viewport_height / (2.0 * constrained_zoom),
+            viewport_width / (2.0 * constrained_zoom),
+            viewport_height / (2.0 * constrained_zoom),
         );
         for event in self.trigger_runtime.gravity_events.drain(..) {
             if event.affect_primary {

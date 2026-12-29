@@ -301,6 +301,8 @@ pub struct TriggerRuntime {
     camera_y: f64,
     camera_half_width: f64,
     camera_half_height: f64,
+    viewport_width: f64,
+    viewport_height: f64,
     previous_camera_x: f64,
     previous_camera_y: f64,
     scene_dirty: bool,
@@ -369,6 +371,8 @@ impl TriggerRuntime {
             camera_y: 0.0,
             camera_half_width: 284.8,
             camera_half_height: 160.0,
+            viewport_width: 569.6,
+            viewport_height: 320.0,
             previous_camera_x: 0.0,
             previous_camera_y: 0.0,
             scene_dirty: false,
@@ -388,6 +392,18 @@ impl TriggerRuntime {
         self.camera_y = center_y;
         self.camera_half_width = half_width;
         self.camera_half_height = half_height;
+    }
+
+    /// Configure the logical gameplay viewport. The default preserves the machine-oracle
+    /// harness's legacy 569.6x320 reference; real renderers should install the original
+    /// aspect-derived dimensions (360 units high).
+    pub fn set_viewport(&mut self, width: f64, height: f64) {
+        self.viewport_width = width.max(1.0);
+        self.viewport_height = height.max(1.0);
+    }
+
+    pub fn viewport(&self) -> (f64, f64) {
+        (self.viewport_width, self.viewport_height)
     }
 
     pub fn active_tween_count(&self) -> usize {
@@ -2070,15 +2086,15 @@ impl TriggerRuntime {
 
 
     /// Apply static-camera positioning and directional edge clamps to a bottom-left camera state.
-    /// `zoom` is the already-clamped positive camera zoom for the reference 569.6x320 viewport.
+    /// `zoom` is the already-clamped positive camera zoom for the configured logical viewport.
     pub fn apply_camera_constraints(&self, camera: &mut CameraState, zoom: f64) {
         let zoom = zoom.max(0.05);
         if let Some(center) = self.static_camera_center {
-            camera.x = (center[0] - 569.6 / (2.0 * zoom)) as f32;
-            camera.y = (center[1] - 320.0 / (2.0 * zoom)) as f32;
+            camera.x = (center[0] - self.viewport_width / (2.0 * zoom)) as f32;
+            camera.y = (center[1] - self.viewport_height / (2.0 * zoom)) as f32;
         }
-        let view_width = 569.6 / zoom;
-        let view_height = 320.0 / zoom;
+        let view_width = self.viewport_width / zoom;
+        let view_height = self.viewport_height / zoom;
         if let Some(position) = self.camera_edge_position(1) {
             camera.x = camera.x.max(position[0] as f32);
         }
