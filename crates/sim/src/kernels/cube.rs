@@ -33,6 +33,7 @@ pub struct CubeKernel {
     previous_scale: f64,
     ring_input_consumed: bool,
     dash_input_consumed: bool,
+    black_ring_clamp_grace: bool,
     on_slope: bool,
     last_slope_target: f64,
     last_slope_ratio: f64,
@@ -79,6 +80,7 @@ impl CubeKernel {
             previous_scale: 1.0,
             ring_input_consumed: false,
             dash_input_consumed: false,
+            black_ring_clamp_grace: false,
             on_slope: false,
             last_slope_target: 0.0,
             last_slope_ratio: 0.0,
@@ -294,14 +296,15 @@ impl CubeKernel {
     }
 
     /// Ring input is resolved through the original touched-ring ordering. Fresh presses
-    /// require contact registered on a prior update, while an already-held input can
-    /// activate on the first contact tick. The impulse itself is applied before boundary
-    /// and solid collision resolution after movement.
+    /// require contact registered on a prior update and fire before gravity integration,
+    /// while an already-held input can activate on the first contact tick after movement.
     fn activate_touched_rings(
         &mut self,
         state: &mut PlayerState,
         input: InputState,
         fresh_press: bool,
+        pre_movement: bool,
+        ordinary_jump_available: bool,
     ) -> bool {
         if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
             return false;
@@ -312,8 +315,15 @@ impl CubeKernel {
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         let mut activated_index = None;
         for (index, ring) in self.rings.iter().enumerate() {
-            if ring_boxes_overlap(outer, ring.collision) && self.touched_rings[index] == fresh_press
-            {
+            if pre_movement && matches!(ring.kind, RingKind::Dash | RingKind::GravityDash) {
+                continue;
+            }
+            let ordering_matches = self.touched_rings[index] == fresh_press
+                || (fresh_press
+                    && !pre_movement
+                    && !self.touched_rings[index]
+                    && !ordinary_jump_available);
+            if ring_boxes_overlap(outer, ring.collision) && ordering_matches {
                 activated_index = Some(index);
                 break;
             }
@@ -322,9 +332,13 @@ impl CubeKernel {
             return false;
         };
         let ring = self.rings[index];
+        let pre_activation_velocity = state.velocity_y;
         match ring.kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
                 state.velocity_y = self.ring_impulse(ring.kind, state.scale, state.upside_down);
+                if ring.kind == RingKind::Black && pre_activation_velocity * state.velocity_y < 0.0 {
+                    self.black_ring_clamp_grace = true;
+                }
             }
             RingKind::Gravity => {
                 state.upside_down = !state.upside_down;
@@ -749,6 +763,18 @@ impl PhysicsKernel for CubeKernel {
         } else {
             self.jump_velocity_per_frame
         };
+        let ordinary_jump_available = state.on_ground;
+        let pre_movement_ring_activated = if fresh_ring_press {
+            self.activate_touched_rings(
+                state,
+                input,
+                fresh_ring_press,
+                true,
+                ordinary_jump_available,
+            )
+        } else {
+            false
+        };
         let mut integrated_gravity = false;
         if input.jump_held
             && state.on_ground
@@ -806,7 +832,9 @@ impl PhysicsKernel for CubeKernel {
                 0.0
             };
         }
-        if state.upside_down {
+        if self.black_ring_clamp_grace {
+            self.black_ring_clamp_grace = false;
+        } else if state.upside_down {
             state.velocity_y = state.velocity_y.min(15.0);
         } else {
             state.velocity_y = state.velocity_y.max(-15.0);
@@ -822,7 +850,14 @@ impl PhysicsKernel for CubeKernel {
             state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
         }
 
-        let ring_activated = self.activate_touched_rings(state, input, fresh_ring_press);
+        let ring_activated = pre_movement_ring_activated
+            || self.activate_touched_rings(
+                state,
+                input,
+                fresh_ring_press,
+                false,
+                ordinary_jump_available,
+            );
         self.register_ring_contacts(state);
         let radius = 15.0 * state.scale;
         let ground_center_y = 90.0 + radius;
@@ -1893,12 +1928,6 @@ mod tests {
                     },
                     1.0 / 240.0,
                 );
-                // Black rings can remain overlapped while pulling the cube downward;
-                // their repeated-contact cadence is a separate ordering behavior. This
-                // fixture validates the speed-scaled impulse itself through activation.
-                if kind == RingKind::Black && sample.tick > 30 {
-                    continue;
-                }
                 for (field, actual, expected) in [
                     ("x", state.x, sample.x),
                     ("y", state.y, sample.y),
@@ -2097,6 +2126,79 @@ mod tests {
                     "{} tick {} upsideDown",
                     case.name, sample.tick
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn black_ring_terminal_clamp_order_matches_machine_oracle() {
+        #[derive(serde::Deserialize)]
+        struct ClampTrace {
+            cases: Vec<ClampCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct ClampCase {
+            name: String,
+            press: u64,
+            release: u64,
+            #[serde(rename = "ringX", default)]
+            ring_x: f64,
+            #[serde(rename = "ringY", default)]
+            ring_y: f64,
+            samples: Vec<ClampSample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct ClampSample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        let oracle: ClampTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_black_clamp_order.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = CubeKernel::with_speed(PlayerSpeed::Normal);
+            kernel.rings.push(JumpRing {
+                kind: RingKind::Black,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                ..JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: case.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+                on_ground: case.samples.first().is_some_and(|sample| sample.on_ground),
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (case.press..case.release).contains(&sample.tick)
+                            || (10..20).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
             }
         }
     }
