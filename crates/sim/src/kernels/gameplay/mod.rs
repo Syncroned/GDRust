@@ -532,6 +532,7 @@ impl GameplayKernel {
                     relative,
                     use_range,
                     force_id,
+                    flipped_vertical,
                 } => {
                     self.force_objects.push(ForceObject {
                         collision: SolidBox::from_level_center(x, level_y, width, height),
@@ -543,6 +544,7 @@ impl GameplayKernel {
                         relative,
                         use_range,
                         force_id,
+                        flipped_vertical,
                     });
                 }
                 DynamicCollisionShape::Collectible { item_id } => {
@@ -1568,7 +1570,8 @@ impl GameplayKernel {
             let angle = if object.relative {
                 (state.y - center_y).atan2(state.x - center_x)
             } else {
-                (90.0 - object.rotation_degrees).to_radians()
+                let flip_offset = if object.flipped_vertical { 180.0 } else { 0.0 };
+                ((90.0 - object.rotation_degrees) + flip_offset).to_radians()
             };
             let mut magnitude = object.force;
             if object.use_range {

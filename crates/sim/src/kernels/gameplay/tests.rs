@@ -2741,6 +2741,7 @@
                 relative,
                 use_range: false,
                 force_id: 0,
+            flipped_vertical: false,
             });
             let mut state = PlayerState {
                 y: 105.0,
@@ -2784,6 +2785,7 @@
             relative: false,
             use_range: false,
             force_id: 0,
+            flipped_vertical: false,
         });
         let mut state = PlayerState {
             y: 105.0,
@@ -2835,6 +2837,7 @@
             relative: true,
             use_range: false,
             force_id: 0,
+            flipped_vertical: false,
         });
         let mut state = PlayerState {
             y: 105.0,
@@ -2865,6 +2868,7 @@
             relative: true,
             use_range: false,
             force_id: 0,
+            flipped_vertical: false,
         });
         let mut state = PlayerState {
             y: 105.0,
@@ -2909,6 +2913,7 @@ fn platformer_vertical_force_matches_x64_airborne_trace() {
         relative: true,
         use_range: false,
         force_id: 0,
+            flipped_vertical: false,
     });
     let mut state = PlayerState {
         y: 135.0,
@@ -2966,6 +2971,7 @@ fn platformer_force_block_range_matches_x64_trace() {
         relative: true,
         use_range: true,
         force_id: 0,
+            flipped_vertical: false,
     });
     let mut state = PlayerState {
         y: 105.0,

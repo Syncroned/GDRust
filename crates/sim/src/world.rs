@@ -443,6 +443,8 @@ pub struct ForceObject {
     pub use_range: bool,
     /// Blocks with the same nonzero Force ID do not stack within one physics update.
     pub force_id: i32,
+    /// Vertically flipped force objects use the opposite direction in the original.
+    pub flipped_vertical: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

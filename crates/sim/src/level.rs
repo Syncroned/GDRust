@@ -103,6 +103,7 @@ pub enum DynamicCollisionShape {
         relative: bool,
         use_range: bool,
         force_id: i32,
+        flipped_vertical: bool,
     },
     Collectible { item_id: i32 },
     DualPortal { exit: bool },
@@ -428,6 +429,7 @@ impl StaticLevelCollision {
                     relative: object.get("528") == Some("1"),
                     use_range: object.get("529") == Some("1"),
                     force_id: force_numeric("530") as i32,
+                    flipped_vertical: object.get("5") == Some("1"),
                 });
             }
             let dynamic_collision_shape = if hitbox.object_type == 40 {
@@ -444,6 +446,7 @@ impl StaticLevelCollision {
                     relative: object.get("528") == Some("1"),
                     use_range: object.get("529") == Some("1"),
                     force_id: force_numeric("530") as i32,
+                    flipped_vertical: object.get("5") == Some("1"),
                 })
             } else if hitbox.object_type == 0
                 || hitbox.object_type == 21
@@ -931,7 +934,7 @@ mod tests {
     #[test]
     fn imports_force_block_properties() {
         let level = parse_level_data(
-            "kA6,0;1,2069,2,10,3,20,149,12.5,526,1,527,20,528,1,529,1,530,7;",
+            "kA6,0;1,2069,2,10,3,20,5,1,149,12.5,526,1,527,20,528,1,529,1,530,7;",
         );
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.force_objects.len(), 1);
@@ -942,6 +945,7 @@ mod tests {
         assert!(force.relative);
         assert!(force.use_range);
         assert_eq!(force.force_id, 7);
+        assert!(force.flipped_vertical);
         assert_eq!(force.radius, 0.0);
     }
 
