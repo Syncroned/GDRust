@@ -516,7 +516,12 @@ impl CubeKernel {
             // already-registered current slope. The horizontal strip is one unit tall
             // at the object top for floor slopes; the canonical crest plateau is the
             // player standing on it exactly like flat ground.
-            let is_current_slope = self.platformer_slope_engaged
+            // Strip suppression while the object is the active or just-vacated slope:
+            // the original skips pre-slope strips for the registered current slope.
+            // The engine's on-slope accounting follows continuous snap contact, so
+            // the crest fall phase (contact dropped) re-enables the strip exactly
+            // where the oracle lands on it.
+            let is_current_slope = (self.platformer_slope_contact_active || was_on_slope)
                 && (slope.bounds.top - self.current_slope_top).abs() < 0.001
                 && (slope.bounds.left - self.current_slope_left).abs() < 0.001;
             if !is_current_slope && !ceiling && !slope.wall() {
@@ -525,7 +530,7 @@ impl CubeKernel {
                 let horizontal_overlap = outer.right > slope.bounds.left
                     && outer.left < slope.bounds.right;
                 let player_bottom = state.y - radius;
-                let vertical_overlap = player_bottom < strip_top
+                let vertical_overlap = player_bottom <= strip_top + 0.001
                     && state.y + radius > strip_bottom;
                 // The original only tests the horizontal strip when the player center
                 // is at or above the strip top (preSlopeCollision floorTop branch);
@@ -534,6 +539,9 @@ impl CubeKernel {
                 if horizontal_overlap && vertical_overlap && state.y >= strip_top {
                     // Ordinary solid-standing resolution against the strip top.
                     let stand_y = strip_top + radius;
+                    if std::env::var("GD_DEBUG_STRIP").is_ok() {
+                        eprintln!("strip? t{} y{:.3} vy{:.3} cur={} stand{:.1}", state.tick, state.y, state.velocity_y, is_current_slope, stand_y);
+                    }
                     if state.velocity_y <= 0.0 && state.y <= stand_y + radius * 0.5 {
                         state.y = stand_y;
                         state.velocity_y = 0.0;
@@ -2473,6 +2481,8 @@ mod platformer_slope_tests {
         x: f64,
         y: f64,
         vy: f64,
+        #[serde(default)]
+        vx: f64,
         #[serde(rename = "onGround")]
         on_ground: bool,
     }
@@ -2493,12 +2503,27 @@ mod platformer_slope_tests {
         jump_active_from: Option<u64>,
         release_right_at: Option<u64>,
     ) {
+        assert_platformer_slope_trace_full(
+            trace, width, height, jump_active_from, release_right_at, 0, true,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn assert_platformer_slope_trace_full(
+        trace: &str,
+        width: f64,
+        height: f64,
+        jump_active_from: Option<u64>,
+        release_right_at: Option<u64>,
+        slope_direction: u8,
+        rightward: bool,
+    ) {
         let oracle: Trace = serde_json::from_str(trace).unwrap();
         let mut kernel = CubeKernel::normal_speed();
         kernel.set_platformer(true);
         kernel.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, width, height),
-            direction: 0,
+            direction: slope_direction,
         });
         let first = oracle.samples.first().unwrap();
         let mut state = PlayerState {
@@ -2514,11 +2539,19 @@ mod platformer_slope_tests {
                 &mut state,
                 InputState {
                     jump_held,
-                    move_right_held,
+                    move_right_held: move_right_held && rightward,
+                    move_left_held: move_right_held && !rightward,
                     ..InputState::default()
                 },
                 1.0 / 240.0,
             );
+            if std::env::var("GD_DEBUG_TRACE").is_ok() && state.tick >= 88 && state.tick <= 112 {
+                eprintln!(
+                    "t{} eng x{:.4} y{:.4} vy{:.4} vx? | orc x{:.4} y{:.4} vy{:.4} vx{:.5}",
+                    state.tick, state.x, state.y, state.velocity_y,
+                    sample.x, sample.y, sample.vy, sample.vx
+                );
+            }
             assert!(
                 (state.x - sample.x).abs() < 0.000_2,
                 "tick {} x {} vs {}",
@@ -2588,6 +2621,19 @@ mod platformer_slope_tests {
             30.0,
             None,
             Some(60),
+        );
+    }
+
+    #[test]
+    fn matches_platformer_slope_leftward_canonical_oracle() {
+        assert_platformer_slope_trace_full(
+            include_str!("../../../../fixtures/traces/platformer_cube_slope_leftward_canonical.json"),
+            30.0,
+            30.0,
+            None,
+            None,
+            2,
+            false,
         );
     }
 
