@@ -1,0 +1,1098 @@
+{
+  "source": "gd-level-viewer/gdsim.js machine-translated executable slice",
+  "name": "cube_teleport_orb",
+  "samples": [
+    {
+      "tick": 0,
+      "x": 0,
+      "y": 105,
+      "rot": 0,
+      "mode": "cube",
+      "upsideDown": false,
+      "onGround": false,
+      "scale": 1,
+      "vy": 0,
+      "dead": false
+    },
+    {
+      "tick": 1,
+      "x": 1.298250436782837,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 2,
+      "x": 2.596500873565674,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 3,
+      "x": 3.8947513103485107,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 4,
+      "x": 5.193001747131348,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 5,
+      "x": 6.4912519454956055,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 6,
+      "x": 7.789502143859863,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 7,
+      "x": 9.087752342224121,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 8,
+      "x": 10.386002540588379,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 9,
+      "x": 11.684252738952637,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 10,
+      "x": 12.982502937316895,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 11,
+      "x": 14.280753135681152,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 12,
+      "x": 15.57900333404541,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 13,
+      "x": 16.877254486083984,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 14,
+      "x": 18.175504684448242,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 15,
+      "x": 19.4737548828125,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 16,
+      "x": 20.772005081176758,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 17,
+      "x": 22.070255279541016,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 18,
+      "x": 23.368505477905273,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 19,
+      "x": 24.66675567626953,
+      "y": 105,
+      "vy": 0,
+      "onGround": true,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 20,
+      "x": 25.96500587463379,
+      "y": 107.46690368652344,
+      "vy": 10.964,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 21,
+      "x": 27.263256072998047,
+      "y": 109.88520050048828,
+      "vy": 10.748,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 22,
+      "x": 28.561506271362305,
+      "y": 112.25489807128906,
+      "vy": 10.532,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 23,
+      "x": 29.859756469726562,
+      "y": 114.57599639892578,
+      "vy": 10.316,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 24,
+      "x": 31.15800666809082,
+      "y": 116.84849548339844,
+      "vy": 10.1,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 25,
+      "x": 32.45625686645508,
+      "y": 119.07239532470703,
+      "vy": 9.884,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 26,
+      "x": 33.75450897216797,
+      "y": 121.24769592285156,
+      "vy": 9.668,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 27,
+      "x": 35.05276107788086,
+      "y": 123.37439727783203,
+      "vy": 9.452,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 28,
+      "x": 36.35101318359375,
+      "y": 125.45249938964844,
+      "vy": 9.236,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 29,
+      "x": 37.64926528930664,
+      "y": 127.48200225830078,
+      "vy": 9.02,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 30,
+      "x": 38.94751739501953,
+      "y": 129.46290588378906,
+      "vy": 8.804,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 31,
+      "x": 40.24576950073242,
+      "y": 131.39520263671875,
+      "vy": 8.588,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 32,
+      "x": 41.54402160644531,
+      "y": 133.27890014648438,
+      "vy": 8.372,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 33,
+      "x": 42.8422737121582,
+      "y": 135.11399841308594,
+      "vy": 8.156,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 34,
+      "x": 44.140525817871094,
+      "y": 136.90049743652344,
+      "vy": 7.9399999999999995,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 35,
+      "x": 45.438777923583984,
+      "y": 138.63839721679688,
+      "vy": 7.724,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 36,
+      "x": 46.737030029296875,
+      "y": 140.32769775390625,
+      "vy": 7.508,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 37,
+      "x": 48.035282135009766,
+      "y": 141.96839904785156,
+      "vy": 7.292,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 38,
+      "x": 49.333534240722656,
+      "y": 143.5605010986328,
+      "vy": 7.076,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 39,
+      "x": 50.63178634643555,
+      "y": 145.10400390625,
+      "vy": 6.86,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 40,
+      "x": 51.93003845214844,
+      "y": 146.59890747070312,
+      "vy": 6.644,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 41,
+      "x": 53.22829055786133,
+      "y": 148.0452117919922,
+      "vy": 6.428,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 42,
+      "x": 54.52654266357422,
+      "y": 149.4429168701172,
+      "vy": 6.212,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 43,
+      "x": 55.82479476928711,
+      "y": 150.79202270507812,
+      "vy": 5.996,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 44,
+      "x": 57.123046875,
+      "y": 152.092529296875,
+      "vy": 5.78,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 45,
+      "x": 58.42129898071289,
+      "y": 153.3444366455078,
+      "vy": 5.564,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 46,
+      "x": 59.71955108642578,
+      "y": 154.5477294921875,
+      "vy": 5.348,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 47,
+      "x": 61.01780319213867,
+      "y": 155.70242309570312,
+      "vy": 5.132,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 48,
+      "x": 62.31605529785156,
+      "y": 156.8085174560547,
+      "vy": 4.916,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 49,
+      "x": 63.61430740356445,
+      "y": 157.8660125732422,
+      "vy": 4.7,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 50,
+      "x": 64.91255950927734,
+      "y": 158.87490844726562,
+      "vy": 4.484,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 51,
+      "x": 66.21080780029297,
+      "y": 159.835205078125,
+      "vy": 4.268,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 52,
+      "x": 67.5090560913086,
+      "y": 160.7469024658203,
+      "vy": 4.052,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 53,
+      "x": 68.80730438232422,
+      "y": 161.61000061035156,
+      "vy": 3.836,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 54,
+      "x": 70.10555267333984,
+      "y": 162.42449951171875,
+      "vy": 3.62,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 55,
+      "x": 71.40380096435547,
+      "y": 163.19039916992188,
+      "vy": 3.404,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 56,
+      "x": 72.7020492553711,
+      "y": 163.90769958496094,
+      "vy": 3.188,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 57,
+      "x": 74.00029754638672,
+      "y": 164.57640075683594,
+      "vy": 2.972,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 58,
+      "x": 75.29854583740234,
+      "y": 165.19650268554688,
+      "vy": 2.7560000000000002,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 59,
+      "x": 76.59679412841797,
+      "y": 165.76800537109375,
+      "vy": 2.54,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 60,
+      "x": 77.8950424194336,
+      "y": 166.29090881347656,
+      "vy": 2.324,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 61,
+      "x": 79.19329071044922,
+      "y": 166.7652130126953,
+      "vy": 2.108,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 62,
+      "x": 80.49153900146484,
+      "y": 167.19091796875,
+      "vy": 1.892,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 63,
+      "x": 81.78978729248047,
+      "y": 167.56802368164062,
+      "vy": 1.6760000000000002,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 64,
+      "x": 83.0880355834961,
+      "y": 167.8965301513672,
+      "vy": 1.46,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 65,
+      "x": 84.38628387451172,
+      "y": 168.1764373779297,
+      "vy": 1.244,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 66,
+      "x": 85.68453216552734,
+      "y": 168.40773010253906,
+      "vy": 1.028,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 67,
+      "x": 86.98278045654297,
+      "y": 168.59042358398438,
+      "vy": 0.812,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 68,
+      "x": 88.2810287475586,
+      "y": 168.72451782226562,
+      "vy": 0.596,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 69,
+      "x": 89.57927703857422,
+      "y": 168.8100128173828,
+      "vy": 0.38,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 70,
+      "x": 300,
+      "y": 240,
+      "vy": 0.164,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 71,
+      "x": 301.2982482910156,
+      "y": 239.98829650878906,
+      "vy": -0.052,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 72,
+      "x": 302.59649658203125,
+      "y": 239.92799377441406,
+      "vy": -0.268,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 73,
+      "x": 303.8947448730469,
+      "y": 239.819091796875,
+      "vy": -0.484,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 74,
+      "x": 305.1929931640625,
+      "y": 239.66159057617188,
+      "vy": -0.7,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 75,
+      "x": 306.4912414550781,
+      "y": 239.4554901123047,
+      "vy": -0.916,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 76,
+      "x": 307.78948974609375,
+      "y": 239.20079040527344,
+      "vy": -1.1320000000000001,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 77,
+      "x": 309.0877380371094,
+      "y": 238.89749145507812,
+      "vy": -1.3479999999999999,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 78,
+      "x": 310.385986328125,
+      "y": 238.54559326171875,
+      "vy": -1.564,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 79,
+      "x": 311.6842346191406,
+      "y": 238.1450958251953,
+      "vy": -1.78,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 80,
+      "x": 312.98248291015625,
+      "y": 237.6959991455078,
+      "vy": -1.996,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 81,
+      "x": 314.2807312011719,
+      "y": 237.19830322265625,
+      "vy": -2.212,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 82,
+      "x": 315.5789794921875,
+      "y": 236.65200805664062,
+      "vy": -2.428,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 83,
+      "x": 316.8772277832031,
+      "y": 236.05711364746094,
+      "vy": -2.644,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 84,
+      "x": 318.17547607421875,
+      "y": 235.4136199951172,
+      "vy": -2.86,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 85,
+      "x": 319.4737243652344,
+      "y": 234.72152709960938,
+      "vy": -3.076,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 86,
+      "x": 320.77197265625,
+      "y": 233.98081970214844,
+      "vy": -3.292,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 87,
+      "x": 322.0702209472656,
+      "y": 233.19151306152344,
+      "vy": -3.508,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 88,
+      "x": 323.36846923828125,
+      "y": 232.35360717773438,
+      "vy": -3.724,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 89,
+      "x": 324.6667175292969,
+      "y": 231.46710205078125,
+      "vy": -3.94,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 90,
+      "x": 325.9649658203125,
+      "y": 230.53199768066406,
+      "vy": -4.156,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 91,
+      "x": 327.2632141113281,
+      "y": 229.5482940673828,
+      "vy": -4.372,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 92,
+      "x": 328.56146240234375,
+      "y": 228.5159912109375,
+      "vy": -4.588,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 93,
+      "x": 329.8597106933594,
+      "y": 227.43508911132812,
+      "vy": -4.804,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 94,
+      "x": 331.157958984375,
+      "y": 226.3055877685547,
+      "vy": -5.02,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 95,
+      "x": 332.4562072753906,
+      "y": 225.1274871826172,
+      "vy": -5.236,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 96,
+      "x": 333.75445556640625,
+      "y": 223.90078735351562,
+      "vy": -5.452,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 97,
+      "x": 335.0527038574219,
+      "y": 222.62548828125,
+      "vy": -5.668,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 98,
+      "x": 336.3509521484375,
+      "y": 221.3015899658203,
+      "vy": -5.884,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 99,
+      "x": 337.6492004394531,
+      "y": 219.92909240722656,
+      "vy": -6.1,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 100,
+      "x": 338.94744873046875,
+      "y": 218.50799560546875,
+      "vy": -6.316,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 101,
+      "x": 340.2456970214844,
+      "y": 217.03829956054688,
+      "vy": -6.532,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 102,
+      "x": 341.5439453125,
+      "y": 215.52000427246094,
+      "vy": -6.748,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 103,
+      "x": 342.8421936035156,
+      "y": 213.95310974121094,
+      "vy": -6.964,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 104,
+      "x": 344.14044189453125,
+      "y": 212.33761596679688,
+      "vy": -7.18,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 105,
+      "x": 345.4386901855469,
+      "y": 210.67352294921875,
+      "vy": -7.396,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 106,
+      "x": 346.7369384765625,
+      "y": 208.9608154296875,
+      "vy": -7.612,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 107,
+      "x": 348.0351867675781,
+      "y": 207.1995086669922,
+      "vy": -7.828,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 108,
+      "x": 349.33343505859375,
+      "y": 205.3896026611328,
+      "vy": -8.044,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 109,
+      "x": 350.6316833496094,
+      "y": 203.53109741210938,
+      "vy": -8.26,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 110,
+      "x": 351.929931640625,
+      "y": 201.62399291992188,
+      "vy": -8.475999999999999,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 111,
+      "x": 353.2281799316406,
+      "y": 199.6682891845703,
+      "vy": -8.692,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 112,
+      "x": 354.52642822265625,
+      "y": 197.6639862060547,
+      "vy": -8.908,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 113,
+      "x": 355.8246765136719,
+      "y": 195.611083984375,
+      "vy": -9.124,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 114,
+      "x": 357.1229248046875,
+      "y": 193.50958251953125,
+      "vy": -9.34,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 115,
+      "x": 358.4211730957031,
+      "y": 191.35948181152344,
+      "vy": -9.556000000000001,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 116,
+      "x": 359.71942138671875,
+      "y": 189.16078186035156,
+      "vy": -9.772,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 117,
+      "x": 361.0176696777344,
+      "y": 186.91348266601562,
+      "vy": -9.988,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 118,
+      "x": 362.31591796875,
+      "y": 184.61758422851562,
+      "vy": -10.204,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 119,
+      "x": 363.6141662597656,
+      "y": 182.27308654785156,
+      "vy": -10.42,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    },
+    {
+      "tick": 120,
+      "x": 364.91241455078125,
+      "y": 179.87998962402344,
+      "vy": -10.636,
+      "onGround": false,
+      "dead": false,
+      "upsideDown": false
+    }
+  ]
+}

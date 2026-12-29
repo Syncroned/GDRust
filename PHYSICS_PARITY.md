@@ -163,3 +163,6 @@ Teleport trigger 3022 now activates through the trigger runtime and moves the pr
 
 
 Teleport gravity modes 1 and 3 are oracle-validated from both gravity orientations, including velocity halving when orientation changes.
+
+
+Teleport orb 3027 exact x/y transfer is oracle-validated through a 120-tick cube probe: airborne overlap plus a fresh press activates the orb, transfers to the target and preserves vertical velocity. Repeated/multi-activation edge cases, non-cube modes and group randomness remain open.
