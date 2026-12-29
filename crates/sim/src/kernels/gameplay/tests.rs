@@ -1689,6 +1689,7 @@
                 y: 105.0,
                 ..PlayerState::default()
             };
+            kernel.collide_flying_rings(&mut state, InputState::default());
             kernel.collide_flying_rings(
                 &mut state,
                 InputState {
@@ -1704,6 +1705,43 @@
                 state.velocity_y
             );
         }
+    }
+
+    #[test]
+    fn flying_ring_does_not_activate_on_first_contact_press() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
+        kernel.cube.rings.push(crate::world::JumpRing {
+            kind: crate::world::RingKind::Yellow,
+            collision: SolidBox::from_level_center(0.0, 15.0, 100.0, 100.0),
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        kernel.collide_flying_rings(
+            &mut state,
+            InputState {
+                jump_held: true,
+                player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
+            },
+        );
+        assert_eq!(state.velocity_y, 0.0);
+
+        kernel.noncube_ring_input_consumed = false;
+        kernel.previous_jump_held = false;
+        kernel.collide_flying_rings(
+            &mut state,
+            InputState {
+                jump_held: true,
+                player2_jump_held: false,
+                move_left_held: false,
+                move_right_held: false,
+            },
+        );
+        assert_eq!(state.velocity_y, 11.18);
     }
 
     #[test]

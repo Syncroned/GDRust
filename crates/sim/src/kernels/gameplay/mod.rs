@@ -83,6 +83,7 @@ pub struct GameplayKernel {
     dynamic_interaction_baseline: Option<DynamicInteractionBaseline>,
     dynamic_transform_cache: crate::dynamic_collision::DynamicTransformCache,
     noncube_ring_input_consumed: bool,
+    flying_touched_rings: Vec<bool>,
     previous_jump_held: bool,
     pre_mode_upside_down: bool,
     force_pending: [f64; 2],
@@ -233,6 +234,7 @@ impl GameplayKernel {
             dynamic_interaction_baseline: None,
             dynamic_transform_cache: Vec::new(),
             noncube_ring_input_consumed: false,
+            flying_touched_rings: Vec::new(),
             previous_jump_held: false,
             pre_mode_upside_down: false,
             force_pending: [0.0, 0.0],
@@ -848,23 +850,43 @@ impl GameplayKernel {
     /// factor table. Unlike grounded modes, these activate only on a fresh input press
     /// because the original input path fires the touched-ring array from `pushButton`.
     fn collide_flying_rings(&mut self, state: &mut PlayerState, input: InputState) {
-        if !matches!(
+        let flying = matches!(
             self.active_mode,
             GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
-        ) || state.dead
-            || self.cube.rings.is_empty()
-            || !input.jump_held
-            || self.previous_jump_held
-            || self.noncube_ring_input_consumed
-        {
+        );
+        if !flying || self.cube.rings.is_empty() {
+            self.flying_touched_rings.clear();
             return;
+        }
+        if self.flying_touched_rings.len() != self.cube.rings.len() {
+            self.flying_touched_rings.resize(self.cube.rings.len(), false);
         }
         use crate::world::RingKind;
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
-        for ring in &self.cube.rings {
-            if !boxes_overlap(outer, ring.collision) {
-                continue;
+        let overlapping: Vec<bool> = self
+            .cube
+            .rings
+            .iter()
+            .map(|ring| boxes_overlap(outer, ring.collision))
+            .collect();
+        let can_activate = !state.dead
+            && input.jump_held
+            && !self.previous_jump_held
+            && !self.noncube_ring_input_consumed;
+        let mut activated_index = None;
+        if can_activate {
+            for (index, _ring) in self.cube.rings.iter().enumerate() {
+                // pushButton fires rings that collision registered on a prior update;
+                // pressing on the same tick as first contact is too early.
+                if !overlapping[index] || !self.flying_touched_rings[index] {
+                    continue;
+                }
+                activated_index = Some(index);
+                break;
             }
+        }
+        if let Some(index) = activated_index {
+            let ring = self.cube.rings[index];
             if self.active_mode == GameMode::Swing {
                 state.upside_down = self.pre_mode_upside_down;
             }
@@ -961,7 +983,14 @@ impl GameplayKernel {
             }
             state.on_ground = false;
             self.noncube_ring_input_consumed = true;
-            break;
+            self.flying_touched_rings[index] = false;
+        }
+        for (touched, overlapping) in self
+            .flying_touched_rings
+            .iter_mut()
+            .zip(overlapping.iter().copied())
+        {
+            *touched = overlapping;
         }
     }
 
