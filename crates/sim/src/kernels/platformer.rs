@@ -348,9 +348,8 @@ impl PlatformerMotion {
         // Proportional friction is unconditional with no directional input. While input is
         // held it acts only as terminal-overshoot correction after the slope force has been
         // applied, which explains the alternating one-write/two-write oracle pattern.
-        let apply_friction = self.direction == 0
-            || self.sliding
-            || self.slope_boosted
+        let apply_friction = (!execute_slope_force
+            && (self.direction == 0 || self.sliding || self.slope_boosted))
             || self.x_velocity_per_frame.abs() > terminal;
         if apply_friction {
             let friction_scale = if self.on_ice || self.slope_boosted {

@@ -569,6 +569,7 @@ impl CubeKernel {
                     && self.platformer_slope_engaged
                     && ratio >= 0.75
                     && !self.platformer_slope_ascending
+                    && state.velocity_y < -5.0
                 {
                     self.platformer_motion.x_velocity_per_frame *= 0.5;
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
@@ -2510,6 +2511,121 @@ mod platformer_slope_tests {
                 &mut state,
                 InputState {
                     move_left_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                state.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                state.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                state.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                state.tick
+            );
+        }
+    }
+
+    #[test]
+    fn matches_platformer_fast_slope_leftward_ascent_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_slope_left_fast_runup.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_left_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                state.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                state.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                state.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                state.tick
+            );
+        }
+    }
+
+
+    #[test]
+    #[ignore = "matches through the zero-crossing tick, but the post-reversal penetration recovery requires the exact strip-based slope response port"]
+    fn matches_platformer_slope_leftward_release_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_slope_left_release.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for (zero_based_tick, sample) in oracle.samples.iter().skip(1).enumerate() {
+            let tick = zero_based_tick + 1;
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_left_held: tick < 60,
                     ..InputState::default()
                 },
                 1.0 / 240.0,

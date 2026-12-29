@@ -1,3 +1,0 @@
-global.window={};require('/tmp/gdsimplat.js');const sim=window.GDSIM.create();sim.load([{id:289,x:100,y:15,rot:0,sx:1,sy:1,bw:60,bh:30,mv:false}]);sim.start({x:170,y:15,speed:.9,maxHeight:2790,winW:569.6,winH:320});const {M,L,F,run}=sim.debugMem;M.wr8(L.player+2936,1);run(F.push,{rcx:L.player,rdx:2});const samples=[];for(let t=0;t<=160;t++){if(t)sim.step(.25,true);const a=sim.state();samples.push({tick:t,x:a.x,y:a.y,vx:M.rdf64(L.player+2816),vy:a.vy,onGround:a.onGround})}
-require('fs').writeFileSync('/tmp/plat_slope_left_wide.json',JSON.stringify({samples}));
-console.log(samples.filter((_,i)=>i%10==0).map(s=>`${s.tick} x${s.x.toFixed(2)} y${s.y.toFixed(2)} vx${s.vx.toFixed(3)} ${s.onGround?'G':'air'}`).join('\n'))
