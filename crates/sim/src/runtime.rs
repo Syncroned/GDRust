@@ -20,6 +20,7 @@ pub struct LevelRuntime {
     initial_snapshot: SimulationSnapshot,
     previous_jump_held: bool,
     death_elapsed: f64,
+    release_jump_next_tick: bool,
 }
 
 impl LevelRuntime {
@@ -43,6 +44,7 @@ impl LevelRuntime {
             time_warp: 1.0,
             previous_jump_held: false,
             death_elapsed: 0.0,
+            release_jump_next_tick: false,
         }
     }
 
@@ -61,7 +63,12 @@ impl LevelRuntime {
         }
         let jump_pressed = input.jump_held && !self.previous_jump_held;
         let scaled_dt = dt_seconds * self.time_warp;
-        self.kernel.step(&mut self.player, input, scaled_dt);
+        let mut effective_input = input;
+        if self.release_jump_next_tick {
+            effective_input.jump_held = false;
+            self.release_jump_next_tick = false;
+        }
+        self.kernel.step(&mut self.player, effective_input, scaled_dt);
         let toggle_orbs = std::mem::take(&mut self.kernel.toggle_orb_activations);
         for (group, active) in toggle_orbs {
             self.trigger_runtime.apply_toggle_orb(group, active);
@@ -88,6 +95,11 @@ impl LevelRuntime {
         }
         for time_mod in self.trigger_runtime.time_warp_events.drain(..) {
             self.time_warp = time_mod;
+        }
+        for (release_jump, _release_platformer, _stop_rotation, _player_command) in
+            self.trigger_runtime.player_control_events.drain(..)
+        {
+            self.release_jump_next_tick |= release_jump;
         }
         if self.trigger_runtime.end_events != 0 {
             self.completed = true;
@@ -404,6 +416,38 @@ mod tests {
         assert_eq!(runtime.time_warp, 0.5);
         assert!(runtime.player.x < 24.0, "{}", runtime.player.x);
         assert!(runtime.player.x > 15.0, "{}", runtime.player.x);
+    }
+
+    #[test]
+    fn player_control_release_jump_interrupts_ship_thrust_for_one_tick() {
+        let make_runtime = |level_text| {
+            let mut kernel = GameplayKernel::normal_speed();
+            let mut player = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut player, crate::GameMode::Ship);
+            LevelRuntime::new(
+                player,
+                kernel,
+                TriggerRuntime::new(TriggerScene::from_level(&parse_level_data(level_text))),
+            )
+        };
+        let input = InputState {
+            jump_held: true,
+            player2_jump_held: false,
+        };
+        let mut controlled = make_runtime("kA6,0;1,1932,2,15,3,15,540,1;");
+        let mut uncontrolled = make_runtime("kA6,0;");
+        for _ in 0..20 {
+            controlled.step(input, 1.0 / 240.0);
+            uncontrolled.step(input, 1.0 / 240.0);
+        }
+        assert!(controlled.player.y < uncontrolled.player.y - 0.01,
+            "{} vs {}",
+            controlled.player.y,
+            uncontrolled.player.y
+        );
     }
 
 }
