@@ -247,29 +247,59 @@ impl PlayApp {
                 .get("25")
                 .and_then(|value| value.parse::<i32>().ok())
                 .unwrap_or(visual.default_z_order);
+            let scale_x_key = object
+                .get("128")
+                .and_then(|value| value.parse::<f32>().ok())
+                .unwrap_or(1.0)
+                * scale;
+            let scale_y_key = object
+                .get("129")
+                .and_then(|value| value.parse::<f32>().ok())
+                .unwrap_or(1.0)
+                * scale;
+            let rotation_delta = object.rotation_delta_degrees();
             for part in &visual.sprites {
+                if part.role == "glow" && object.get("96") == Some("1") {
+                    continue;
+                }
                 let Some(frame) = self.library.frame(&part.texture_name) else {
                     continue;
                 };
+                let frame_width = frame.width() as f32 * 0.5;
+                let frame_height = frame.height() as f32 * 0.5;
                 let texture =
                     gpu.sprites
                         .upload_texture(&gpu.device, &gpu.queue, frame);
                 let additive = part.role == "glow";
                 let depth = z_layer * 100 + z_order + if additive { 1 } else { 0 };
+                let composed_flip_x = flip_x ^ part.flip_x;
+                let composed_flip_y = flip_y ^ part.flip_y;
+                let placement_off_x = if composed_flip_x { -part.off[0] } else { part.off[0] };
+                let placement_off_y = if composed_flip_y { -part.off[1] } else { part.off[1] };
+                let local_center_x =
+                    (part.x + placement_off_x + part.w * 0.5) * scale_x_key;
+                let local_center_y =
+                    (part.y + placement_off_y + part.h * 0.5) * scale_y_key;
+                let x_axis_angle = -rotation.to_radians();
+                let y_axis_angle = -(rotation + rotation_delta).to_radians();
+                let rotated_center_x = local_center_x * x_axis_angle.cos()
+                    + local_center_y * -y_axis_angle.sin();
+                let rotated_center_y = local_center_x * x_axis_angle.sin()
+                    + local_center_y * y_axis_angle.cos();
                 statics.push(StaticSprite {
                     object_index,
                     role: part.role.clone(),
                     depth,
                     instance: SpriteInstance {
                         texture,
-                        center_x: x as f32 + part.x * scale,
-                        center_y: y as f32 + part.y * scale,
-                        width: part.w * scale * part.sx,
-                        height: part.h * scale * part.sy,
+                        center_x: x as f32 + rotated_center_x,
+                        center_y: y as f32 + 90.0 + rotated_center_y,
+                        width: frame_width * scale_x_key.abs() * part.sx.abs(),
+                        height: frame_height * scale_y_key.abs() * part.sy.abs(),
                         rotation_degrees: rotation + part.rot,
-                        rotation_delta_degrees: 0.0,
-                        flip_x: flip_x ^ part.flip_x,
-                        flip_y: flip_y ^ part.flip_y,
+                        rotation_delta_degrees: rotation_delta,
+                        flip_x: composed_flip_x,
+                        flip_y: composed_flip_y,
                         tint: [1.0, 1.0, 1.0, 1.0],
                         screen_space: false,
                         additive,
