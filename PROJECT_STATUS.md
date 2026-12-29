@@ -19,7 +19,7 @@ Implemented and test-covered:
 - First oracle-validated cube kernel for flat ground, unrotated rectangular solids and breakable-brick static contact (including permissive block edges, inverted underside landing and orientation-specific edge input timing) and rectangular spike hazards. Collision Block type39 is oracle-validated as nonphysical trigger-reference geometry rather than solid collision.
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
-- Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior, and oracle-validated ship/UFO/wave/swing flying-ring activation, including boundary-inclusive edge contact and ship/swing non-uniform vertical hitbox scaling.
+- Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior, and oracle-validated ship/UFO/wave/swing flying-ring activation, including boundary-inclusive edge contact, exact positive first-contact scale boundaries and ship/swing non-uniform vertical hitbox scaling.
 - First horizontal follow-camera approximation for the reference viewport.
 - Oracle-validated normal movement for all 2.2 game modes in empty floor/ceiling bounds.
 - Modular dispatcher kernel with imported mode/speed portals and an oracle-exact cube-to-ship transition probe.
@@ -38,7 +38,7 @@ Implemented and test-covered:
 - Oracle-validated foundational platformer movement: `kA22` activation, mode-independent directional acceleration/reversal across all eight modes, release friction, terminal overshoot oscillation, bidirectional wall/ceiling stopping, narrow platform-edge support with twelve-tick coyote jump availability, left-boundary death, foundational dynamic force blocks with oracle-backed sliding/input interaction and circular overlap, jumping while moving, property137 ice-block acceleration/friction and Player Control key541 input release.
 - Oracle-validated foundational cube dual-portal behavior: activation copies the primary player into an opposite-gravity companion, steps that companion once on the activation tick, reproduces dual flat-boundary velocity accumulation, independent ship-mode, mini-portal, rectangular-solid and yellow-pad activation, hazard/death-plane propagation, and exit portals preserve the touching player's state (the companion winning simultaneous overlap).
 - Oracle-validated unrotated descending floor-slope collision for normal-gravity no-input cube traversal, including capped-slope microfall oscillation, endpoint exit behavior and one validated jump-from-slope input sequence; the corresponding unrotated descending platformer 30x30, 60x30 and 60x15 traces are also oracle-matched, including aspect-dependent horizontal response, endpoint separation quirks and one validated buffered jump/right-input sequence.
-- Machine-oracle-validated flying-mode ring coefficients, prior-contact touched-ring ordering, pre-movement activation, boundary-inclusive edge contact, uniform scaling, ship/swing non-uniform vertical scaling and mode-specific input/terminal response for ship, UFO, wave and swing; teleport portal/orb target resolution remains explicitly oracle-unvalidated.
+- Machine-oracle-validated flying-mode ring coefficients, prior-contact touched-ring ordering, pre-movement activation, boundary-inclusive edge contact, uniform scaling, exact positive first-contact scale boundaries, ship/swing non-uniform vertical scaling and mode-specific input/terminal response for ship, UFO, wave and swing; teleport portal/orb target resolution remains explicitly oracle-unvalidated.
 - Deterministic practice-checkpoint snapshot primitives capturing player, gameplay-kernel latch state and camera state; dynamic object/trigger restoration and death/respawn orchestration remain separate incomplete work.
 - Initial modular trigger scene/runtime foundation for crossing, touch, spawn-delay, group-toggle, move, rotate, scale, alpha, color, pulse-state, camera zoom/offset/rotation and player-lock movement triggers, including the reconstructed GD easing table and static/copying/HSV-transformed color-channel state; it is unit-tested but not yet oracle-validated or coupled to rendering/collision.
 
@@ -55,7 +55,7 @@ Not implemented / not canonical yet:
 
 ## Immediate priorities
 
-1. Resolve remaining oracle limitations for ring-boundary probe contamination, rotated/custom flying rings, dash custom properties, rotated slopes and trigger execution.
+1. Resolve remaining oracle limitations for rotated/custom flying rings, dash custom properties, rotated slopes and trigger execution.
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, pulse, area, lock and gameplay triggers, then couple it to collision/rendering.
 4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, broader slope-orientation and advanced collision response; implement checkpoint systems.
@@ -81,7 +81,7 @@ Not implemented / not canonical yet:
 Latest verification after non-uniform flying-ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 254 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 255 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 
