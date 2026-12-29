@@ -169,8 +169,22 @@ impl LevelRuntime {
         );
         self.kernel
             .set_teleport_rand_state(self.trigger_runtime.teleport_rand_state());
+        let camera_transform = self.trigger_runtime.camera_transform;
+        self.camera.zoom = camera_transform.zoom as f32;
+        self.camera.rotation = camera_transform.rotation_degrees as f32;
+        let constrained_zoom = camera_transform.zoom.max(0.05);
         self.trigger_runtime
-            .apply_camera_constraints(&mut self.camera, camera_zoom);
+            .apply_camera_constraints(&mut self.camera, constrained_zoom);
+        self.camera.x +=
+            (camera_transform.offset[0] + self.trigger_runtime.camera_shake_offset[0]) as f32;
+        self.camera.y +=
+            (camera_transform.offset[1] + self.trigger_runtime.camera_shake_offset[1]) as f32;
+        self.trigger_runtime.set_camera(
+            f64::from(self.camera.x) + 569.6 / (2.0 * constrained_zoom),
+            f64::from(self.camera.y) + 320.0 / (2.0 * constrained_zoom),
+            569.6 / (2.0 * constrained_zoom),
+            320.0 / (2.0 * constrained_zoom),
+        );
         for event in self.trigger_runtime.gravity_events.drain(..) {
             if event.affect_primary {
                 self.player.gravity_multiplier = event.multiplier;
@@ -1047,6 +1061,32 @@ mod tests {
             runtime.step(InputState::default(), 1.0 / 240.0);
         }
         assert!(runtime.trigger_runtime.static_camera_center.is_none());
+    }
+
+    #[test]
+    fn camera_zoom_offset_rotation_and_shake_reach_runtime_camera() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1913,2,-10,3,15,371,2;1,1916,2,-10,3,15,28,100,29,50;1,2015,2,-10,3,15,68,90;1,1520,2,-10,3,15,75,5,84,0,10,1;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.camera.zoom, 2.0);
+        assert_eq!(runtime.camera.rotation, 90.0);
+        let shake_x = runtime.trigger_runtime.camera_shake_offset[0] as f32;
+        let shake_y = runtime.trigger_runtime.camera_shake_offset[1] as f32;
+        let expected_x = runtime.player.x as f32 + 75.0 - 569.6 * 0.5 + 100.0 + shake_x;
+        let expected_y = 50.0 + shake_y;
+        assert!((runtime.camera.x - expected_x).abs() < 0.000_1);
+        assert!((runtime.camera.y - expected_y).abs() < 0.000_1);
+        assert_ne!(runtime.trigger_runtime.camera_shake_offset, [0.0, 0.0]);
     }
 
     #[test]

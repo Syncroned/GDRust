@@ -445,3 +445,8 @@ Decompiled `GJBaseGameLayer::updateTimeWarp(float)` clamps the persistent multip
 ## Cube shallow slope exits
 
 Extending the engaged descending edge beyond the rectangular object end also reproduces cube scaled-slope exits. The full 60x22.5 medium-shallow oracle trace matches without an additional endpoint branch, while the 60x15 shallow trace requires an empirical transfer once the extrapolated target falls 3.2 units below the floor center. First separation emits the ratio-scaled slope-fall velocity even when the floor immediately snaps position, matching the oracle airborne tick. This remains validated only for unrotated descending no-input probes at the traced ratios.
+
+
+## Runtime camera trigger composition
+
+Camera zoom, offset, rotation and shake triggers already advanced reconstruction-backed trigger state, but `LevelRuntime` previously left the canonical camera at zoom1/rotation0 and did not reflect positional effects in its exported camera state. The runtime now synchronizes the trigger camera transform after each fixed step: zoom and rotation are copied into `CameraState`, zoom participates in static/edge-camera viewport constraints, and camera offset plus deterministic shake displacement are applied after those constraints. This is reconstruction-backed integration rather than executable-oracle validation; exact original ordering relative to edge/static cameras and free-mode motion remains open.
