@@ -11,6 +11,12 @@ use crate::{
     RobotKernel, ShipKernel, SpiderKernel, SwingKernel, UfoKernel, WaveKernel,
 };
 
+fn ring_boxes_overlap(a: SolidBox, b: SolidBox) -> bool {
+    // CCRect::intersectsRect treats exact edge contact as intersection. Ring activation
+    // relies on that boundary-inclusive behavior at scaled contact extremes.
+    a.left <= b.right && a.right >= b.left && a.bottom <= b.top && a.top >= b.bottom
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct DynamicInteractionBaseline {
     mode_portals: usize,
@@ -1006,7 +1012,7 @@ impl GameplayKernel {
         for (index, ring) in self.cube.rings.iter().enumerate() {
             // pushButton fires rings that collision registered on a prior update;
             // pressing on the same tick as first contact is too early.
-            if boxes_overlap(outer, ring.collision) && self.flying_touched_rings[index] {
+            if ring_boxes_overlap(outer, ring.collision) && self.flying_touched_rings[index] {
                 activated_index = Some(index);
                 break;
             }
@@ -1201,7 +1207,7 @@ impl GameplayKernel {
             .iter_mut()
             .zip(self.cube.rings.iter())
         {
-            *touched = boxes_overlap(outer, ring.collision);
+            *touched = ring_boxes_overlap(outer, ring.collision);
         }
     }
 

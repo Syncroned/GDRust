@@ -1736,12 +1736,13 @@
             ring_x: f64,
             #[serde(rename = "ringY")]
             ring_y: f64,
-            #[serde(default = "default_ring_scale")]
-            scale: f64,
+            #[serde(default)]
+            scale: Option<f64>,
+            #[serde(rename = "scaleX", default)]
+            scale_x: Option<f64>,
+            #[serde(rename = "scaleY", default)]
+            scale_y: Option<f64>,
             samples: Vec<OracleSample>,
-        }
-        fn default_ring_scale() -> f64 {
-            1.0
         }
         let oracle: FlyingOracleTrace = serde_json::from_str(fixture_text).unwrap();
         for case in &oracle.cases {
@@ -1768,8 +1769,8 @@
                 collision: SolidBox::from_level_center(
                     case.ring_x,
                     case.ring_y,
-                    36.0 * case.scale,
-                    36.0 * case.scale,
+                    36.0 * case.scale_x.or(case.scale).unwrap_or(1.0),
+                    36.0 * case.scale_y.or(case.scale).unwrap_or(1.0),
                 ),
             });
             let mut state = PlayerState {
@@ -1796,9 +1797,12 @@
                 ] {
                     assert!(
                         (actual - expected).abs() < tolerance,
-                        "{} {} tick {} {}: actual {:?}, oracle {:?}",
+                        "{} {} scales {:?}/{:?} ringY {} tick {} {}: actual {:?}, oracle {:?}",
                         case.mode,
                         case.ring,
+                        case.scale_x,
+                        case.scale_y,
+                        case.ring_y,
                         sample.tick,
                         field,
                         actual,
@@ -1843,6 +1847,15 @@
     fn scaled_flying_rings_match_machine_oracle_traces() {
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_rings_scaled.json"),
+            false,
+            |tick| (30..38).contains(&tick),
+        );
+    }
+
+    #[test]
+    fn nonuniform_scaled_flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_nonuniform_scaled.json"),
             false,
             |tick| (30..38).contains(&tick),
         );
