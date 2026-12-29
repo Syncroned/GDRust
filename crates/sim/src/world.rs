@@ -107,25 +107,120 @@ impl CollisionBounds for SolidBox {
     }
 }
 
-/// A static floor slope in internal engine coordinates.
+/// A static slope in internal engine coordinates.
 ///
-/// This first implementation models Geometry Dash's default descending slope footprint
-/// (high at the left edge, low at the right edge). Rotated and ceiling slope orientations
-/// require additional oracle evidence before they are imported as active collision.
+/// `direction` is the original orientation index 0-7 computed by
+/// `GameObject::determineSlopeDirection` from quarter rotation and flip state. Directions 0-3
+/// are vertical-response floor/ceiling orientations; 4-7 are axis-swapped wall orientations.
+/// Only direction 0 (unrotated descending floor slope) is machine-oracle validated so far;
+/// the other orientations are derived from the decompiled original geometry and mirror algebra.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SlopeObject {
     pub bounds: SolidBox,
+    pub direction: u8,
 }
 
 impl SlopeObject {
-    pub fn surface_y(&self, x: f64) -> f64 {
+    pub fn unrotated(bounds: SolidBox) -> Self {
+        Self { bounds, direction: 0 }
+    }
+
+    /// Horizontal mirror: direction 2/3 (and wall variants 6/7) mirror the canonical
+    /// descending footprint left-to-right.
+    pub fn mirrored_horizontal(&self) -> bool {
+        matches!(self.direction, 2 | 3 | 6 | 7)
+    }
+
+    /// Vertical mirror: directions 1/3 are ceiling orientations whose solid side faces
+    /// downward; the player rides the underside while upside-down.
+    pub fn ceiling(&self) -> bool {
+        matches!(self.direction, 1 | 3)
+    }
+
+    /// Axis-swapped wall orientations produced by 90/270 degree rotation.
+    pub fn wall(&self) -> bool {
+        self.direction >= 4
+    }
+
+    /// Canonical descending-floor surface height in the slope's local (unmirrored) frame.
+    /// `x` here is the player x already mirrored into the local frame.
+    pub fn local_surface_y(&self, x: f64) -> f64 {
         let ratio = (self.bounds.top - self.bounds.bottom) / (self.bounds.right - self.bounds.left);
         self.bounds.bottom + (self.bounds.right - x) * ratio
+    }
+
+    /// World-frame surface height of the slope edge line at world x. Extrapolates beyond the
+    /// rectangular object ends exactly like the original `GameObject::slopeYPos`.
+    pub fn oriented_surface_y(&self, x: f64) -> f64 {
+        let mirror_x = self.bounds.left + self.bounds.right;
+        let mirror_y = self.bounds.top + self.bounds.bottom;
+        let local_x = if self.mirrored_horizontal() { mirror_x - x } else { x };
+        let local = self.local_surface_y(local_x);
+        if self.ceiling() { mirror_y - local } else { local }
+    }
+
+    /// World x mirrored into the slope's local frame.
+    pub fn local_x(&self, x: f64) -> f64 {
+        if self.mirrored_horizontal() {
+            self.bounds.left + self.bounds.right - x
+        } else {
+            x
+        }
+    }
+
+    pub fn surface_y(&self, x: f64) -> f64 {
+        self.local_surface_y(x)
     }
 
     pub fn angle(&self) -> f64 {
         ((self.bounds.top - self.bounds.bottom) / (self.bounds.right - self.bounds.left)).atan()
     }
+}
+
+/// Original `GameObject::determineSlopeDirection` orientation index from quarter rotation and
+/// flip state, transcribed from the decompilation. Returns `None` for non-quarter rotations
+/// whose direction the original leaves invalid.
+pub fn slope_direction(rotation_degrees: f64, flip_x: bool, flip_y: bool) -> Option<u8> {
+    let rr = rotation_degrees.round().rem_euclid(360.0) as i64;
+    let quarter = (rotation_degrees - rotation_degrees.round()).abs() < 0.000_001
+        && rr % 90 == 0;
+    if !quarter {
+        return None;
+    }
+    let dir = if flip_x && flip_y {
+        match rr {
+            180 => 0,
+            0 => 3,
+            270 => 4,
+            90 => 5,
+            _ => return None,
+        }
+    } else if flip_x {
+        match rr {
+            180 => 1,
+            0 => 2,
+            90 => 6,
+            270 => 7,
+            _ => return None,
+        }
+    } else if flip_y {
+        match rr {
+            0 => 1,
+            180 => 2,
+            270 => 6,
+            90 => 7,
+            _ => return None,
+        }
+    } else {
+        match rr {
+            0 => 0,
+            180 => 3,
+            90 => 4,
+            270 => 5,
+            _ => return None,
+        }
+    };
+    Some(dir)
 }
 
 impl CollisionBounds for SlopeObject {

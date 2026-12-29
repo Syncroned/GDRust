@@ -34,12 +34,13 @@ Partially implemented and oracle-probed:
 - Foundational cube dual portals: opposite-gravity companion creation with inverted vertical velocity, activation-tick companion movement, dual flat-boundary velocity accumulation, held-input cube interaction, independent ship-mode, mini-portal, rectangular-solid and yellow-pad activation, circular-hazard and wrong-gravity floor-death propagation, and primary/companion exit-state selection.
 - Dual gravity portals implement executable/decompilation-backed opposite-orientation coupling when both players share the same gravity-coupling mode category (cube/wave basic; other vehicle modes distinct); full trace validation and green-toggle latching remain open.
 - Unrotated descending floor-slope traversal for normal-gravity cube movement without input, including capped-slope microfall oscillation, slope-following descent, endpoint exit velocity, subsequent floor landing and one validated jump-from-slope input sequence.
+- Oriented floor/ceiling slope geometry and response for all vertical-response directions (0-3), transcribed from the decompiled original `determineSlopeDirection` orientation mapping and evaluated through the exact mirror frame of the oracle-validated canonical path. Direction 0 remains bit-exact oracle-validated; mirrored floor (ascending) and ceiling orientations are decomp-derived and internally regression-tested but not machine-oracle validated, because the x64 harness never applies rotation to collision. Axis-swapped wall slopes (directions 4-7) remain unsupported.
 - Initial ship solid-platform collision.
 - Scale-dependent solid landing offsets.
 
 Not implemented:
 
-- Complete collision resolution: rotated/ceiling slopes, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-contact hysteresis is implemented for cube but not yet generalized or validated across non-cube modes.
+- Complete collision resolution: wall slopes (directions 4-7), oracle validation of mirrored slope orientations, broader slope-input combinations and non-cube slope interaction, platforms, ice, moving objects and all special hitboxes. Ground-contact hysteresis is implemented for cube but not yet generalized or validated across non-cube modes.
 - Toggle orb group side effects beyond basic key51/key56 activation; rotated spider pad/orb orientation remains harness-limited; custom dash properties and dash interaction with slopes/objects. Teleport orb negative horizontal boundary validation remains open.
 - General object collision for non-cube modes.
 - Full dual-mode object/mode interaction beyond foundational cube probes and the oracle-matched direct-player2 non-cube movement/teleport-orb fixture.

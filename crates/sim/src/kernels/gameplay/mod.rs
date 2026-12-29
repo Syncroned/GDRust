@@ -599,7 +599,7 @@ impl GameplayKernel {
                     self.secondary_spider.spider_orbs.push_dynamic(object);
                 }
                 DynamicCollisionShape::Slope => {
-                    let slope = crate::world::SlopeObject { bounds: collision };
+                    let slope = crate::world::SlopeObject { bounds: collision, direction: 0 };
                     self.cube.slopes.push_dynamic(slope);
                     self.secondary_cube.slopes.push_dynamic(slope);
                 }
@@ -1129,7 +1129,6 @@ impl GameplayKernel {
             self.active_mode,
             GameMode::Ship | GameMode::Ball | GameMode::Ufo | GameMode::Robot | GameMode::Spider | GameMode::Swing
         ) || state.dead
-            || state.upside_down
             || self.cube.slopes.is_empty()
         {
             self.noncube_on_slope = false;
@@ -1154,13 +1153,24 @@ impl GameplayKernel {
         };
         let mut contacted = false;
         for slope in self.cube.slopes.overlapping(slope_contact_outer) {
+            // Mirrored orientations are evaluated in the slope's canonical local frame;
+            // direction 0 degenerates exactly to the oracle-validated path. Ceiling slopes
+            // engage only for upside-down players, matching the cube kernel treatment.
+            let ceiling = slope.ceiling();
+            if ceiling != state.upside_down {
+                continue;
+            }
+            let mirror_y = slope.bounds.top + slope.bounds.bottom;
+            let y_local = if ceiling { mirror_y - state.y } else { state.y };
+            let vy_local = if ceiling { -state.velocity_y } else { state.velocity_y };
+            let x_local = slope.local_x(state.x);
             if !boxes_overlap(slope.bounds, slope_contact_outer) && !was_on_slope {
                 continue;
             }
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
                 / (slope.bounds.right - slope.bounds.left)) as f32;
             let slope_angle = ratio.atan();
-            let surface = slope.surface_y(state.x);
+            let surface = slope.surface_y(x_local);
             let radius_on_slope = radius as f32 / slope_angle.cos();
             let uncapped_target = surface as f32 + radius_on_slope;
             let cap_target = slope.bounds.top as f32 + radius as f32;
@@ -1168,19 +1178,20 @@ impl GameplayKernel {
             let capped_region = uncapped_target > cap_target - cap_hysteresis;
             let mut target = uncapped_target.min(cap_target);
             target = target.max(slope.bounds.bottom as f32);
-            let target = f64::from(target);
+            let target_local = f64::from(target);
+            let target_world = if ceiling { mirror_y - target_local } else { target_local };
             let stationary_target =
-                was_on_slope && (target - self.noncube_last_slope_target).abs() < 0.000_001;
+                was_on_slope && (target_world - self.noncube_last_slope_target).abs() < 0.000_001;
             let cap_suppressed = self.noncube_slope_cap_cooldown > 0
                 && (capped_region || ratio < 0.35);
             if cap_suppressed {
                 self.noncube_slope_cap_cooldown -= 1;
             }
-            let step_down_gap = state.y - target;
-            let floor_center = 90.0 + radius;
+            let step_down_gap = y_local - target_local;
+            let floor_center = if ceiling { 390.0 - radius } else { 90.0 + radius };
             let past_floor_endpoint = self.active_mode != GameMode::Robot
                 && was_on_slope
-                && target
+                && target_local
                     < floor_center
                         - if ratio < 0.35 {
                             // Shallow scaled probes hand control to the floor slightly before
@@ -1194,16 +1205,16 @@ impl GameplayKernel {
                 && if was_on_slope {
                     step_down_gap < 4.0
                         && !stationary_target
-                        && !(state.velocity_y > 0.0 && target < state.y)
+                        && !(vy_local > 0.0 && target_local < y_local)
                 } else {
-                    state.y < target
+                    y_local < target_local
                 };
             if can_snap {
-                state.y = target;
+                state.y = target_world;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
                 contacted = true;
-                self.noncube_last_slope_target = target;
+                self.noncube_last_slope_target = target_world;
                 if capped_region {
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
                         / (slope.bounds.right - slope.bounds.left);
@@ -1225,14 +1236,19 @@ impl GameplayKernel {
                     GameMode::Swing => self.swing.speed_units_per_second,
                     _ => self.cube.speed_units_per_second,
                 };
-                state.velocity_y =
-                    -(speed / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
+                let slope_fall = (speed / 60.0 * f64::from(ratio) * 1000.0).round() / 1000.0;
+                state.velocity_y = if ceiling { slope_fall } else { -slope_fall };
                 if self.active_mode == GameMode::Robot && capped_region {
                     // Robot's ordinary controller suppresses vertical integration while its
                     // ground flag is set, but the original slope-cadence tick has already
                     // accumulated one gravity step before collision rewrites the velocity.
                     let dt_frames = dt_seconds * 60.0;
-                    state.y -= self.robot.gravity_per_frame * dt_frames * dt_frames * 0.9;
+                    let gravity_step = self.robot.gravity_per_frame * dt_frames * dt_frames * 0.9;
+                    if ceiling {
+                        state.y += gravity_step;
+                    } else {
+                        state.y -= gravity_step;
+                    }
                 }
                 state.on_ground = false;
             }

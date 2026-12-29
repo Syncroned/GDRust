@@ -610,15 +610,27 @@ impl StaticLevelCollision {
                 }
                 out.stats.imported_solids += 1;
             } else if hitbox.object_type == 25 {
-                if quarter_rotation && quarter_turns.rem_euclid(4) == 0 {
-                    if !dynamic_collision {
-                        out.slopes.push(SlopeObject {
-                            bounds: collision_box,
-                        });
+                let direction = crate::world::slope_direction(
+                    rotation,
+                    object.get("4") == Some("1"),
+                    object.get("5") == Some("1"),
+                );
+                match direction {
+                    // Vertical-response floor/ceiling orientations are active collision.
+                    // Axis-swapped wall orientations (4-7) still need original-evidence
+                    // traversal behavior before they can be imported.
+                    Some(0..=3) => {
+                        if !dynamic_collision {
+                            out.slopes.push(SlopeObject {
+                                bounds: collision_box,
+                                direction: direction.unwrap_or(0),
+                            });
+                        }
+                        out.stats.imported_slopes += 1;
                     }
-                    out.stats.imported_slopes += 1;
-                } else {
-                    out.stats.unsupported_objects += 1;
+                    _ => {
+                        out.stats.unsupported_objects += 1;
+                    }
                 }
             } else if hitbox.object_type == 2 {
                 let maximum_scale = scale_x.max(scale_y);
@@ -935,12 +947,20 @@ mod tests {
     }
 
     #[test]
-    fn imports_unrotated_slopes_only() {
-        let level = parse_level_data("kS38,1;1,289,2,100,3,15;1,289,2,200,3,15,6,90;");
+    fn imports_vertical_response_slopes_with_direction() {
+        let level = parse_level_data(
+            "kS38,1;1,289,2,100,3,15;1,289,2,200,3,15,6,90;1,289,2,300,3,15,6,180;1,289,2,400,3,15,4,1;",
+        );
         let collision = StaticLevelCollision::from_level(&level);
-        assert_eq!(collision.stats.imported_slopes, 1);
+        // Unrotated, 180-degree and flipped slopes import with their decompiled direction;
+        // the 90-degree wall orientation remains unsupported.
+        assert_eq!(collision.stats.imported_slopes, 3);
         assert_eq!(collision.slopes[0].bounds.left, 85.0);
         assert_eq!(collision.slopes[0].bounds.right, 115.0);
+        assert_eq!(collision.slopes[0].direction, 0);
+        assert_eq!(collision.slopes[1].direction, 3);
+        assert_eq!(collision.slopes[2].direction, 2);
+        assert_eq!(collision.stats.unsupported_objects, 1);
     }
 
     #[test]

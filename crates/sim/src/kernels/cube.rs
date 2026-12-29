@@ -398,7 +398,7 @@ impl CubeKernel {
     }
 
     fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool, dt_seconds: f64) {
-        if state.dead || state.upside_down || self.slopes.is_empty() {
+        if state.dead || self.slopes.is_empty() {
             self.on_slope = false;
             return;
         }
@@ -428,6 +428,20 @@ impl CubeKernel {
         };
         let mut contacted = false;
         for slope in self.slopes.overlapping(slope_contact_outer) {
+            // Orientation handling transcribed from the decompiled original geometry.
+            // Ceiling slopes (vertical mirror) engage only for upside-down players and
+            // floor slopes for upright players; underside/wall hazard response is still open.
+            // The collision is evaluated in the slope's canonical local frame: direction 0
+            // degenerates exactly to the oracle-validated unrotated path, while mirrored
+            // orientations are geometric transforms of the same response.
+            let ceiling = slope.ceiling();
+            if ceiling != state.upside_down {
+                continue;
+            }
+            let mirror_y = slope.bounds.top + slope.bounds.bottom;
+            let y_local = if ceiling { mirror_y - state.y } else { state.y };
+            let vy_local = if ceiling { -state.velocity_y } else { state.velocity_y };
+            let x_local = slope.local_x(state.x);
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
                 / (slope.bounds.right - slope.bounds.left)) as f32;
             let platformer_edge_slack = if self.platformer_motion.enabled {
@@ -447,7 +461,7 @@ impl CubeKernel {
             }
             let slope_angle = ratio.atan();
             self.last_slope_ratio = f64::from(ratio);
-            let surface = slope.surface_y(state.x);
+            let surface = slope.surface_y(x_local);
             let radius_on_slope = radius as f32 / slope_angle.cos();
             let uncapped_target = surface as f32 + radius_on_slope;
             let cap_target = slope.bounds.top as f32 + radius as f32;
@@ -464,36 +478,43 @@ impl CubeKernel {
             let mut target = uncapped_target;
             target = target.min(cap_target);
             target = target.max(slope.bounds.bottom as f32);
-            let target = f64::from(target);
+            let target_local = f64::from(target);
+            let target_world = if ceiling { mirror_y - target_local } else { target_local };
             let stationary_target =
-                was_on_slope && (target - self.last_slope_target).abs() < 0.000_001;
+                was_on_slope && (target_world - self.last_slope_target).abs() < 0.000_001;
             let capped_target = capped_region;
             let cap_suppressed = capped_target && self.slope_cap_cooldown > 0;
             if cap_suppressed {
                 self.slope_cap_cooldown -= 1;
             }
-            let step_down_gap = state.y - target;
-            let floor_center = 90.0 + radius;
+            let step_down_gap = y_local - target_local;
+            let floor_center = if ceiling {
+                // Upside-down endpoint transfer hands control to the playfield ceiling
+                // instead of the floor; this mirror is geometric, not yet oracle-validated.
+                390.0 - radius
+            } else {
+                90.0 + radius
+            };
             let past_floor_endpoint = was_on_slope
                 && ratio < 0.35
                 // The 60x15 cube oracle transfers to the floor when the extrapolated target
                 // falls 3.2 units below the floor center; steeper validated traces use their
                 // own natural separation cadence rather than this shallow-ratio branch.
-                && target < floor_center - 12.8 * f64::from(ratio);
+                && target_local < floor_center - 12.8 * f64::from(ratio);
             let can_snap = !cap_suppressed
                 && !past_floor_endpoint
                 && if was_on_slope {
                     step_down_gap < 4.0
                         && !stationary_target
-                        && !(state.velocity_y > 0.0 && target < state.y)
+                        && !(vy_local > 0.0 && target_local < y_local)
                 } else {
-                    state.y < target
+                    y_local < target_local
                 };
             if past_floor_endpoint {
                 let slope_fall_velocity =
                     (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
                         / 1000.0;
-                state.velocity_y = -slope_fall_velocity;
+                state.velocity_y = if ceiling { slope_fall_velocity } else { -slope_fall_velocity };
                 state.on_ground = false;
             } else if can_snap {
                 if self.platformer_motion.enabled && self.platformer_slope_engaged && ratio >= 0.75
@@ -502,14 +523,14 @@ impl CubeKernel {
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
                 }
                 self.platformer_slope_engaged = ratio >= 0.75;
-                state.y = target;
+                state.y = target_world;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
                 if fresh_press && was_airborne {
                     self.slope_jump_buffered = true;
                 }
                 contacted = true;
-                self.last_slope_target = target;
+                self.last_slope_target = target_world;
                 if capped_target {
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
                         / (slope.bounds.right - slope.bounds.left);
@@ -525,7 +546,7 @@ impl CubeKernel {
                 let slope_fall_velocity =
                     (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
                         / 1000.0;
-                state.velocity_y = -slope_fall_velocity;
+                state.velocity_y = if ceiling { slope_fall_velocity } else { -slope_fall_velocity };
                 state.on_ground = false;
                 if self.platformer_motion.enabled
                     && self.platformer_slope_engaged
@@ -978,6 +999,7 @@ mod tests {
         let mut kernel = CubeKernel::normal_speed();
         kernel.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
         });
         let mut state = PlayerState::default();
         for sample in oracle.samples.iter().skip(1) {
@@ -1025,6 +1047,7 @@ mod tests {
         let mut kernel = CubeKernel::normal_speed();
         kernel.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
         });
         let mut state = PlayerState::default();
         for sample in oracle.samples.iter().skip(1) {
@@ -1072,6 +1095,7 @@ mod tests {
         let mut kernel = CubeKernel::normal_speed();
         kernel.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, 60.0, 30.0),
+            direction: 0,
         });
         let mut state = PlayerState::default();
         for sample in oracle
@@ -1777,6 +1801,7 @@ mod tests {
         let mut kernel = CubeKernel::normal_speed();
         kernel.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, 60.0, height),
+            direction: 0,
         });
         let mut state = PlayerState::default();
         for sample in oracle.samples.iter().skip(1) {
@@ -2234,6 +2259,7 @@ mod platformer_slope_tests {
         kernel.set_platformer(true);
         kernel.slopes.push(crate::world::SlopeObject {
             bounds: SolidBox::from_level_center(100.0, 15.0, width, height),
+            direction: 0,
         });
         let mut state = PlayerState {
             y: 105.0,
@@ -2377,4 +2403,83 @@ mod platformer_slope_tests {
             );
         }
     }
+
+
+    #[test]
+    fn ascending_floor_slope_lifts_cube() {
+        // Direction 2 (flipX, rotation 0): mirrored ascending floor slope. The cube rides
+        // the rising edge upward; direction-2 behavior is decomp-derived, not yet oracle
+        // validated, but the geometry must lift the player monotonically while traversing.
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 2,
+        });
+        let mut state = PlayerState::default();
+        let start_y = state.y;
+        let mut peak_y = state.y;
+        for _ in 0..120 {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            peak_y = peak_y.max(state.y);
+        }
+        assert!(
+            peak_y > start_y + 20.0,
+            "ascending slope should lift cube: start {start_y} peak {peak_y}"
+        );
+        assert!(!state.dead);
+    }
+
+    #[test]
+    fn ceiling_slope_supports_upside_down_cube() {
+        // Direction 3 (rotation 180): descending ceiling slope. An upside-down cube entering
+        // near the underside surface snaps to it and rides the descent, exercising the
+        // vertical mirror of the oracle-validated floor logic.
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 105.0, 30.0, 30.0),
+            direction: 3,
+        });
+        // Underside surface at x90 is internal 205; the hanging center is one
+        // radius-on-slope below it, so start just above the snap point while rising.
+        let mut state = PlayerState {
+            upside_down: true,
+            x: 90.0,
+            y: 180.0,
+            velocity_y: 2.0,
+            ..PlayerState::default()
+        };
+        let initial_x = state.x;
+        let mut contact_y = None;
+        for _ in 0..40 {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            if state.on_ground && contact_y.is_none() {
+                contact_y = Some(state.y);
+            }
+        }
+        let contact_y = contact_y.expect("upside-down cube should ride the ceiling slope");
+        assert!(state.x > initial_x);
+        // The underside surface descends toward +x, so the riding center descends too.
+        assert!(
+            state.y < contact_y,
+            "riding should descend: contact {contact_y} end {}",
+            state.y
+        );
+        assert!(!state.dead);
+    }
+    #[test]
+    fn slope_direction_mapping_matches_decompilation() {
+        use crate::world::slope_direction;
+        assert_eq!(slope_direction(0.0, false, false), Some(0));
+        assert_eq!(slope_direction(180.0, false, false), Some(3));
+        assert_eq!(slope_direction(90.0, false, false), Some(4));
+        assert_eq!(slope_direction(270.0, false, false), Some(5));
+        assert_eq!(slope_direction(0.0, true, false), Some(2));
+        assert_eq!(slope_direction(180.0, true, false), Some(1));
+        assert_eq!(slope_direction(0.0, false, true), Some(1));
+        assert_eq!(slope_direction(180.0, false, true), Some(2));
+        assert_eq!(slope_direction(0.0, true, true), Some(3));
+        assert_eq!(slope_direction(180.0, true, true), Some(0));
+        assert_eq!(slope_direction(45.0, false, false), None);
+    }
+
 }
