@@ -77,7 +77,7 @@ impl HeadlessRenderer {
             .request_device(&wgpu::DeviceDescriptor::default())
             .await
             .map_err(|error| RenderError::Device(error.to_string()))?;
-        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let format = wgpu::TextureFormat::Rgba8Unorm;
         let (target, target_view) = create_target(&device, width, height, format);
         let sprites = SpriteRenderer::new(&device, format);
         Ok(Self {
