@@ -4,7 +4,7 @@ use crate::kernels::static_collision::{
 };
 use crate::world::{
     CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
-    player_outer_box_scaled,
+    player_outer_box_scaled, ring_boxes_overlap,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState};
 
@@ -26,6 +26,7 @@ pub struct CubeKernel {
     pub slopes: CollisionList<SlopeObject>,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
+    touched_rings: Vec<bool>,
     pad_latches: Vec<bool>,
     previous_jump_held: bool,
     previous_scale: f64,
@@ -69,6 +70,7 @@ impl CubeKernel {
             slopes: CollisionList::default(),
             pads: Vec::new(),
             rings: Vec::new(),
+            touched_rings: Vec::new(),
             pad_latches: Vec::new(),
             previous_jump_held: false,
             previous_scale: 1.0,
@@ -236,58 +238,103 @@ impl CubeKernel {
         }
     }
 
-    fn collide_rings(
+    fn has_ring_activation_candidate(
         &mut self,
-        state: &mut PlayerState,
+        state: &PlayerState,
         input: InputState,
-        _fresh_press: bool,
+        fresh_press: bool,
     ) -> bool {
         if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
             return false;
         }
-        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
-        for ring in &self.rings {
-            if !boxes_overlap(outer, ring.collision) {
-                continue;
-            }
-            match ring.kind {
-                RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
-                    state.velocity_y =
-                        Self::ring_impulse(ring.kind, state.scale, state.upside_down);
-                }
-                RingKind::Gravity => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y =
-                        Self::ring_impulse(ring.kind, state.scale, state.upside_down);
-                }
-                RingKind::Green => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y =
-                        Self::ring_impulse(ring.kind, state.scale, state.upside_down);
-                }
-                RingKind::Dash => {
-                    state.dash_slope =
-                        crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
-                    state.dashing = true;
-                }
-                RingKind::GravityDash => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y *= 0.5;
-                    state.dash_slope =
-                        crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
-                    state.dashing = true;
-                }
-            }
-            state.on_ground = false;
-            self.ground_contact = false;
-            self.ground_grace_ticks = 0;
-            self.ring_input_consumed = true;
-            if matches!(ring.kind, RingKind::Dash | RingKind::GravityDash) {
-                self.dash_input_consumed = true;
-            }
-            return true;
+        if self.touched_rings.len() != self.rings.len() {
+            self.touched_rings.resize(self.rings.len(), false);
         }
-        false
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        self.rings.iter().enumerate().any(|(index, ring)| {
+            ring_boxes_overlap(outer, ring.collision)
+                && self.touched_rings[index] == fresh_press
+        })
+    }
+
+    /// Ring input is resolved through the original touched-ring ordering. Fresh presses
+    /// require contact registered on a prior update, while an already-held input can
+    /// activate on the first contact tick. The impulse itself is applied before boundary
+    /// and solid collision resolution after movement.
+    fn activate_touched_rings(
+        &mut self,
+        state: &mut PlayerState,
+        input: InputState,
+        fresh_press: bool,
+    ) -> bool {
+        if state.dead || self.rings.is_empty() || !input.jump_held || self.ring_input_consumed {
+            return false;
+        }
+        if self.touched_rings.len() != self.rings.len() {
+            self.touched_rings.resize(self.rings.len(), false);
+        }
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        let mut activated_index = None;
+        for (index, ring) in self.rings.iter().enumerate() {
+            if ring_boxes_overlap(outer, ring.collision)
+                && self.touched_rings[index] == fresh_press
+            {
+                activated_index = Some(index);
+                break;
+            }
+        }
+        let Some(index) = activated_index else {
+            return false;
+        };
+        let ring = self.rings[index];
+        match ring.kind {
+            RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
+                state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
+            }
+            RingKind::Gravity => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
+            }
+            RingKind::Green => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y = Self::ring_impulse(ring.kind, state.scale, state.upside_down);
+            }
+            RingKind::Dash => {
+                state.dash_slope =
+                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+                state.dashing = true;
+            }
+            RingKind::GravityDash => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y *= 0.5;
+                state.dash_slope =
+                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+                state.dashing = true;
+            }
+        }
+        state.on_ground = false;
+        self.ground_contact = false;
+        self.ground_grace_ticks = 0;
+        self.ring_input_consumed = true;
+        if matches!(ring.kind, RingKind::Dash | RingKind::GravityDash) {
+            self.dash_input_consumed = true;
+        }
+        self.touched_rings[index] = false;
+        true
+    }
+
+    fn register_ring_contacts(&mut self, state: &PlayerState) {
+        if state.dead || self.rings.is_empty() {
+            self.touched_rings.clear();
+            return;
+        }
+        if self.touched_rings.len() != self.rings.len() {
+            self.touched_rings.resize(self.rings.len(), false);
+        }
+        let outer = player_outer_box_scaled(state.x, state.y, state.scale);
+        for (index, ring) in self.rings.iter().enumerate() {
+            self.touched_rings[index] = ring_boxes_overlap(outer, ring.collision);
+        }
     }
 
     fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool, dt_seconds: f64) {
@@ -603,7 +650,9 @@ impl PhysicsKernel for CubeKernel {
             self.ring_input_consumed = false;
             self.dash_input_consumed = false;
         }
-
+        let fresh_ring_press = input.jump_held && !self.previous_jump_held;
+        let pending_ring_activation =
+            self.has_ring_activation_candidate(state, input, fresh_ring_press);
         let dash_start_x = state.x;
         let dash_start_y = state.y;
         if self.platformer_motion.enabled {
@@ -629,7 +678,11 @@ impl PhysicsKernel for CubeKernel {
             self.jump_velocity_per_frame
         };
         let mut integrated_gravity = false;
-        if input.jump_held && state.on_ground && !self.dash_input_consumed {
+        if input.jump_held
+            && state.on_ground
+            && !self.dash_input_consumed
+            && !pending_ring_activation
+        {
             state.velocity_y = if state.upside_down {
                 -jump_velocity
             } else {
@@ -690,6 +743,8 @@ impl PhysicsKernel for CubeKernel {
             state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
         }
 
+        let ring_activated = self.activate_touched_rings(state, input, fresh_ring_press);
+        self.register_ring_contacts(state);
         let radius = 15.0 * state.scale;
         let ground_center_y = 90.0 + radius;
         let ceiling_center_y = 360.0 - radius;
@@ -729,7 +784,6 @@ impl PhysicsKernel for CubeKernel {
             state.dead = true;
         }
 
-        let ring_activated = self.collide_rings(state, input, fresh_press);
         let pad_activated = self.collide_pads(state);
         self.collide_slopes(state, fresh_press, dt_seconds);
         let static_support = self.collide_static_solids(state);
@@ -1678,6 +1732,80 @@ mod tests {
             u64::MAX,
         );
     }
+    #[test]
+    fn matches_ring_contact_order_oracle() {
+        #[derive(serde::Deserialize)]
+        struct ContactOrderTrace {
+            cases: Vec<ContactOrderCase>,
+        }
+        #[derive(serde::Deserialize)]
+        struct ContactOrderCase {
+            name: String,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<ContactOrderSample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct ContactOrderSample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+        }
+        let oracle: ContactOrderTrace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_ring_contact_order.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = CubeKernel::normal_speed();
+            kernel.rings.push(JumpRing {
+                kind: RingKind::Green,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                ..JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: case.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..37).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "{} tick {} upsideDown",
+                    case.name, sample.tick
+                );
+            }
+        }
+    }
+
 }
 
 #[cfg(test)]
@@ -1853,4 +1981,5 @@ mod platformer_slope_tests {
             );
         }
     }
+
 }

@@ -826,14 +826,23 @@ impl GameplayKernel {
                 .resize(self.cube.rings.len(), false);
         }
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        let prior_touched = self.noncube_touched_rings.clone();
         for (index, ring) in self.cube.rings.iter().enumerate() {
             self.noncube_touched_rings[index] = ring_boxes_overlap(outer, ring.collision);
         }
         if !input.jump_held || self.noncube_ring_input_consumed {
             return;
         }
+        let fresh_press = !self.previous_jump_held;
         for (index, ring) in self.cube.rings.iter().enumerate() {
-            if !boxes_overlap(outer, ring.collision)
+            let overlaps = ring_boxes_overlap(outer, ring.collision);
+            let activation_contact = if fresh_press {
+                prior_touched.get(index).copied().unwrap_or(false)
+            } else {
+                !prior_touched.get(index).copied().unwrap_or(false)
+            };
+            if !overlaps
+                || !activation_contact
                 || matches!(ring.kind, crate::world::RingKind::Dash | crate::world::RingKind::GravityDash)
             {
                 continue;

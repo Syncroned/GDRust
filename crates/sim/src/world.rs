@@ -397,6 +397,12 @@ pub fn boxes_overlap(a: SolidBox, b: SolidBox) -> bool {
     a.overlaps(b)
 }
 
+/// CCRect::intersectsRect treats exact edge contact as intersection. Ring activation
+/// relies on that boundary-inclusive behavior at scaled contact extremes.
+pub fn ring_boxes_overlap(a: SolidBox, b: SolidBox) -> bool {
+    a.left <= b.right && a.right >= b.left && a.bottom <= b.top && a.top >= b.bottom
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PadKind {
     Yellow,
