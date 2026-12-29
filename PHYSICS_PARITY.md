@@ -6,6 +6,18 @@ Last updated: 2026-12-29
 
 Geometry Dash 2.2 physics are the primary correctness target. Older-version differences are regression/compatibility information only.
 
+## Input on slopes (oracle-validated)
+
+Machine-oracle validated input interactions during slope traversal (input pressed at tick 70 of a 30x30 direction-0 slope descent):
+
+- Ship: continuous thrust maintains ground contact indefinitely.
+- Ball: gravity flip at the crest breaks contact immediately; the ball rises inverted.
+- UFO: the discrete hop breaks contact immediately; ordinary airborne arc follows.
+- Robot: the jump impulse breaks contact immediately; hold-boost ascent follows.
+- Spider/swing: input traces depend on unresolved inverted-contact physics — the oracle swing survives upside-down contact with a floor slope and keeps interacting with the surface (velocity zeroing at tick 71), contradicting the fatal byte-inverted cube matrix. Additional evidence that orientation-mismatched slope contact may not be fatal in canonical gameplay; mismatched death is now exempted for airborne players pending resolution.
+
+Discrete jump/flip/toggle actions in every non-ship mode break slope contact immediately; only continuous ship thrust maintains the engaged ground state.
+
 ## Current implementation status
 
 Implemented:
