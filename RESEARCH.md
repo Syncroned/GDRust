@@ -754,3 +754,25 @@ documented above was a harness artifact, not game behavior. With atanf corrected
 
 The launch, radius-on-slope and cosine terminal quantities now all use the genuine
 geometric angle; no transformation table exists in the engine anymore.
+
+
+## Crest mechanics resolved: the plateau is solid-standing, not slope contact
+
+x64 memory watches across the canonical steep crest (ticks 92-118) show the sustained
+y=135 plateau has ALL slope flags clear and zero slope velocity state: it is not slope
+contact at all. The crest sequence is:
+
+1. ascent target reaches the cap (maxY + radius); contact is lost when the target
+   stops rising and the player falls briefly with gravity (vy -0.216, -0.432, ...)
+2. the player re-lands exactly at cap height with vy zeroed and all slope state
+   clear — this is the pre-slope horizontal strip at the object top acting through
+   the ordinary solid collision response (preSlopeCollision transcription)
+3. the standing persists while the player rect overlaps the object horizontally —
+   drop probes show the plateau ending only when the center passes roughly one
+   radius past the object right edge — then the player falls off
+
+Drop probes onto the slope face (no input) land exactly on the slope surface line
+at radius-on-slope height and slide down-face backward, confirming the snap itself
+is unchanged for vertical arrivals. The exact strip construction bytes from the ARM
+transcription (inset derivation, platformer +5 extension) still need x64 mapping;
+the strip port is the active implementation work.
