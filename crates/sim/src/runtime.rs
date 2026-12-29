@@ -1248,4 +1248,36 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn saw98_corrected_radius_matches_oracle_death_boundary() {
+        // Machine-oracle scan: a grounded cube passing beneath saw object 98 dies when the
+        // saw center is at level y38 or lower and survives at y39, matching the oracle
+        // radius field 9.0 (object+0x38c) rather than the radius-share fallback 12.0.
+        for (level_y, expected) in [(38.0, true), (39.0, false)] {
+            let level = parse_level_data(&format!("kA6,0;1,98,2,100,3,{level_y};"));
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.cube.hazards = collision.hazards.clone();
+            let mut runtime = LevelRuntime::new(
+                PlayerState {
+                    x: 0.0,
+                    y: 105.0,
+                    ..PlayerState::default()
+                },
+                kernel,
+                TriggerRuntime::new(TriggerScene::from_level(&level)),
+            );
+            let mut died = false;
+            for _ in 0..160 {
+                runtime.step(InputState::default(), 1.0 / 240.0);
+                if runtime.player.dead {
+                    died = true;
+                    break;
+                }
+            }
+            assert_eq!(died, expected, "saw at level y{level_y} death mismatch");
+        }
+    }
+
 }

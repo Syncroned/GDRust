@@ -52,5 +52,18 @@ for oid, meta in object_meta.items():
 for oid, hit in hit_table.items():
     if oid not in out:
         out[oid] = [hit[0], hit[1], hit[2], hit[3] or 30, hit[4] or 30, hit[5], hit[6]]
+# Machine-oracle circular-radius corrections: object-memory extraction of the translated 2.2
+# executable (radius float at object+0x38c) establishes exact circular hazard radii that the
+# viewer reference table records as zero. Values below are oracle-extracted; all other nonzero
+# radius entries already match the oracle exactly.
+ORACLE_RADII = {
+    "89": 10.8, "98": 9.0, "183": 10.8, "184": 10.2, "185": 9.0, "187": 10.8, "188": 9.0,
+    "398": 9.6, "399": 9.0, "676": 10.2, "677": 9.6, "679": 10.8, "680": 9.0, "741": 10.8,
+    "742": 9.0, "1706": 10.8, "1707": 9.0, "1709": 9.6, "1710": 9.0, "1735": 10.2, "1736": 9.6,
+}
+for oid, radius in ORACLE_RADII.items():
+    if oid in out:
+        out[oid][5] = radius
+
 out_path.write_text(json.dumps(out, separators=(",", ":"), sort_keys=True))
 print(f"wrote {len(out)} object hitbox records to {out_path}")

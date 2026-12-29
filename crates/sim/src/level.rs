@@ -845,7 +845,10 @@ mod tests {
     }
 
     #[test]
-    fn imports_radius_share_hazards_as_circles() {
+    fn imports_oracle_radius_hazards_as_circles() {
+        // Saw object 98 imports the oracle-extracted collision radius 9.0 (object memory
+        // +0x38c), not the obsolete radius-share fallback 12.0; the oracle death boundary
+        // scan confirms 9.0 is the executable collision radius.
         let level = parse_level_data("kS38,1;1,98,2,200,3,15;");
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_hazards, 1);
@@ -853,7 +856,7 @@ mod tests {
             HazardObject::Circle(circle) => {
                 assert_eq!(circle.center_x, 200.0);
                 assert_eq!(circle.center_y, 105.0);
-                assert_eq!(circle.radius, 12.0);
+                assert_eq!(circle.radius, 9.0);
             }
             HazardObject::Rect(_) => panic!("sawblade must import as a circular hazard"),
         }
