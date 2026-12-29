@@ -695,6 +695,20 @@ pub fn ring_jump_magnitude(
         let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
         return encoded_y_velocity(pre_encoded) * 0.699_999_988_079_071;
     }
+    if mode == GameMode::Spider {
+        // Spider shares the ball post-encoding multiplier, but its pink-ring
+        // type coefficient is lower in the executable.
+        let type_factor = match kind {
+            RingKind::Yellow | RingKind::Green => 1.0,
+            RingKind::Pink => 0.72,
+            RingKind::Gravity => 0.4,
+            RingKind::Red => 1.34,
+            RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+        };
+        let mini_factor = if mini { 0.8 } else { 1.0 };
+        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        return encoded_y_velocity(pre_encoded) * 0.699_999_988_079_071;
+    }
     if matches!(mode, GameMode::Cube | GameMode::Robot) && !mini {
         // The normal-size cube exposes the unmodified type multiplier in the
         // speed-scaled oracle traces. Those impulses are rounded to thousandths.

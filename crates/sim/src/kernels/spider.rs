@@ -78,11 +78,17 @@ impl PhysicsKernel for SpiderKernel {
             if fresh_press && state.scale == 1.0 {
                 // Fresh pushButton teleports happen before central movement and therefore
                 // still receive same-tick gravity in the new orientation.
-                state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
+                state.velocity_y = crate::world::encoded_y_velocity(
+                    state.velocity_y
+                        + if state.upside_down { 0.1293 * state.gravity_multiplier } else { -0.1293 * state.gravity_multiplier },
+                );
             }
             self.press_consumed = true;
         } else {
-            state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
+            state.velocity_y = crate::world::encoded_y_velocity(
+                state.velocity_y
+                    + if state.upside_down { 0.1293 * state.gravity_multiplier } else { -0.1293 * state.gravity_multiplier },
+            );
         }
         if !input.jump_held {
             self.press_consumed = false;
