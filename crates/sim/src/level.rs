@@ -311,17 +311,21 @@ impl StaticLevelCollision {
                     breakable: hitbox.object_type == 21,
                 })
             } else if hitbox.object_type == 2 {
-                let maximum_scale = scale_x.abs().max(scale_y.abs());
+                let maximum_scale = scale_x.max(scale_y);
                 let radius = if hitbox.radius != 0.0 {
                     hitbox.radius * maximum_scale
                 } else {
                     hitbox.radius_share * base_width * hitbox.multiplier_x * scale_x.abs()
                 };
-                Some(if radius > 0.0 {
-                    DynamicCollisionShape::HazardCircle { radius }
+                if hitbox.radius != 0.0 && radius <= 0.0 {
+                    None
                 } else {
-                    DynamicCollisionShape::HazardRect
-                })
+                    Some(if radius > 0.0 {
+                        DynamicCollisionShape::HazardCircle { radius }
+                    } else {
+                        DynamicCollisionShape::HazardRect
+                    })
+                }
             } else if hitbox.object_type == 25 {
                 Some(DynamicCollisionShape::Slope)
             } else if let Some(mode) = portal_mode {
@@ -402,7 +406,11 @@ impl StaticLevelCollision {
             } else if hitbox.object_type == 39 {
                 out.stats.imported_collision_blocks += 1;
             } else if hitbox.object_type == 0 || hitbox.object_type == 21 {
-                if !dynamic_collision {
+                // Machine-oracle probes show the original rectangular solid collision grid
+                // never intersects objects with either negative axis scale. Hazards still
+                // use absolute dimensions; this sign-sensitive pass-through is a solid quirk.
+                let negative_scale_passes_through = scale_x < 0.0 || scale_y < 0.0;
+                if !dynamic_collision && !negative_scale_passes_through {
                     out.solids.push(collision_box);
                 }
                 out.stats.imported_solids += 1;
@@ -418,7 +426,7 @@ impl StaticLevelCollision {
                     out.stats.unsupported_objects += 1;
                 }
             } else if hitbox.object_type == 2 {
-                let maximum_scale = scale_x.abs().max(scale_y.abs());
+                let maximum_scale = scale_x.max(scale_y);
                 let radius = if hitbox.radius != 0.0 {
                     hitbox.radius * maximum_scale
                 } else {
@@ -432,7 +440,7 @@ impl StaticLevelCollision {
                                 f64::from(level_y),
                                 radius,
                             )));
-                    } else {
+                    } else if hitbox.radius == 0.0 {
                         out.hazards.push(HazardObject::Rect(collision_box));
                     }
                 }
@@ -757,4 +765,42 @@ mod tests {
         let collision = StaticLevelCollision::from_level(&level);
         assert!(matches!(collision.hazards[0], HazardObject::Circle(_)));
     }
+    #[test]
+    fn negative_scaled_rectangular_solids_pass_through() {
+        let positive = StaticLevelCollision::from_level(&parse_level_data(
+            "kS38,1;1,1568,2,60,3,15;",
+        ));
+        let negative_x = StaticLevelCollision::from_level(&parse_level_data(
+            "kS38,1;1,1568,2,60,3,15,128,-1;",
+        ));
+        let negative_y = StaticLevelCollision::from_level(&parse_level_data(
+            "kS38,1;1,1568,2,60,3,15,129,-1;",
+        ));
+        assert_eq!(positive.solids.len(), 1);
+        assert!(negative_x.solids.is_empty());
+        assert!(negative_y.solids.is_empty());
+    }
+
+    #[test]
+    fn circular_hazard_radius_uses_signed_maximum_object_scale() {
+        let negative_x = StaticLevelCollision::from_level(&parse_level_data(
+            "kS38,1;1,88,2,60,3,45,128,-2;",
+        ));
+        let both_negative = StaticLevelCollision::from_level(&parse_level_data(
+            "kS38,1;1,88,2,60,3,45,128,-1,129,-1;",
+        ));
+        let positive_two = StaticLevelCollision::from_level(&parse_level_data(
+            "kS38,1;1,88,2,60,3,45,128,2;",
+        ));
+        let HazardObject::Circle(circle) = negative_x.hazards[0] else {
+            panic!("expected circular hazard")
+        };
+        assert_eq!(circle.radius, 32.3);
+        assert!(both_negative.hazards.is_empty());
+        let HazardObject::Circle(scaled) = positive_two.hazards[0] else {
+            panic!("expected circular hazard")
+        };
+        assert!((scaled.radius - 64.6).abs() < 0.000001);
+    }
+
 }
