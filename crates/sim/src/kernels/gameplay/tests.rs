@@ -1742,6 +1742,8 @@
             scale_x: Option<f64>,
             #[serde(rename = "scaleY", default)]
             scale_y: Option<f64>,
+            #[serde(default)]
+            rotation: f64,
             samples: Vec<OracleSample>,
         }
         let oracle: FlyingOracleTrace = serde_json::from_str(fixture_text).unwrap();
@@ -1764,13 +1766,21 @@
             };
             let mut kernel = GameplayKernel::normal_speed();
             kernel.set_start_mode(&mut PlayerState::default(), mode);
+            let mut ring_width = 36.0 * case.scale_x.or(case.scale).unwrap_or(1.0);
+            let mut ring_height = 36.0 * case.scale_y.or(case.scale).unwrap_or(1.0);
+            let quarter_turns = (case.rotation / 90.0).round() as i64;
+            if (case.rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001
+                && quarter_turns.rem_euclid(2) == 1
+            {
+                std::mem::swap(&mut ring_width, &mut ring_height);
+            }
             kernel.cube.rings.push(crate::world::JumpRing {
                 kind,
                 collision: SolidBox::from_level_center(
                     case.ring_x,
                     case.ring_y,
-                    36.0 * case.scale_x.or(case.scale).unwrap_or(1.0),
-                    36.0 * case.scale_y.or(case.scale).unwrap_or(1.0),
+                    ring_width,
+                    ring_height,
                 ),
             });
             let mut state = PlayerState {
@@ -1865,6 +1875,15 @@
     fn positive_scale_boundary_flying_rings_match_machine_oracle_traces() {
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_rings_positive_scale_boundary.json"),
+            false,
+            |tick| (1..20).contains(&tick) || (30..38).contains(&tick),
+        );
+    }
+
+    #[test]
+    fn rotated_scaled_flying_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/flying_rings_rotated_scale.json"),
             false,
             |tick| (1..20).contains(&tick) || (30..38).contains(&tick),
         );

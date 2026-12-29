@@ -886,6 +886,17 @@ mod tests {
     }
 
     #[test]
+    fn quarter_rotated_nonuniform_ring_swaps_collision_axes() {
+        let level = parse_level_data(
+            "kS38,1;1,36,2,100,3,15,6,90,128,0.5,129,2;",
+        );
+        let collision = StaticLevelCollision::from_level(&level);
+        let ring = collision.rings[0].collision;
+        assert_eq!((ring.left, ring.right), (64.0, 136.0));
+        assert_eq!((ring.bottom, ring.top), (96.0, 114.0));
+    }
+
+    #[test]
     fn imports_unrotated_slopes_only() {
         let level = parse_level_data("kS38,1;1,289,2,100,3,15;1,289,2,200,3,15,6,90;");
         let collision = StaticLevelCollision::from_level(&level);
