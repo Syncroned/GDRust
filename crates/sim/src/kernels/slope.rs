@@ -8,12 +8,6 @@
 //! effects), those side effects are omitted and documented; the physics-significant
 //! state transitions are all preserved.
 
-// Several branches intentionally mirror the decompilation's exact control flow
-// (including redundant-looking conditions) so the transcription can be audited
-// line-by-line against the original.
-#[allow(clippy::collapsible_if, clippy::if_same_then_else)]
-mod transcription_style {}
-
 /// Per-player slope state mirroring the original PlayerObject fields.
 #[derive(Clone, Debug, Default)]
 pub struct SlopeState {
@@ -117,6 +111,11 @@ pub struct SlopeOutcome {
 /// Mechanical transcription of the non-upside-down-slope branch of
 /// collidedWithSlopeInternal for static objects. Returns None when the original
 /// returns early without collision.
+///
+/// Several branches intentionally mirror the decompilation's exact control flow
+/// (including redundant-looking conditions) so the transcription can be audited
+/// line-by-line against the original.
+#[allow(clippy::collapsible_if, clippy::if_same_then_else, clippy::needless_late_init)]
 pub fn collided_with_slope_internal(
     state: &mut SlopeState,
     ctx: &SlopeContext,
