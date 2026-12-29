@@ -145,3 +145,11 @@ VISUAL_PARITY.md "Interactive player maturity"). Objects tint correctly, the
 layered player icon renders, particles execute, dynamic trigger transforms and
 camera effects apply in the windowed path. Workspace: 295+33 tests passing,
 clippy clean. Critical path unchanged: slope strip port per RESEARCH.md.
+
+## 2026-12-29 official-level validation
+
+Official main levels (1–22, base64url-of-gzip `.txt` resources) decode
+correctly and load: Stereo Madness is 2291 objects / 19 triggers. Legacy
+pre-2.0 color headers (`kS29`–`kS38`) are now parsed, fixing classic-level
+palettes. Real 2.2091 gameplay capture under Wine achieved for direct
+visual comparison. Commit `4cbd684`.

@@ -159,3 +159,25 @@ Remaining windowed gaps: text objects, animated object frames, death explosion
 particles, orb/portal pulse flashes, exact rotated-part motion during rotation
 tweens (approximated as translation + part-local rotation), UI layer, shader
 effects, and any pulse-flash object effects beyond static channel resolution.
+
+## Official-level comparative validation (2026-12-29)
+
+The 22 official main-level inner strings were extracted from the 2.2091
+resources into `fixtures/official/` (gitignored — copyrighted game data,
+local validation only). Two findings:
+
+- **Legacy color headers**: pre-2.0 levels store colors as individual
+  `kS29`–`kS38` header entries instead of the packed `kS38` channel
+  string. The scene importer now falls back to the legacy key mapping
+  (bg/ground/line/object channels/player colors), restoring correct
+  colors for classic-era levels. Validated visually: Stereo Madness now
+  renders with the correct blue background/ground palette.
+- **Real-game comparison infrastructure**: the user-provided 2.2091 copy
+  runs under Wine and is UI-automatable via xdotool (menu → level select
+  → gameplay captured). First ground-truth gameplay capture obtained
+  (Stereo Madness first-spike death, explosion fragments, NEW BEST
+  popup). Confirmed layout correspondence with the engine render:
+  correct spike glow, ground strip proportion, floor line, palette.
+  Remaining comparative work: frame-aligned captures with matched
+  viewport aspect, death explosion fragments (not yet implemented),
+  attempt/NEW-BEST UI layer.
