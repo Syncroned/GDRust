@@ -28,7 +28,7 @@ Implemented and test-covered:
 - Oracle-validated yellow/pink/gravity jump pads and rings, imported from real level object data (rings currently at 1e-5 trace tolerance).
 - Differential trace comparison infrastructure with first-divergence and accumulated/maximum deviation reporting.
 - Headless `wgpu` offscreen capture foundation with PNG readback.
-- Oracle-validated extended jump orbs, red pads, non-platformer dash-orb hold/release behavior and dash-stop modifiers; platformer cube dash force, rotation, Speed, End Boost, Max Duration, Stop Slide and Allow Collide wall interaction are additionally oracle-validated.
+- Oracle-validated extended jump orbs, red pads, non-platformer dash-orb hold/release behavior and dash-stop modifiers; platformer cube dash force, rotation, Speed, End Boost, Max Duration, Stop Slide and Allow Collide wall interaction are additionally oracle-validated, with horizontal cross-mode platformer dash behavior validated across all eight modes.
 - Oracle-validated mini-player solid collision and level-start mode/speed/mini/gravity application.
 - Uniform-grid static collision broad phase preserving narrow-phase object ordering.
 - Oracle-validated imperfect circular hazard collision with imported explicit/shared object radii.
@@ -46,7 +46,7 @@ Implemented and test-covered:
 Not implemented / not canonical yet:
 
 - Collision remains a first-pass oracle model; rectangular objects, circular hazards and several unrotated descending-slope cases are covered across cube and non-cube modes, but rotated/ceiling slopes, broader slope-input combinations, generalized endpoint behavior, platforms, moving objects, brick-destruction visual effects and much richer original collision semantics are missing.
-- Toggle orbs, rotated spider interaction variants, complete platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport behavior exists but lacks oracle validation.
+- Toggle orbs, rotated spider interaction variants, complete platformer mechanics, checkpoint respawn orchestration/dynamic-object restoration and most advanced 2.2 systems are missing; dual mode is oracle-validated only for foundational cube boundary, hazard, pad, solid, mini-portal and ship-portal cases rather than full object/mode interactions, and teleport orb ordering/repetition is oracle-validated but exact hitbox dimensions and secondary routing remain open.
 - Trigger execution is foundational only: basic move/rotate/scale/alpha/color/pulse/player-lock/area/toggle/spawn behavior exists, plus reconstruction-backed UISettings startup layout/collision removal, but gameplay-coupled triggers, exact pulse filtering/copy-channel behavior, tint oracle validation and trigger oracle validation generally are missing.
 - Camera behavior includes the oracle-validated stateful deadzone follow behavior for empty-level mode/input traces plus decompilation-backed camera zoom/offset/rotation trigger tweens, exact zoom target normalization/clamping, static/edge foundations shared by simulation and fixed-step rendering, runtime-camera synchronization of zoom/rotation/offset/shake trigger output, and exact Mode Camera state transitions and padding-scaled vertical deadzones, but free-mode/grid integration and exact camera easing/static/mode motion are missing.
 - Object rendering is partial and now includes foundational screen-space UI object anchoring above gameplay, but still lacks generated glow assets/validation, exact color inheritance, detail-separated executable batch ordering, child hierarchies, particles, camera effects, exact UI resizing/layer behavior and exact visual parity.
@@ -56,7 +56,7 @@ Not implemented / not canonical yet:
 
 ## Immediate priorities
 
-1. Resolve remaining oracle limitations for custom flying rings, dash custom behavior, rotated slopes and trigger execution.
+1. Resolve remaining oracle limitations for cross-mode custom dash behavior, rotated slopes and trigger execution.
 2. Implement rotated, ceiling and non-cube slope collision with validated probes.
 3. Extend trigger execution to color, area, lock and gameplay triggers, then complete their collision/rendering coupling.
 4. Extend oracle-validated dual behavior beyond cube empty-boundary probes; continue oracle-validated platformer sliding, broader slope-orientation and advanced collision response; implement checkpoint systems.

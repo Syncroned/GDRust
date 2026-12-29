@@ -820,6 +820,38 @@ impl GameplayKernel {
     }
 
 
+    fn start_noncube_platformer_dash(state: &mut PlayerState, ring: crate::world::JumpRing) {
+        let radians = -ring.rotation_degrees.to_radians();
+        let magnitude = ring.dash.speed * 5.77;
+        let mut force_x = radians.cos() * magnitude;
+        let mut force_y = radians.sin() * magnitude;
+        if state.upside_down {
+            std::mem::swap(&mut force_x, &mut force_y);
+        }
+        state.dash_force_x_per_frame = force_x;
+        state.dash_force_y_per_frame = force_y;
+        state.dash_end_boost = ring.dash.end_boost;
+        state.dash_max_duration = ring.dash.max_duration;
+        state.dash_elapsed_seconds = 0.0;
+        state.dash_stop_slide = ring.dash.stop_slide;
+        state.dash_allow_collide = ring.dash.allow_collide;
+        state.dash_slope = crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+        state.dashing = true;
+        state.velocity_y = force_y;
+        state.on_ground = false;
+    }
+
+    fn stop_noncube_platformer_dash(&mut self, state: &mut PlayerState) {
+        state.dashing = false;
+        if state.dash_stop_slide {
+            self.platformer_motion.stop_slide();
+        }
+        self.platformer_motion.x_velocity_per_frame *= state.dash_end_boost;
+        state.velocity_y *= state.dash_end_boost;
+        state.dash_force_x_per_frame *= state.dash_end_boost;
+        state.dash_force_y_per_frame *= state.dash_end_boost;
+    }
+
     /// Dash rings use the same pre-movement `pushButton` ordering as flying rings once
     /// contact has been registered on a prior update. Their immediate vertical pinning is
     /// observable on the activation tick, unlike ordinary impulse rings.
@@ -853,29 +885,41 @@ impl GameplayKernel {
         let Some(index) = activated_index else {
             return;
         };
-        match self.cube.rings[index].kind {
-            crate::world::RingKind::Dash => {
-                state.velocity_y = 0.0;
-                state.dash_slope = crate::world::nonplatformer_dash_slope(
-                    self.cube.rings[index].rotation_degrees,
-                );
-                state.dashing = true;
-            }
-            crate::world::RingKind::GravityDash => {
+        let ring = self.cube.rings[index];
+        if self.platformer_motion.enabled {
+            if ring.kind == crate::world::RingKind::GravityDash {
                 state.upside_down = !state.upside_down;
-                state.velocity_y = 0.0;
-                state.dash_slope = crate::world::nonplatformer_dash_slope(
-                    self.cube.rings[index].rotation_degrees,
-                );
-                state.dashing = true;
+                state.velocity_y *= 0.5;
             }
-            _ => unreachable!(),
+            Self::start_noncube_platformer_dash(state, ring);
+            self.platformer_motion.reset_friction_timing();
+            self.platformer_motion.start_slide();
+        } else {
+            match ring.kind {
+                crate::world::RingKind::Dash => {
+                    state.velocity_y = 0.0;
+                    state.dash_slope = crate::world::nonplatformer_dash_slope(
+                        ring.rotation_degrees,
+                    );
+                    state.dashing = true;
+                }
+                crate::world::RingKind::GravityDash => {
+                    state.upside_down = !state.upside_down;
+                    state.velocity_y = 0.0;
+                    state.dash_slope = crate::world::nonplatformer_dash_slope(
+                        ring.rotation_degrees,
+                    );
+                    state.dashing = true;
+                }
+                _ => unreachable!(),
+            }
+            state.on_ground = false;
         }
-        state.on_ground = false;
         self.noncube_ring_input_consumed = true;
         match self.active_mode {
             GameMode::Robot => self.robot.press_consumed = true,
             GameMode::Ball => self.ball.press_consumed = true,
+            GameMode::Spider => self.spider.press_consumed = true,
             _ => {}
         }
         self.noncube_touched_rings[index] = false;
@@ -1242,17 +1286,30 @@ impl GameplayKernel {
                 };
             }
             RingKind::Dash => {
-                state.velocity_y = 0.0;
-                state.dash_slope =
-                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
-                state.dashing = true;
+                if self.platformer_motion.enabled {
+                    Self::start_noncube_platformer_dash(state, ring);
+                    self.platformer_motion.reset_friction_timing();
+                    self.platformer_motion.start_slide();
+                } else {
+                    state.velocity_y = 0.0;
+                    state.dash_slope =
+                        crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+                    state.dashing = true;
+                }
             }
             RingKind::GravityDash => {
                 state.upside_down = !state.upside_down;
-                state.velocity_y = 0.0;
-                state.dash_slope =
-                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
-                state.dashing = true;
+                if self.platformer_motion.enabled {
+                    state.velocity_y *= 0.5;
+                    Self::start_noncube_platformer_dash(state, ring);
+                    self.platformer_motion.reset_friction_timing();
+                    self.platformer_motion.start_slide();
+                } else {
+                    state.velocity_y = 0.0;
+                    state.dash_slope =
+                        crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
+                    state.dashing = true;
+                }
             }
         }
         if mode == GameMode::Ufo {
@@ -1627,7 +1684,15 @@ impl GameplayKernel {
         input: InputState,
         dt_seconds: f64,
     ) {
-        if mode != GameMode::Cube && state.dashing && !input.jump_held {
+        if mode != GameMode::Cube && state.dashing && self.platformer_motion.enabled {
+            state.dash_elapsed_seconds += dt_seconds;
+            if !input.jump_held
+                || (state.dash_max_duration > 0.0
+                    && state.dash_elapsed_seconds > state.dash_max_duration)
+            {
+                self.stop_noncube_platformer_dash(state);
+            }
+        } else if mode != GameMode::Cube && state.dashing && !input.jump_held {
             state.dashing = false;
         }
         let noncube_dash_active = mode != GameMode::Cube && state.dashing;
@@ -1651,16 +1716,39 @@ impl GameplayKernel {
             GameMode::Swing => step_primary!(self.swing),
         }
         if noncube_dash_active && state.dashing {
-            // PlayerObject::update pins vertical velocity during a non-platformer dash.
-            // Mode kernels may integrate their ordinary vertical response first, but the
-            // original central movement pass replaces that displacement while the dash lasts.
-            state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
-            let radius = match mode {
-                GameMode::Wave => 10.0 * state.scale,
-                _ => 15.0 * state.scale,
-            };
-            state.y = state.y.clamp(90.0 + radius, 360.0 + radius);
-            state.velocity_y = 0.0;
+            if self.platformer_motion.enabled {
+                let dt_frames = dt_seconds * 60.0;
+                state.y = dash_start_y + state.dash_force_y_per_frame * dt_frames * 0.9;
+                state.velocity_y = state.dash_force_y_per_frame;
+                match mode {
+                    GameMode::Ship | GameMode::Ufo => {
+                        let floor_center_y = if mode == GameMode::Ship {
+                            self.ship.floor_center_y
+                        } else {
+                            self.ufo.floor_center_y
+                        } - 15.0 * (1.0 - state.scale);
+                        if state.dash_force_y_per_frame <= 0.0 && state.y <= floor_center_y {
+                            state.y = floor_center_y;
+                            state.on_ground = true;
+                        }
+                    }
+                    GameMode::Ball | GameMode::Robot | GameMode::Spider => {
+                        state.on_ground = false;
+                    }
+                    _ => {}
+                }
+            } else {
+                // PlayerObject::update pins vertical velocity during a non-platformer dash.
+                // Mode kernels may integrate their ordinary vertical response first, but the
+                // original central movement pass replaces that displacement while the dash lasts.
+                state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
+                let radius = match mode {
+                    GameMode::Wave => 10.0 * state.scale,
+                    _ => 15.0 * state.scale,
+                };
+                state.y = state.y.clamp(90.0 + radius, 360.0 + radius);
+                state.velocity_y = 0.0;
+            }
         }
     }
 

@@ -63,6 +63,7 @@ impl PhysicsKernel for WaveKernel {
             -frame_speed
         };
 
+        let x_before_movement = state.x;
         if self.platformer_motion.enabled {
             self.platformer_motion
                 .step(state, input, dt_seconds, self.speed_units_per_second);
@@ -70,10 +71,14 @@ impl PhysicsKernel for WaveKernel {
             let dx = (self.speed_units_per_second * dt_seconds) as f32;
             state.x = ((state.x as f32) + dx) as f64;
         }
-        let motion_frame_speed =
-            self.speed_units_per_second / 60.0 * if state.scale == 1.0 { 1.0 } else { 2.0 };
         let vertical_direction = if state.velocity_y >= 0.0 { 1.0 } else { -1.0 };
-        let dy = (motion_frame_speed * vertical_direction * dt_frames) as f32;
+        let dy = if self.platformer_motion.enabled {
+            ((state.x - x_before_movement) * vertical_direction) as f32
+        } else {
+            let motion_frame_speed =
+                self.speed_units_per_second / 60.0 * if state.scale == 1.0 { 1.0 } else { 2.0 };
+            (motion_frame_speed * vertical_direction * dt_frames) as f32
+        };
         state.y = ((state.y as f32) + dy) as f64;
 
         let point =
