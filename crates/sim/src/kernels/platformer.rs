@@ -180,12 +180,21 @@ impl PlatformerMotion {
             } else {
                 self.x_velocity_per_frame < signed_terminal
             };
-            if overshot_terminal && !self.slope_engaged {
+            if overshot_terminal && !self.slope_engaged && !self.sliding {
                 // The original does not hard-clamp at terminal speed. It applies a small
                 // held-input friction coefficient after overshoot, producing the observed
                 // bounded oscillation around the speed-table value. Platformer slope drag
                 // replaces this terminal correction while slope collision remains engaged.
                 self.x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
+            }
+            if self.sliding {
+                // Force sliding remains active while a direction is held. Input acceleration
+                // still appears only before terminal speed, while this friction is continuous;
+                // together they produce the original's alternating convergence near terminal.
+                self.x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
+                if self.x_velocity_per_frame.abs() < 0.5 {
+                    self.sliding = false;
+                }
             }
         }
         if self.slope_engaged {

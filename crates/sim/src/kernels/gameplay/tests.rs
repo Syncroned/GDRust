@@ -2758,6 +2758,57 @@
         }
     }
 
+    #[test]
+    fn platformer_force_block_with_right_input_matches_x64_trace() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            x: f64,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/platformer_force_block_input_right.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.force_objects.push(crate::world::ForceObject {
+            collision: crate::world::SolidBox::from_level_center(0.0, 15.0, 30.0, 30.0),
+            radius: 0.0,
+            rotation_degrees: 90.0,
+            force: 10.0,
+            min_force: 0.0,
+            max_force: 0.0,
+            relative: false,
+            use_range: false,
+            force_id: 0,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: false,
+                    player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: true,
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick x {} vs {}",
+                state.x,
+                sample.x
+            );
+        }
+    }
+
 #[test]
 fn platformer_vertical_force_matches_x64_airborne_trace() {
     #[derive(serde::Deserialize)]

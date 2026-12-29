@@ -1596,7 +1596,7 @@ impl GameplayKernel {
             let directional_harness_scale = if object.relative {
                 1.0
             } else {
-                0.866_024_037_3
+                0.866_025_340_684_486_8
             };
             total[0] += magnitude * angle.cos() * directional_harness_scale;
             total[1] += magnitude * angle.sin();
