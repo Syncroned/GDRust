@@ -11,6 +11,9 @@ cargo check --workspace
 cargo test --workspace --no-fail-fast
 cargo run -p gdrt -- inspect path/to/level.gmd
 cargo run -p gdrt -- objects path/to/level.gmd
+cargo run -p gdrt -- simulate path/to/level.gmd --ticks 5000
+cargo run -p gdrt -- bench path/to/level.gmd --runtime
+cargo run -p gdrt -- render-level path/to/level.gmd --assets path/to/assets --objects path/to/object.json --output out.png --ticks 800
 cargo run -p gdrt -- render-probe out.png
 ```
 
