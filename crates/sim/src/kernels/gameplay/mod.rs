@@ -176,6 +176,11 @@ fn collide_teleport_portals_for_mode(
                 }
             } else {
                 !context.touched[index]
+                    && (!context.secondary_player
+                        || matches!(
+                            active_mode,
+                            GameMode::Cube | GameMode::Ball | GameMode::Robot | GameMode::Spider
+                        ))
             };
             if !can_activate || !ordering_matches {
                 if !context.pre_movement {

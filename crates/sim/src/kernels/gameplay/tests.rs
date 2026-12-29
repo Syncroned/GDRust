@@ -4988,3 +4988,121 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             );
         }
     }
+
+    #[test]
+    fn matches_held_noncube_dual_teleport_orb_input_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            mode: String,
+            #[serde(rename = "orbY")]
+            orb_y: f64,
+            samples: Vec<Sample>,
+        }
+        #[derive(Deserialize)]
+        struct Sample {
+            tick: u64,
+            player1: PlayerSample,
+            player2: PlayerSample,
+        }
+        #[derive(Deserialize)]
+        struct PlayerSample {
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "upsideDown")]
+            upside_down: bool,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/held_noncube_dual_teleport_orb_input.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mode = match case.mode.as_str() {
+                "ship" => GameMode::Ship,
+                "ball" => GameMode::Ball,
+                "ufo" => GameMode::Ufo,
+                "wave" => GameMode::Wave,
+                "robot" => GameMode::Robot,
+                "spider" => GameMode::Spider,
+                "swing" => GameMode::Swing,
+                other => panic!("unknown mode {other}"),
+            };
+            let level = gd_level::parse_level_data("kA6,0;1,286,2,30,3,15;");
+            let collision = crate::StaticLevelCollision::from_level(&level);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.dual_portals = collision.dual_portals.clone();
+            kernel.teleport_portals.push(crate::level::TeleportPortal {
+                collision: SolidBox::from_level_center(100.0, case.orb_y, 36.0, 36.0),
+                target_x: Some(300.0),
+                target_y: Some(240.0),
+                target_candidates: Vec::new(),
+                preserve_entry_offset: false,
+                keep_x: false,
+                keep_y: false,
+                gravity_mode: 0,
+                smooth_camera_ease: false,
+                orb: true,
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, mode);
+            for tick in 1..=74_u64 {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: false,
+                        player2_jump_held: tick >= 20,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                let activation_tick = if mode == GameMode::Wave { 4 } else { 1 };
+                if tick >= activation_tick && tick <= 72 {
+                    let oracle_sample = case.samples.iter().find(|sample| sample.tick == tick).unwrap();
+                    let dual = state.dual_player.as_deref().unwrap();
+                    for (label, actual, expected) in [
+                        ("p1", (state.x, state.y, state.velocity_y), (oracle_sample.player1.x, oracle_sample.player1.y, oracle_sample.player1.vy)),
+                        ("p2", (dual.x, dual.y, dual.velocity_y), (oracle_sample.player2.x, oracle_sample.player2.y, oracle_sample.player2.vy)),
+                    ] {
+                        for (field, actual, expected) in [
+                            ("x", actual.0, expected.0),
+                            ("y", actual.1, expected.1),
+                            ("vy", actual.2, expected.2),
+                        ] {
+                            assert!(
+                                (actual - expected).abs() < 0.000_5,
+                                "{} tick{tick} {label} {field}: {actual} vs {expected}",
+                                case.mode
+                            );
+                        }
+                    }
+                    assert_eq!(state.upside_down, oracle_sample.player1.upside_down, "{} tick{tick} p1 gravity", case.mode);
+                    assert_eq!(dual.upside_down, oracle_sample.player2.upside_down, "{} tick{tick} p2 gravity", case.mode);
+                    assert_eq!(state.on_ground, oracle_sample.player1.on_ground, "{} tick{tick} p1 ground", case.mode);
+                    assert_eq!(dual.on_ground, oracle_sample.player2.on_ground, "{} tick{tick} p2 ground", case.mode);
+                }
+            }
+            let oracle_tick72 = case.samples.iter().find(|sample| sample.tick == 72).unwrap();
+            let dual = state.dual_player.as_deref().unwrap();
+            let near_target = |x: f64, y: f64| (x - 300.0).abs() < 5.0 && (y - 240.0).abs() < 20.0;
+            assert_eq!(
+                near_target(dual.x, dual.y),
+                near_target(oracle_tick72.player2.x, oracle_tick72.player2.y),
+                "{} held secondary teleport outcome: implementation ({}, {}), oracle ({}, {})",
+                case.mode,
+                dual.x,
+                dual.y,
+                oracle_tick72.player2.x,
+                oracle_tick72.player2.y
+            );
+        }
+    }
