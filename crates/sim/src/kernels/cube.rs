@@ -266,11 +266,15 @@ impl CubeKernel {
                         Self::ring_impulse(ring.kind, state.scale, state.upside_down);
                 }
                 RingKind::Dash => {
+                    state.dash_slope =
+                        crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                     state.dashing = true;
                 }
                 RingKind::GravityDash => {
                     state.upside_down = !state.upside_down;
                     state.velocity_y *= 0.5;
+                    state.dash_slope =
+                        crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                     state.dashing = true;
                 }
             }
@@ -600,6 +604,8 @@ impl PhysicsKernel for CubeKernel {
             self.dash_input_consumed = false;
         }
 
+        let dash_start_x = state.x;
+        let dash_start_y = state.y;
         if self.platformer_motion.enabled {
             self.platformer_motion
                 .set_slope_engaged(self.platformer_slope_engaged);
@@ -680,6 +686,8 @@ impl PhysicsKernel for CubeKernel {
         if (!self.ground_contact || self.on_slope) && !state.dashing {
             let dy = (state.velocity_y * dt_frames) as f32 * 0.9_f32;
             state.y = ((state.y as f32) + dy) as f64;
+        } else if state.dashing && !self.platformer_motion.enabled {
+            state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
         }
 
         let radius = 15.0 * state.scale;

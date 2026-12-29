@@ -53,6 +53,19 @@ pub fn player_outer_box(x: f64, y: f64) -> SolidBox {
     player_outer_box_scaled(x, y, 1.0)
 }
 
+/// Empirical non-platformer dash slope from the x64 2.2 executable. The original
+/// measures rotation in screen space but keeps horizontal dash travel forward, making
+/// the vertical slope `-sin(rotation) / abs(cos(rotation))`, limited to ±tan(70°).
+pub fn nonplatformer_dash_slope(rotation_degrees: f64) -> f64 {
+    let normalized = rotation_degrees.rem_euclid(360.0);
+    if (normalized % 180.0).abs() < 0.000_001 || (normalized % 180.0 - 180.0).abs() < 0.000_001 {
+        return 0.0;
+    }
+    let radians = normalized.to_radians();
+    let raw = -radians.sin() / radians.cos().abs();
+    raw.clamp(-70.0_f64.to_radians().tan(), 70.0_f64.to_radians().tan())
+}
+
 pub fn player_outer_box_scaled(x: f64, y: f64, scale: f64) -> SolidBox {
     SolidBox::from_internal_center(x, y, 30.0 * scale, 30.0 * scale)
 }

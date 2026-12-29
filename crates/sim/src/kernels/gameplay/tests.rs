@@ -1803,6 +1803,7 @@
                     ring_width,
                     ring_height,
                 ),
+                rotation_degrees: case.rotation,
                 ..crate::world::JumpRing::default()
             });
             let mut state = PlayerState {
@@ -1906,6 +1907,15 @@
     fn flying_dash_rings_match_machine_oracle_traces() {
         assert_flying_rings_match_machine_oracle_traces(
             include_str!("../../../../../fixtures/traces/flying_dash_rings.json"),
+            false,
+            |tick| (30..50).contains(&tick),
+        );
+    }
+
+    #[test]
+    fn rotated_dash_rings_match_machine_oracle_traces() {
+        assert_flying_rings_match_machine_oracle_traces(
+            include_str!("../../../../../fixtures/traces/rotated_dash_rings.json"),
             false,
             |tick| (30..50).contains(&tick),
         );

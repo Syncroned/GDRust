@@ -148,6 +148,9 @@ pub struct PlayerState {
     pub mini: bool,
     pub scale: f64,
     pub dashing: bool,
+    /// Vertical displacement per unit of horizontal travel while `dashing` in a
+    /// non-platformer mode. Zero is the ordinary horizontal dash.
+    pub dash_slope: f64,
     pub pad_boosted: bool,
     pub pad_gravity_suppressed: bool,
     pub on_ground: bool,
@@ -177,6 +180,7 @@ impl Default for PlayerState {
             mini: false,
             scale: 1.0,
             dashing: false,
+            dash_slope: 0.0,
             pad_boosted: false,
             pad_gravity_suppressed: false,
             on_ground: false,

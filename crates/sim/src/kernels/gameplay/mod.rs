@@ -781,11 +781,17 @@ impl GameplayKernel {
         match self.cube.rings[index].kind {
             crate::world::RingKind::Dash => {
                 state.velocity_y = 0.0;
+                state.dash_slope = crate::world::nonplatformer_dash_slope(
+                    self.cube.rings[index].rotation_degrees,
+                );
                 state.dashing = true;
             }
             crate::world::RingKind::GravityDash => {
                 state.upside_down = !state.upside_down;
                 state.velocity_y = 0.0;
+                state.dash_slope = crate::world::nonplatformer_dash_slope(
+                    self.cube.rings[index].rotation_degrees,
+                );
                 state.dashing = true;
             }
             _ => unreachable!(),
@@ -1234,11 +1240,15 @@ impl GameplayKernel {
             }
             RingKind::Dash => {
                 state.velocity_y = 0.0;
+                state.dash_slope =
+                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                 state.dashing = true;
             }
             RingKind::GravityDash => {
                 state.upside_down = !state.upside_down;
                 state.velocity_y = 0.0;
+                state.dash_slope =
+                    crate::world::nonplatformer_dash_slope(ring.rotation_degrees);
                 state.dashing = true;
             }
         }
@@ -1544,6 +1554,7 @@ impl GameplayKernel {
             state.dashing = false;
         }
         let noncube_dash_active = mode != GameMode::Cube && state.dashing;
+        let dash_start_x = state.x;
         let dash_start_y = state.y;
         macro_rules! step_primary {
             ($kernel:expr) => {{
@@ -1566,7 +1577,12 @@ impl GameplayKernel {
             // PlayerObject::update pins vertical velocity during a non-platformer dash.
             // Mode kernels may integrate their ordinary vertical response first, but the
             // original central movement pass replaces that displacement while the dash lasts.
-            state.y = dash_start_y;
+            state.y = dash_start_y + (state.x - dash_start_x) * state.dash_slope;
+            let radius = match mode {
+                GameMode::Wave => 10.0 * state.scale,
+                _ => 15.0 * state.scale,
+            };
+            state.y = state.y.clamp(90.0 + radius, 360.0 + radius);
             state.velocity_y = 0.0;
         }
     }
