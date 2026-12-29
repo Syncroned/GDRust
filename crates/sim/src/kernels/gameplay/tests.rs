@@ -3642,3 +3642,14 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             }
         }
     }
+    #[test]
+    fn player_command_543_clears_boost_latches() {
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.ship.red_ring_boosted = true;
+        kernel.secondary_ship.red_ring_boosted = true;
+        kernel.handle_player_command_543(true, false);
+        assert!(!kernel.ship.red_ring_boosted);
+        assert!(kernel.secondary_ship.red_ring_boosted);
+        kernel.handle_player_command_543(false, true);
+        assert!(!kernel.secondary_ship.red_ring_boosted);
+    }

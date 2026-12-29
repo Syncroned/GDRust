@@ -1678,6 +1678,20 @@ impl GameplayKernel {
         }
     }
 
+    /// Player Control key543 invokes `handlePlayerCommand(543)`: the original clears
+    /// the vertical boost state at player byte1858 and the horizontal platformer boost
+    /// state at byte2372. The horizontal state is the force/slide latch; the currently
+    /// modeled vertical boost state is the ship red-ring boost latch.
+    pub fn handle_player_command_543(&mut self, affect_primary: bool, affect_secondary: bool) {
+        self.stop_platformer_slide(affect_primary, affect_secondary);
+        if affect_primary {
+            self.ship.red_ring_boosted = false;
+        }
+        if affect_secondary {
+            self.secondary_ship.red_ring_boosted = false;
+        }
+    }
+
     fn apply_pending_force(&mut self, state: &mut PlayerState, dt_seconds: f64) {
         let [force_x, force_y] = self.force_pending;
         self.force_pending = [0.0, 0.0];
