@@ -552,6 +552,43 @@ impl TriggerScene {
                 }
             }
         }
+        // Legacy pre-2.0 headers carry colors as individual kS29..kS38 entries
+        // rather than the packed kS38 color-channel string. The mapping follows
+        // the original loading code: bg, ground, line, object channels 1/2/3,
+        // then player colors and misc channels.
+        if color_channels.is_empty() {
+            const LEGACY_COLOR_KEYS: &[(&str, i32)] = &[
+                ("kS29", 1000),
+                ("kS30", 1001),
+                ("kS31", 1002),
+                ("kS32", 1),
+                ("kS33", 2),
+                ("kS34", 3),
+                ("kS35", 1005),
+                ("kS36", 1006),
+                ("kS37", 4),
+                ("kS38", 1007),
+            ];
+            for (key, channel) in LEGACY_COLOR_KEYS {
+                let Some(field) = level.header.fields.iter().find(|field| field.key == *key)
+                else {
+                    continue;
+                };
+                let mut state = ColorChannelState::default();
+                let parts: Vec<&str> = field.value.split('_').collect();
+                for [part_key, value] in parts.as_chunks::<2>().0 {
+                    match *part_key {
+                        "1" => state.rgb[0] = value.parse::<f64>().unwrap_or(255.0) / 255.0,
+                        "2" => state.rgb[1] = value.parse::<f64>().unwrap_or(255.0) / 255.0,
+                        "3" => state.rgb[2] = value.parse::<f64>().unwrap_or(255.0) / 255.0,
+                        "5" => state.blend = *value == "1",
+                        "7" => state.opacity = value.parse().unwrap_or(1.0),
+                        _ => {}
+                    }
+                }
+                color_channels.insert(*channel, state);
+            }
+        }
         let mut objects = Vec::with_capacity(level.objects.len());
         let mut triggers = Vec::new();
         for object in &level.objects {
