@@ -776,3 +776,37 @@ at radius-on-slope height and slide down-face backward, confirming the snap itse
 is unchanged for vertical arrivals. The exact strip construction bytes from the ARM
 transcription (inset derivation, platformer +5 extension) still need x64 mapping;
 the strip port is the active implementation work.
+
+## Slope port integration plan (2026-12-29)
+
+`crates/sim/src/kernels/slope.rs` now contains the literal transcription of
+`collidedWithSlopeInternal` for static objects. Integration into the cube kernel
+proceeds in validated stages, each gated on the canonical platformer fixtures
+(shallow/wide end-to-end, steep through tick 98 must not regress):
+
+1. **Contact-persistence substitution**: replace the empirical strict-rising
+   platformer contact rule with the port's exact `bool_h`/`float_g` test
+   (`upsideMod*posY >= upsideMod*newPlayerY` clears contact unless
+   `bool_h && upsideMod*posY < upsideMod*(newPlayerY + float_g)`). This is the
+   mechanism that controls the crest re-contact cadence. Verify against steep
+   ticks 92-110.
+2. **Velocity-direction-relative slopeUphill**: the port computes
+   `goingLeft = platformerXVelocity < 0` per tick, inverting `slopeUphill` after
+   reversal — the release slide-back mechanics (release fixture diverges tick 84).
+3. **newPlayerY clamping**: replace the empirical snap with the exact
+   `slopeYPos + (playerRadOnSlope - newSlopeScalar) * (floorTop ? -1 : 1)` plus
+   bool_f/bool_e clamping at the bounding-box ends. Note playerRadOnSlope is
+   `radius / cos(angle)`, slightly larger than the radius — the surface line
+   target differs from the current implementation by the cos factor.
+4. **unk3d0 stationary gate**: skip collision when the snap target is unchanged
+   tick-over-tick — interacts with the cap clamp region.
+5. **hitGround response**: zero vertical velocity on snap, preserve fast-fall
+   velocity when `upsideMod*oldVelocity > upsideMod*5`, halve platformer
+   horizontal velocity when angle > 40 and oldVelocity < -5.
+6. **Pre-slope strips**: side strips and the exact inset bytes
+   (this+1970/1971/2336) remain unmapped; the top strip is implemented. The
+   ARM/x64 byte mapping needs the x64 disassembly of preSlopeCollision at
+   binary RVA 0x502570 vicinity.
+7. **Descending-ceiling branch** (slopeUpsideDown true path) is transcribed but
+   unvalidated; the hazard-death sub-branches are simplified and need the x64
+   death-flag verification before enabling.
