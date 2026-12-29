@@ -12,6 +12,7 @@ pub struct SpiderKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub(crate) press_consumed: bool,
+    pub black_ring_clamp_grace: bool,
     previous_jump_held: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
@@ -33,6 +34,7 @@ impl SpiderKernel {
             floor_center_y: 103.5,
             ceiling_center_y: 346.5,
             press_consumed: false,
+            black_ring_clamp_grace: false,
             previous_jump_held: false,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
@@ -94,7 +96,11 @@ impl PhysicsKernel for SpiderKernel {
             self.press_consumed = false;
         }
         self.previous_jump_held = input.jump_held;
-        state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+        if self.black_ring_clamp_grace {
+            self.black_ring_clamp_grace = false;
+        } else {
+            state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+        }
 
         if self.platformer_motion.enabled {
             self.platformer_motion

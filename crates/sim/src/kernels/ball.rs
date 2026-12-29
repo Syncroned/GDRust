@@ -13,6 +13,7 @@ pub struct BallKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub press_consumed: bool,
+    pub black_ring_clamp_grace: bool,
     previous_jump_held: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
@@ -33,6 +34,7 @@ impl BallKernel {
             floor_center_y: 105.0,
             ceiling_center_y: 315.0,
             press_consumed: false,
+            black_ring_clamp_grace: false,
             previous_jump_held: false,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
@@ -88,7 +90,11 @@ impl PhysicsKernel for BallKernel {
                     + if state.upside_down { 0.1293 * state.gravity_multiplier } else { -0.1293 * state.gravity_multiplier },
             );
         }
-        state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+        if self.black_ring_clamp_grace {
+            self.black_ring_clamp_grace = false;
+        } else {
+            state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
+        }
         if !input.jump_held {
             self.press_consumed = false;
         }

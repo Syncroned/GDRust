@@ -13,6 +13,7 @@ pub struct RobotKernel {
     pub gravity_per_frame: f64,
     pub floor_center_y: f64,
     pub press_consumed: bool,
+    pub black_ring_clamp_grace: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
     boost_ticks: u32,
@@ -34,6 +35,7 @@ impl RobotKernel {
             gravity_per_frame: 0.776,
             floor_center_y: 105.0,
             press_consumed: false,
+            black_ring_clamp_grace: false,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
             boost_ticks: 0,
@@ -92,7 +94,9 @@ impl PhysicsKernel for RobotKernel {
             self.press_consumed = false;
             self.boost_ticks = 67;
         }
-        if state.upside_down {
+        if self.black_ring_clamp_grace {
+            self.black_ring_clamp_grace = false;
+        } else if state.upside_down {
             state.velocity_y = state.velocity_y.min(15.0);
         } else {
             state.velocity_y = state.velocity_y.max(-15.0);

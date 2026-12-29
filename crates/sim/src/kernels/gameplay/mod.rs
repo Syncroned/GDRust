@@ -881,9 +881,15 @@ impl GameplayKernel {
         self.noncube_touched_rings[index] = false;
     }
 
-    fn apply_noncube_ring(&mut self, index: usize, state: &mut PlayerState) {
+    fn apply_noncube_ring(
+        &mut self,
+        index: usize,
+        state: &mut PlayerState,
+        allow_black_clamp_grace: bool,
+    ) {
         let ring = self.cube.rings[index];
         use crate::world::RingKind;
+        let pre_activation_velocity = state.velocity_y;
         let magnitude = crate::world::ring_jump_magnitude(
             ring.kind,
             self.active_mode,
@@ -928,6 +934,17 @@ impl GameplayKernel {
                 state.dashing = true;
             }
         }
+        if allow_black_clamp_grace
+            && ring.kind == RingKind::Black
+            && pre_activation_velocity * state.velocity_y < 0.0
+        {
+            match self.active_mode {
+                GameMode::Robot => self.robot.black_ring_clamp_grace = true,
+                GameMode::Ball => self.ball.black_ring_clamp_grace = true,
+                GameMode::Spider => self.spider.black_ring_clamp_grace = true,
+                _ => {}
+            }
+        }
         state.on_ground = false;
         self.noncube_ring_input_consumed = true;
         match self.active_mode {
@@ -967,7 +984,7 @@ impl GameplayKernel {
             {
                 continue;
             }
-            self.apply_noncube_ring(index, state);
+            self.apply_noncube_ring(index, state, false);
             break;
         }
     }
@@ -1013,7 +1030,7 @@ impl GameplayKernel {
             {
                 continue;
             }
-            self.apply_noncube_ring(index, state);
+            self.apply_noncube_ring(index, state, !fresh_press);
             break;
         }
     }
