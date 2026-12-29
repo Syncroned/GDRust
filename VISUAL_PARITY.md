@@ -88,3 +88,7 @@ Runtime-generated additive glow silhouettes are now synthesized for object glow 
 Background/Ground/MiddleGround triggers3029–3031 now update runtime environment IDs from key533. The renderer uses triggered background/ground IDs after pre-simulation, falling back to header values when no trigger fired. MiddleGround state is tracked but a middleground layer renderer, transition timing and activation oracle validation remain missing.
 
 Hide Player1612 and Show Player1613 now control runtime player visibility, including renderer omission after pre-simulation. Exact dual-player routing, transition ordering and oracle validation remain open.
+
+### Camera shake foundation
+
+Camera shake trigger 1520 is imported with duration/strength/interval keys 10/75/84, capped at strength 100, advanced deterministically and composited into the rendered camera offset. The noise sequence is a deterministic reconstruction rather than the original process-global `rand()` sequence; exact frame-update timing and randomized sign-mode behavior remain unvalidated.
