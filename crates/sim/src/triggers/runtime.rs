@@ -204,6 +204,13 @@ struct CameraShake {
     noise_index: u64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GravityEvent {
+    pub multiplier: f64,
+    pub affect_primary: bool,
+    pub affect_secondary: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct TriggerRuntime {
     pub scene: TriggerScene,
@@ -228,7 +235,7 @@ pub struct TriggerRuntime {
     pub middleground_id: i32,
     pub player_visible: bool,
     death_actions: Vec<(i32, bool, Vec<i32>)>,
-    pub gravity_events: Vec<f64>,
+    pub gravity_events: Vec<GravityEvent>,
     pub end_events: usize,
     pub reset_events: Vec<i32>,
     pub time_warp_events: Vec<f64>,
@@ -1281,7 +1288,11 @@ impl TriggerRuntime {
                 );
             }
             TriggerKind::Gravity => {
-                self.gravity_events.push(trigger.gravity_multiplier);
+                self.gravity_events.push(GravityEvent {
+                    multiplier: trigger.gravity_multiplier,
+                    affect_primary: trigger.gravity_single_player_key || !trigger.gravity_player1_key,
+                    affect_secondary: !trigger.gravity_single_player_key && !trigger.gravity_player2_key,
+                });
             }
             TriggerKind::End => {
                 self.end_events += 1;

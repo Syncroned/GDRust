@@ -125,8 +125,15 @@ impl LevelRuntime {
         if let Some(position) = self.trigger_runtime.camera_edge_position(4) {
             self.camera.y = self.camera.y.max(position[1] as f32);
         }
-        for multiplier in self.trigger_runtime.gravity_events.drain(..) {
-            self.player.gravity_multiplier = multiplier.max(0.0);
+        for event in self.trigger_runtime.gravity_events.drain(..) {
+            if event.affect_primary {
+                self.player.gravity_multiplier = event.multiplier;
+            }
+            if event.affect_secondary
+                && let Some(secondary) = self.player.dual_player.as_mut()
+            {
+                secondary.gravity_multiplier = event.multiplier;
+            }
         }
         for time_mod in self.trigger_runtime.time_warp_events.drain(..) {
             self.time_warp = time_mod;
@@ -410,6 +417,37 @@ mod tests {
         );
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.gravity_multiplier, 0.5);
+    }
+
+    #[test]
+    fn gravity_trigger_uses_original_multiplier_clamps_and_player_selectors() {
+        for (properties, expected_primary, expected_secondary) in [
+            ("", 0.1, 0.1),
+            (",148,3", 2.0, 2.0),
+            (",148,0.5,201,1", 0.5, 1.0),
+            (",148,0.5,138,1", 1.0, 0.5),
+            (",148,0.5,200,1", 0.5, 1.0),
+        ] {
+            let scene = TriggerScene::from_level(&parse_level_data(&format!(
+                "kA6,0;1,2066,2,-10,3,0{properties};"
+            )));
+            let mut runtime = LevelRuntime::new(
+                PlayerState {
+                    y: 105.0,
+                    dual_active: true,
+                    dual_player: Some(Box::new(PlayerState::default())),
+                    ..PlayerState::default()
+                },
+                GameplayKernel::normal_speed(),
+                TriggerRuntime::new(scene),
+            );
+            runtime.step(InputState::default(), 1.0 / 240.0);
+            assert_eq!(runtime.player.gravity_multiplier, expected_primary);
+            assert_eq!(
+                runtime.player.dual_player.as_ref().unwrap().gravity_multiplier,
+                expected_secondary
+            );
+        }
     }
 
     #[test]

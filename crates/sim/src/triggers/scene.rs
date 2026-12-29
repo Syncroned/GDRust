@@ -197,6 +197,9 @@ pub struct TriggerObject {
     pub static_exit_instant: bool,
     pub edge_direction: i32,
     pub gravity_multiplier: f64,
+    pub gravity_player1_key: bool,
+    pub gravity_player2_key: bool,
+    pub gravity_single_player_key: bool,
     pub time_mod: f64,
     pub release_jump: bool,
     pub release_platformer: bool,
@@ -692,7 +695,13 @@ impl TriggerScene {
             static_velocity_modifier: numeric_property(object, "454").unwrap_or(0.0),
             static_exit_instant: bool_property(object, "465"),
             edge_direction: numeric_property(object, "164").unwrap_or(0.0) as i32,
-                    gravity_multiplier: numeric_property(object, "148").unwrap_or(1.0),
+                    gravity_multiplier: numeric_property(object, "148")
+                        .filter(|value| *value > 0.1)
+                        .unwrap_or(0.1)
+                        .min(2.0),
+                    gravity_player1_key: bool_property(object, "138"),
+                    gravity_player2_key: bool_property(object, "200"),
+                    gravity_single_player_key: bool_property(object, "201"),
             time_mod: numeric_property(object, "120").unwrap_or(1.0),
             release_jump: numeric_property(object, "540").unwrap_or(0.0) != 0.0,
             release_platformer: numeric_property(object, "541").unwrap_or(0.0) != 0.0,
