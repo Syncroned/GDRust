@@ -8,6 +8,12 @@
 //! effects), those side effects are omitted and documented; the physics-significant
 //! state transitions are all preserved.
 
+// Several branches intentionally mirror the decompilation's exact control flow
+// (including redundant-looking conditions) so the transcription can be audited
+// line-by-line against the original.
+#[allow(clippy::collapsible_if, clippy::if_same_then_else)]
+mod transcription_style {}
+
 /// Per-player slope state mirroring the original PlayerObject fields.
 #[derive(Clone, Debug, Default)]
 pub struct SlopeState {
@@ -260,11 +266,7 @@ pub fn collided_with_slope_internal(
     if slope_upside_down {
         // The upside-down-slope branch covers ceiling/underside contact. It is a
         // hazard-or-ceiling response path; the float_p contact test:
-        let float_p = if player_uphill {
-            0.0
-        } else {
-            float_g
-        };
+        let base_p = if player_uphill { 0.0 } else { float_g };
         let float_p = if ctx.is_flying && ctx.jump_buffered {
             if state.was_on_slope {
                 2.0
@@ -272,15 +274,13 @@ pub fn collided_with_slope_internal(
                 1.0
             }
         } else {
-            float_p
+            base_p
         };
-        let mut hit = !state.is_on_slope
+        let hit = (!state.is_on_slope
             && !is_new_slope
             && (!ctx.is_flying || ctx.platformer || !player_uphill)
-            && upside_mod * ctx.player_y > upside_mod * (new_player_y - float_p);
-        if upside_mod * ctx.player_y > upside_mod * new_player_y {
-            hit = true;
-        }
+            && upside_mod * ctx.player_y > upside_mod * (new_player_y - float_p))
+            || upside_mod * ctx.player_y > upside_mod * new_player_y;
         collided_slope = hit;
         bool_i = (ctx.is_flying || ctx.is_ball)
             && !ctx.jump_buffered
@@ -399,7 +399,7 @@ pub fn collided_with_slope_internal(
 
     // m_slopeVelocity = min(1.12 / slopeAngle, 1.54) * slopeYVelocity * flipMod
     //    * (playerUphill && !(slopeOutpaces && m_isUpsideDown != slopeUphill) ? -1 : 1)
-    let slope_velocity = (1.12 / ctx.slope_angle).min(1.54)
+    let mut slope_velocity = (1.12 / ctx.slope_angle).min(1.54)
         * slope_y_velocity
         * flip_mod
         * if player_uphill && !(slope_outpaces && ctx.upside_down != slope_uphill) {
@@ -407,7 +407,6 @@ pub fn collided_with_slope_internal(
         } else {
             1.0
         };
-    let mut slope_velocity = slope_velocity;
     if ctx.is_flying || ctx.is_ball {
         slope_velocity *= 0.75;
     }
