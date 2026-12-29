@@ -128,13 +128,21 @@ fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i
     let mut channels = std::collections::HashMap::new();
     for channel in 1..=1012 {
         let state = runtime.color_channel(channel);
+        let mut rgb = state.rgb;
+        if !runtime.scene.color_channels.contains_key(&channel) {
+            if channel == 1005 {
+                rgb = [175.0 / 255.0, 1.0, 0.0];
+            } else if channel == 1006 {
+                rgb = [0.0, 1.0, 1.0];
+            }
+        }
         channels.insert(
             channel,
             RenderChannel {
                 rgba: [
-                    state.rgb[0] as f32,
-                    state.rgb[1] as f32,
-                    state.rgb[2] as f32,
+                    rgb[0] as f32,
+                    rgb[1] as f32,
+                    rgb[2] as f32,
                     state.opacity as f32,
                 ],
                 blend: state.blend,
@@ -875,8 +883,14 @@ if trigger_runtime.player_visible {
             &library,
             render_state,
             player_layer,
-            [185.0 / 255.0, 0.0, 1.0, 1.0],
-            [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],
+            color_channels
+                .get(&1005)
+                .map(|channel| channel.rgba)
+                .unwrap_or([175.0 / 255.0, 1.0, 0.0, 1.0]),
+            color_channels
+                .get(&1006)
+                .map(|channel| channel.rgba)
+                .unwrap_or([0.0, 1.0, 1.0, 1.0]),
         );
     }
 }
@@ -1005,6 +1019,28 @@ mod tests {
         assert_eq!(rgba[0], 1.0);
         assert_eq!(rgba[1], 0.0);
         assert_eq!(rgba[2], 0.0);
+    }
+
+
+    #[test]
+    fn undefined_player_channels_use_geometry_dash_default_colors() {
+        let level = gd_level::parse_level_data("kA6,0;");
+        let runtime = gd_sim::TriggerRuntime::new(gd_sim::TriggerScene::from_level(&level));
+        let channels = level_color_channels(&runtime);
+        let primary = channels.get(&1005).unwrap().rgba;
+        let secondary = channels.get(&1006).unwrap().rgba;
+        assert!((primary[0] - 175.0 / 255.0).abs() < 0.000_001);
+        assert_eq!(primary[1], 1.0);
+        assert_eq!(primary[2], 0.0);
+        assert_eq!(secondary, [0.0, 1.0, 1.0, 1.0]);
+
+        let custom = gd_level::parse_level_data("kS38,1_12_2_34_3_56_6_1005;");
+        let runtime = gd_sim::TriggerRuntime::new(gd_sim::TriggerScene::from_level(&custom));
+        let channels = level_color_channels(&runtime);
+        let primary = channels.get(&1005).unwrap().rgba;
+        assert!((primary[0] - 12.0 / 255.0).abs() < 0.000_001);
+        assert!((primary[1] - 34.0 / 255.0).abs() < 0.000_001);
+        assert!((primary[2] - 56.0 / 255.0).abs() < 0.000_001);
     }
 
     #[test]

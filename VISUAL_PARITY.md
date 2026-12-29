@@ -17,14 +17,14 @@ Implemented:
 - Initial background/ground color-channel rendering.
 - Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
-- Layered player icon compositing for cube/ship/UFO/ball/wave/swing primary, secondary and white detail frames, including reconstructed ship/UFO cube riders; robot/spider currently use the cube fallback pending animated composite sprites.
+- Layered player icon compositing for cube/ship/UFO/ball/wave/swing primary, secondary and white detail frames, including reconstructed ship/UFO cube riders and level/player color channels1005/1006 with reconstructed default green/cyan fallback colors; robot/spider currently use the cube fallback pending animated composite sprites.
 - Camera zoom, offset and rotation transform support in the sprite projection path, coupled to fixed-step trigger execution in `render-level`; foundational static-camera centering and edge-camera clamps use the same runtime constraints as simulation.
 - Foundational 2.2 UISettings object layout: target/reference groups, center and edge anchoring, group-parent deltas, screen-space projection above gameplay, and removal of UI objects from collision.
 
 Not implemented / incomplete:
 
 - Generated `_glow_` atlas frames are absent from the currently available comparison assets, so additive glow support is structurally implemented but not yet validated visually.
-- Exact color-channel inheritance, player colors, trigger-driven channel overrides, lightness adjustment, copy-channel pulse interactions and exact area-tint ordering.
+- Exact color-channel inheritance, trigger-driven player-color override edge cases, lightness adjustment, copy-channel pulse interactions and exact area-tint ordering.
 - Generated object glow, child-object hierarchies, animations and editor-specific decorations.
 - Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.
 - Moving objects and trigger-driven visual state.
