@@ -1793,6 +1793,45 @@
     }
 
     #[test]
+    fn mini_ship_unrotated_descending_slope_matches_oracle_trace() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u32,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/ship_mini_slope45_downhill.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
+        kernel.cube.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            mini: true,
+            scale: 0.6,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            assert!((state.x - sample.x).abs() < 0.000_2, "tick {} x {} vs {}", sample.tick, state.x, sample.x);
+            assert!((state.y - sample.y).abs() < 0.000_2, "tick {} y {} vs {}", sample.tick, state.y, sample.y);
+            assert!((state.velocity_y - sample.vy).abs() < 0.000_2, "tick {} vy {} vs {}", sample.tick, state.velocity_y, sample.vy);
+            assert_eq!(state.on_ground, sample.on_ground, "tick {} ground", sample.tick);
+        }
+    }
+
+    #[test]
     fn flying_ring_does_not_activate_on_first_contact_press() {
         let mut kernel = GameplayKernel::normal_speed();
         kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
