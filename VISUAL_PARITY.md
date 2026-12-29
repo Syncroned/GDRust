@@ -19,6 +19,7 @@ Implemented:
 - Dedicated additive blending pipeline for metadata glow roles and channel blending flags using the original `GL_SRC_ALPHA, GL_ONE` blend behavior.
 - Player cube sprite composited at the initial state in static probe renders.
 - Camera zoom, offset and rotation transform support in the sprite projection path, coupled to fixed-step trigger execution in `render-level`; foundational static-camera centering and edge-camera clamps use the same runtime constraints as simulation.
+- Foundational 2.2 UISettings object layout: target/reference groups, center and edge anchoring, group-parent deltas, screen-space projection above gameplay, and removal of UI objects from collision.
 
 Not implemented / incomplete:
 
@@ -29,7 +30,7 @@ Not implemented / incomplete:
 - Moving objects and trigger-driven visual state.
 - Background/ground sprite geometry, parallax, line details and texture variation.
 - Exact camera-trigger composition with the follow camera, static-camera exits and free-object camera modes.
-- Particles, trails, screen effects, UI, text and editor/helper rendering.
+- Particles, trails, screen effects, exact UI layering/resizing behavior, text spacing and editor/helper rendering.
 - Automated screenshot alignment, perceptual comparison and categorized pixel-difference reports.
 
 ## Asset policy
@@ -88,6 +89,11 @@ Runtime-generated additive glow silhouettes are now synthesized for object glow 
 Background/Ground/MiddleGround triggers3029–3031 now update runtime environment IDs from key533. The renderer uses triggered background/ground IDs after pre-simulation, falling back to header values when no trigger fired. MiddleGround state is tracked but a middleground layer renderer, transition timing and activation oracle validation remain missing.
 
 Hide Player1612 and Show Player1613 now control runtime player visibility, including renderer omission after pre-simulation. The renderer now emits both primary and dual companion mode icons when a dual player exists, with per-player position, mode frame, mini scale, gravity flip and visual rotation. Exact player2 color ownership, Hide/Show dual-player routing, transition ordering and oracle validation remain open.
+
+
+### UI object foundation
+
+UISettings object 3613 now reconstructs the decompiled startup positioning pass for group 51 relative to the main object in group 71. Keys 385/386 select automatic, center or edge anchoring; keys 387/388 apply the reconstructed screen-scale factors. Group parents anchor first and propagate their delta to the rest of the group. Positioned UI objects are removed from physical collision and rendered in screen space above the gameplay layer, independent of camera pan/zoom/rotation/mirroring. This is reconstruction-backed and unit-tested, but exact multi-display resizing, nested/group-edge cases, UI animations and executable-oracle validation remain incomplete.
 
 ### Camera shake foundation
 

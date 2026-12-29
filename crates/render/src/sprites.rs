@@ -20,6 +20,8 @@ pub struct SpriteInstance {
     pub flip_x: bool,
     pub flip_y: bool,
     pub tint: [f32; 4],
+    /// UILayer screen-space coordinates rather than camera-transformed world coordinates.
+    pub screen_space: bool,
     /// GD additive glow blending (`GL_SRC_ALPHA, GL_ONE`) rather than normal alpha blending.
     pub additive: bool,
 }
@@ -361,19 +363,26 @@ fn push_sprite_vertices(
         let zoom = camera.zoom.max(0.05);
         let center_x = viewport_width as f32 * 0.5;
         let center_y = viewport_height as f32 * 0.5;
-        let px = (wx - camera.x - camera.offset_x) * scale_x * zoom + center_x;
-        let py_up = (wy - camera.y - camera.offset_y) * scale_y * zoom + center_y;
-        let rotation = -camera.rotation_degrees.to_radians();
-        let (rotation_sin, rotation_cos) = rotation.sin_cos();
-        let rotated_x = (px - center_x) * rotation_cos - (py_up - center_y) * rotation_sin + center_x;
-        let rotated_y = (px - center_x) * rotation_sin + (py_up - center_y) * rotation_cos + center_y;
-        let screen_x = if camera.mirrored {
-            viewport_width as f32 - rotated_x
+        let (screen_x, screen_y) = if instance.screen_space {
+            (wx * scale_x, wy * scale_y)
         } else {
-            rotated_x
+            let px = (wx - camera.x - camera.offset_x) * scale_x * zoom + center_x;
+            let py_up = (wy - camera.y - camera.offset_y) * scale_y * zoom + center_y;
+            let rotation = -camera.rotation_degrees.to_radians();
+            let (rotation_sin, rotation_cos) = rotation.sin_cos();
+            let rotated_x =
+                (px - center_x) * rotation_cos - (py_up - center_y) * rotation_sin + center_x;
+            let rotated_y =
+                (px - center_x) * rotation_sin + (py_up - center_y) * rotation_cos + center_y;
+            let screen_x = if camera.mirrored {
+                viewport_width as f32 - rotated_x
+            } else {
+                rotated_x
+            };
+            (screen_x, rotated_y)
         };
         let ndc_x = screen_x / viewport_width as f32 * 2.0 - 1.0;
-        let ndc_y = 1.0 - (viewport_height as f32 - rotated_y) / viewport_height as f32 * 2.0;
+        let ndc_y = 1.0 - (viewport_height as f32 - screen_y) / viewport_height as f32 * 2.0;
         vertices.push(Vertex {
             position: [ndc_x, ndc_y],
             uv: [u, v],
@@ -410,6 +419,7 @@ mod tests {
             flip_x: false,
             flip_y: false,
             tint: [1.0; 4],
+            screen_space: false,
             additive: false,
         }
     }
@@ -436,6 +446,23 @@ mod tests {
             vertices[2].position[0],
             vertices[1].position[0]
         );
+    }
+
+    #[test]
+    fn screen_space_ui_ignores_camera_transform() {
+        let mut ui = instance(284.8, 160.0);
+        ui.screen_space = true;
+        let mut camera = camera();
+        camera.x = 500.0;
+        camera.y = 200.0;
+        camera.rotation_degrees = 90.0;
+        camera.mirrored = true;
+        let mut vertices = Vec::new();
+        push_sprite_vertices(&mut vertices, ui, camera, 570, 320, 570.0 / 569.6, 1.0);
+        let mean_x = vertices.iter().map(|vertex| vertex.position[0]).sum::<f32>() / 6.0;
+        let mean_y = vertices.iter().map(|vertex| vertex.position[1]).sum::<f32>() / 6.0;
+        assert!(mean_x.abs() < 0.02, "mean_x={mean_x}");
+        assert!(mean_y.abs() < 0.02, "mean_y={mean_y}");
     }
 
     #[test]

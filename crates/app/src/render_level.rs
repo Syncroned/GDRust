@@ -13,7 +13,7 @@ use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_level::LevelPackage;
 use gd_sim::{
     FollowCamera, GameMode, GameplayKernel, HsvAdjust, InputState, PhysicsKernel, PlayerState,
-    StaticLevelCollision, TriggerRuntime, TriggerScene, transform_color,
+    StaticLevelCollision, TriggerRuntime, TriggerScene, compute_ui_layout, transform_color,
 };
 
 use super::{
@@ -267,6 +267,7 @@ let scene_objects: HashMap<usize, _> = trigger_runtime
     .iter()
     .map(|object| (object.ordinal, object))
     .collect();
+let ui_layout = compute_ui_layout(&package.level);
 let mut render_objects = Vec::new();
 let mut text_objects = Vec::new();
 for object in &package.level.objects {
@@ -287,7 +288,9 @@ for object in &package.level.objects {
     {
         continue;
     }
-    if let (Some(x), Some(y)) = (object.x(), object.y()) {
+    if !ui_layout.ordinals.contains(&object.ordinal)
+        && let (Some(x), Some(y)) = (object.x(), object.y())
+    {
         let (x, y) = scene_objects.get(&object.ordinal).map_or((x, y), |scene_object| {
             (
                 x + scene_object.move_offset[0] as f32 + scene_object.area_move[0] as f32,
@@ -400,16 +403,25 @@ for object in text_objects {
                     .unwrap_or(1.0) as f32
         }) * scene_object.area_opacity as f32
     });
+    let ui_position = ui_layout.positions.get(&object.ordinal).copied();
+    let [base_x, base_y] = ui_position.unwrap_or([
+        object.x().unwrap_or(0.0),
+        object.y().unwrap_or(0.0) + 90.0,
+    ]);
     let channel = object_channel(object, "21", 1);
     sprite_items.push((
-        object_depths(914, object_channel(object, "24", 3), false, false, false).0,
+        if ui_position.is_some() {
+            10_000
+        } else {
+            object_depths(914, object_channel(object, "24", 3), false, false, false).0
+        },
         object_channel(object, "25", 0),
         object.ordinal,
         false,
         SpriteInstance {
             texture,
-            center_x: object.x().unwrap_or(0.0) + dynamic_position[0],
-            center_y: object.y().unwrap_or(0.0) + 90.0 + dynamic_position[1],
+            center_x: base_x + dynamic_position[0],
+            center_y: base_y + dynamic_position[1],
             width: image.width() as f32 / font.quality() as f32 * scale_x.abs(),
             height: image.height() as f32 / font.quality() as f32 * scale_y.abs(),
             rotation_degrees: object.rotation_degrees() + dynamic_rotation,
@@ -424,6 +436,7 @@ for object in text_objects {
                 tint[3] *= dynamic_opacity;
                 tint
             },
+            screen_space: ui_position.is_some(),
             additive: false,
         },
     ));
@@ -477,6 +490,8 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
             (y - scene_object.y) as f32,
         ]
     });
+    let ui_position = ui_layout.positions.get(&object.ordinal).copied();
+    let [base_x, base_y] = ui_position.unwrap_or([x, level_y + 90.0]);
     let object_rotation = object.rotation_degrees()
         + scene_object
             .map_or(0.0, |scene_object| scene_object.visual_rotation_offset() as f32);
@@ -517,7 +532,9 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
         let rotated_center_y = local_center_x * x_axis_angle.sin()
             + local_center_y * y_axis_angle.cos();
         let detail = part.role == "detail";
-        let depth = if detail {
+        let depth = if ui_position.is_some() {
+            10_000
+        } else if detail {
             detail_depth.unwrap_or(main_depth)
         } else {
             main_depth
@@ -529,8 +546,8 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
             detail,
             SpriteInstance {
                 texture,
-                center_x: x + dynamic_position[0] + rotated_center_x,
-                center_y: level_y + 90.0 + dynamic_position[1] + rotated_center_y,
+                center_x: base_x + dynamic_position[0] + rotated_center_x,
+                center_y: base_y + dynamic_position[1] + rotated_center_y,
                 width: frame_width * object_scale_x.abs() * part.sx.abs(),
                 height: frame_height * object_scale_y.abs() * part.sy.abs(),
                 rotation_degrees: object_rotation + part.rot,
@@ -547,6 +564,7 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                     tint[3] *= object_alpha;
                     tint
                 },
+                screen_space: ui_position.is_some(),
                 additive: part.role == "glow"
                     || color_channels
                         .get(&part_channel(&part.role, primary_channel, secondary_channel))
@@ -614,6 +632,7 @@ if let Some(background_image) = background_image {
                 flip_x: false,
                 flip_y: false,
                 tint: background_tint,
+                screen_space: false,
                 additive: false,
             },
         );
@@ -632,6 +651,7 @@ instances.insert(
         flip_x: false,
         flip_y: false,
         tint: [0.0, 0.0, 0.0, 1.0],
+        screen_space: false,
         additive: false,
     },
 );
@@ -668,6 +688,7 @@ if let Some(ground_image) = ground_image {
                 flip_x: false,
                 flip_y: false,
                 tint: ground_tint,
+                screen_space: false,
                 additive: false,
             },
         );
@@ -686,6 +707,7 @@ if let Some(ground_image) = ground_image {
             flip_x: false,
             flip_y: false,
             tint: ground_tint,
+            screen_space: false,
             additive: false,
         },
     );
@@ -706,6 +728,7 @@ instances.insert(
             .get(&1002)
             .map(|channel| channel.rgba)
             .unwrap_or([1.0, 1.0, 1.0, 1.0]),
+        screen_space: false,
         additive: false,
     },
 );
@@ -741,6 +764,7 @@ if trigger_runtime.player_visible {
             flip_y: render_state.upside_down,
             // Reconstructed profile colours used by the reference viewer (game colours 13/24).
             tint: [185.0 / 255.0, 0.0, 1.0, 1.0],
+            screen_space: false,
             additive: false,
         });
         if render_state.mode == GameMode::Cube
@@ -758,11 +782,17 @@ if trigger_runtime.player_visible {
                 flip_x: false,
                 flip_y: render_state.upside_down,
                 tint: [125.0 / 255.0, 0.0, 125.0 / 255.0, 1.0],
+                screen_space: false,
                 additive: false,
             });
         }
     }
 }
+let (ui_instances, mut world_instances): (Vec<_>, Vec<_>) = instances
+    .into_iter()
+    .partition(|instance| instance.screen_space);
+world_instances.extend(ui_instances);
+let instances = world_instances;
 renderer.draw_sprites(
     &instances,
     CameraStateLike {

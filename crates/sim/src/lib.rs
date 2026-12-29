@@ -10,6 +10,7 @@ pub mod objectdb;
 mod teleport_rand;
 pub mod trace;
 pub mod triggers;
+pub mod ui;
 pub mod version;
 pub mod visual_rotation;
 pub mod world;
@@ -25,6 +26,7 @@ pub use level::{StaticCollisionStats, StaticLevelCollision};
 pub use runtime::LevelRuntime;
 pub use trace::{InputEvent, InputKind, StateSample, Trace};
 pub use triggers::{HsvAdjust, TriggerRuntime, TriggerScene, transform_color};
+pub use ui::{compute_ui_layout, UiLayout, UI_REFERENCE_HEIGHT, UI_REFERENCE_WIDTH};
 pub use visual_rotation::advance_visual_rotation;
 pub use version::{GameVersion, VersionedBehavior};
 

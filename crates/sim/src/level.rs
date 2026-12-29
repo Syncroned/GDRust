@@ -2,6 +2,7 @@ use gd_level::LevelData;
 use serde::{Deserialize, Serialize};
 
 use crate::objectdb::object_hitbox;
+use crate::ui::compute_ui_layout;
 use crate::world::{
     CircularHazard, CollisionList, GravityPortal, HazardObject, JumpPad, JumpRing, PadKind,
     RingKind, SizePortal, SlopeObject, SolidBox, OrientedCollisionObject, ForceObject,
@@ -188,6 +189,7 @@ pub struct StaticCollisionStats {
     pub imported_dual_portals: usize,
     pub imported_mirror_portals: usize,
     pub arbitrary_angle_objects: usize,
+    pub ui_objects: usize,
     pub skipped_no_touch: usize,
     pub unsupported_objects: usize,
     pub unknown_objects: usize,
@@ -282,7 +284,12 @@ impl StaticLevelCollision {
     pub fn from_level(level: &LevelData) -> Self {
         let mut out = Self::default();
         out.stats.object_count = level.objects.len();
+        let ui_layout = compute_ui_layout(level);
         for object in &level.objects {
+            if ui_layout.ordinals.contains(&object.ordinal) {
+                out.stats.ui_objects += 1;
+                continue;
+            }
             if object.get("121") == Some("1") {
                 out.stats.skipped_no_touch += 1;
                 continue;
@@ -929,6 +936,16 @@ mod tests {
             panic!("expected circular hazard")
         };
         assert!((scaled.radius - 64.6).abs() < 0.000001);
+    }
+
+    #[test]
+    fn ui_group_objects_are_removed_from_collision() {
+        let level = parse_level_data(
+            "kA6,0;1,1,2,300,3,200,57,7,34,1;1,1,2,260,3,200,57,8;1,3613,2,0,3,0,51,8,71,7;",
+        );
+        let collision = StaticLevelCollision::from_level(&level);
+        assert!(collision.solids.is_empty());
+        assert_eq!(collision.stats.ui_objects, 1);
     }
 
     #[test]
