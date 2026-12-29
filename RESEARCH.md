@@ -184,6 +184,10 @@ Confidence: medium for oracle behavior; direct 2.2 binary verification remains p
 
 Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB props7–9, fade-in/hold/fade-out props45–47 and exclusive flag86. The runtime represents envelope and exclusive replacement semantics. Renderer application now follows the reconstructed `colorForPulseEffect` ordering: channel pulses sequentially lerp resolved channel RGB toward RGB targets or HSV-transformed colors, relative HSV adjustments are progress-scaled, and group pulses apply after object/channel color resolution with main/detail gates. Exact copy-channel/player-color interactions and original visual oracle validation remain open.
 
+### Object visual metadata
+
+- The extracted `docs_ref/gdrweb_objects_full.json` database is substantially more complete than `assets/object.json`: it contains composite sprite definitions for interactive objects such as jump rings, pads, portals and teleport orbs that are absent from the compact database. Entries use `defaultBaseColorChannel`/`defaultDetailColorChannel`, `defaultZLayer`/`defaultZOrder` and sprite `texture`/`colorType`/content-geometry fields. GDRust now ingests both schemas without committing the database itself; exact special-class coloring and child-object hierarchies remain incomplete.
+
 ### Collision Block static geometry
 
 - Object type39 currently consists of id1816 Collision Block in the extracted hitbox database. GDPlayer's collision reconstruction treats type39 alongside types0/21 as rectangular colliders; GDRust now imports it as static solid geometry. Dynamic collision-trigger/block-id behavior and oracle validation remain open because the machine oracle marks id1816 as skipped setup data rather than a simple static object.

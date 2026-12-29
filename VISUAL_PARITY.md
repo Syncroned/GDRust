@@ -12,7 +12,7 @@ Implemented:
 
 - Custom headless `wgpu` renderer with offscreen render targets and PNG readback.
 - External sprite-atlas/plist ingestion without committing proprietary assets.
-- Static level sprite compositing from `object.json` metadata.
+- Static level sprite compositing from both the compact `object.json` metadata schema and the complete gdrweb object-metadata schema, including interactive orb/pad/portal sprite compositions that were absent from the compact database. Trigger/editor-only objects are suppressed through the trigger scene rather than rendered as gameplay sprites.
 - Uniform/per-axis object scale, object opacity, rotation and horizontal/vertical flip transforms for root sprites and simple child parts.
 - Initial background/ground color-channel rendering.
 - Base/detail/black role tinting with primary and secondary color-channel inheritance, including static copy-channel and HSV resolution.

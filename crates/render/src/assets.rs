@@ -55,7 +55,97 @@ fn negative_one() -> i32 {
 pub fn load_object_visuals(path: impl AsRef<Path>) -> Result<HashMap<u32, ObjectVisuals>> {
     let text =
         std::fs::read_to_string(path).map_err(|error| RenderError::Asset(error.to_string()))?;
-    serde_json::from_str(&text).map_err(|error| RenderError::Asset(error.to_string()))
+    parse_object_visuals(&text).map_err(|error| RenderError::Asset(error.to_string()))
+}
+
+fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVisuals>, String> {
+    let raw: HashMap<u32, serde_json::Value> =
+        serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let mut out = HashMap::new();
+    for (id, value) in raw {
+        if value.get("texture_name").is_some() {
+            let visual: ObjectVisuals =
+                serde_json::from_value(value).map_err(|error| error.to_string())?;
+            out.insert(id, visual);
+            continue;
+        }
+        let Some(sprites) = value.get("sprites").and_then(serde_json::Value::as_array) else {
+            continue;
+        };
+        let sprites: Vec<ObjectSprite> = sprites
+            .iter()
+            .filter_map(|sprite| {
+                Some(ObjectSprite {
+                    texture_name: sprite.get("texture")?.as_str()?.to_string(),
+                    role: sprite
+                        .get("colorType")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("base")
+                        .to_string(),
+                    x: sprite.get("x").and_then(serde_json::Value::as_f64)? as f32,
+                    y: sprite.get("y").and_then(serde_json::Value::as_f64)? as f32,
+                    w: sprite
+                        .get("contentWidth")
+                        .and_then(serde_json::Value::as_f64)? as f32,
+                    h: sprite
+                        .get("contentHeight")
+                        .and_then(serde_json::Value::as_f64)? as f32,
+                    rot: sprite
+                        .get("rotation")
+                        .and_then(serde_json::Value::as_f64)
+                        .unwrap_or(0.0) as f32,
+                    sx: sprite
+                        .get("scaleX")
+                        .and_then(serde_json::Value::as_f64)
+                        .unwrap_or(1.0) as f32,
+                    sy: sprite
+                        .get("scaleY")
+                        .and_then(serde_json::Value::as_f64)
+                        .unwrap_or(1.0) as f32,
+                    flip_x: sprite
+                        .get("flipX")
+                        .and_then(serde_json::Value::as_bool)
+                        .unwrap_or(false),
+                    flip_y: sprite
+                        .get("flipY")
+                        .and_then(serde_json::Value::as_bool)
+                        .unwrap_or(false),
+                    off: [0.0, 0.0],
+                })
+            })
+            .collect();
+        if sprites.is_empty() {
+            continue;
+        }
+        out.insert(
+            id,
+            ObjectVisuals {
+                texture_name: sprites[0].texture_name.clone(),
+                color_channel: value
+                    .get("color_channel")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_string),
+                sprites,
+                default_z_layer: value
+                    .get("defaultZLayer")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0) as i32,
+                default_z_order: value
+                    .get("defaultZOrder")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0) as i32,
+                default_primary_channel: value
+                    .get("defaultBaseColorChannel")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0) as i32,
+                default_secondary_channel: value
+                    .get("defaultDetailColorChannel")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(-1) as i32,
+            },
+        );
+    }
+    Ok(out)
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -337,6 +427,34 @@ pub fn synthesize_glow_frame(base: &RgbaImage, width: u32, height: u32) -> RgbaI
         }
     }
     out
+}
+
+
+#[cfg(test)]
+mod object_visual_tests {
+    use super::parse_object_visuals;
+
+    #[test]
+    fn parses_gdrweb_object_metadata_schema() {
+        let visuals = parse_object_visuals(
+            r#"{"36":{"defaultZOrder":12,"defaultZLayer":3,"spriteSheet":"game1","sprites":[{"texture":"ring_01_001.png","colorType":"base","x":-15,"y":-15,"scaleX":1,"scaleY":1,"contentWidth":30,"contentHeight":30,"flipX":false,"flipY":false,"rotation":0}]}}"#,
+        )
+        .unwrap();
+        let ring = visuals.get(&36).unwrap();
+        assert_eq!(ring.texture_name, "ring_01_001.png");
+        assert_eq!(ring.default_z_order, 12);
+        assert_eq!(ring.sprites[0].role, "base");
+        assert_eq!(ring.sprites[0].w, 30.0);
+    }
+
+    #[test]
+    fn keeps_existing_object_visual_schema() {
+        let visuals = parse_object_visuals(
+            r#"{"1":{"texture_name":"square_01_001.png","sprites":[],"default_z_layer":5,"default_z_order":2,"default_primary_channel":1004}}"#,
+        )
+        .unwrap();
+        assert_eq!(visuals.get(&1).unwrap().default_primary_channel, 1004);
+    }
 }
 
 #[cfg(test)]

@@ -384,10 +384,19 @@ let scene_objects: HashMap<usize, _> = trigger_runtime
     .map(|object| (object.ordinal, object))
     .collect();
 let ui_layout = compute_ui_layout(&package.level);
+let trigger_object_ordinals: std::collections::HashSet<usize> = trigger_runtime
+    .scene
+    .triggers
+    .iter()
+    .map(|trigger| trigger.ordinal)
+    .collect();
 let mut render_objects = Vec::new();
 let mut text_objects = Vec::new();
 for object in &package.level.objects {
     let Some(id) = object.id() else { continue };
+    if trigger_object_ordinals.contains(&object.ordinal) {
+        continue;
+    }
     if id == 914 {
         text_objects.push(object);
         continue;
