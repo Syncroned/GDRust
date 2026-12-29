@@ -116,7 +116,19 @@ impl PlatformerMotion {
             let opposing = self.x_velocity_per_frame != 0.0
                 && self.x_velocity_per_frame.signum() != direction;
             let surface_scale = if self.on_ice { 0.2 } else { 1.0 };
-            let acceleration = (if opposing { 0.675 } else { 0.45 }) * surface_scale;
+            // An immediate first-tick left input in a freshly started x64 probe receives only
+            // one fifth of ordinary acceleration. This disappears after the player has been
+            // stepped even while idle and is preserved here as an original startup quirk.
+            let startup_scale = if state.tick == 1
+                && self.direction < 0
+                && self.x_velocity_per_frame == 0.0
+            {
+                0.2
+            } else {
+                1.0
+            };
+            let acceleration =
+                (if opposing { 0.675 } else { 0.45 }) * surface_scale * startup_scale;
             let terminal = speed_units_per_second / 60.0;
             let signed_terminal = direction * terminal;
             let before_terminal = if direction > 0.0 {

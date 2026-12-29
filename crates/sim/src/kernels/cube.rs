@@ -786,6 +786,20 @@ mod tests {
                 sample.tick
             );
             assert_eq!(state.dead, sample.dead, "tick {} dead", sample.tick);
+            assert!(
+                (state.y - sample.y).abs() < tolerance,
+                "tick {} y: actual {:?}, oracle {:?}",
+                sample.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_1,
+                "tick {} vy: actual {:?}, oracle {:?}",
+                sample.tick,
+                state.velocity_y,
+                sample.vy
+            );
             assert_eq!(
                 state.upside_down, sample.upside_down,
                 "tick {} upside_down",
@@ -797,22 +811,24 @@ mod tests {
     fn assert_platformer_oracle(
         oracle_text: &str,
         mut kernel: CubeKernel,
-        input_at: impl Fn(u64) -> (bool, bool),
+        input_at: impl Fn(u64) -> (bool, bool, bool),
         tolerance: f64,
     ) {
         kernel.set_platformer(true);
         let oracle: OracleTrace = serde_json::from_str(oracle_text).unwrap();
         let mut state = PlayerState {
+            x: oracle.samples.first().map(|sample| sample.x).unwrap_or(0.0),
             y: oracle.samples.first().map(|sample| sample.y).unwrap_or(105.0),
             ..PlayerState::default()
         };
         for sample in oracle.samples.iter().skip(1) {
-            let (move_right_held, move_left_held) = input_at(sample.tick);
+            let (move_right_held, move_left_held, jump_held) = input_at(sample.tick);
             kernel.step(
                 &mut state,
                 InputState {
                     move_right_held,
                     move_left_held,
+                    jump_held,
                     ..InputState::default()
                 },
                 1.0 / 240.0,
@@ -833,7 +849,7 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_hold_right.json"),
             CubeKernel::normal_speed(),
-            |_| (true, false),
+            |_| (true, false, false),
             0.000_01,
         );
     }
@@ -852,7 +868,7 @@ mod tests {
         ] {
             let mut kernel = CubeKernel::normal_speed();
             kernel.set_speed(speed);
-            assert_platformer_oracle(oracle_text, kernel, |_| (true, false), 0.000_05);
+            assert_platformer_oracle(oracle_text, kernel, |_| (true, false, false), 0.000_05);
         }
     }
 
@@ -866,8 +882,32 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_ice.json"),
             kernel,
-            |tick| (tick < 40, false),
+            |tick| (tick < 40, false, false),
             0.000_01,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_jump_right() {
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_jump_right.json"),
+            CubeKernel::normal_speed(),
+            |_| (true, false, true),
+            0.000_05,
+        );
+    }
+
+    #[test]
+    fn matches_translated_executable_platformer_left_wall_stop() {
+        let mut kernel = CubeKernel::normal_speed();
+        kernel
+            .solids
+            .push(SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0));
+        assert_platformer_oracle(
+            include_str!("../../../../fixtures/traces/platformer_cube_left_wall.json"),
+            kernel,
+            |_| (false, true, false),
+            0.000_05,
         );
     }
 
@@ -880,7 +920,7 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_ice_block.json"),
             kernel,
-            |tick| (tick < 40, false),
+            |tick| (tick < 40, false, false),
             0.000_01,
         );
     }
@@ -894,7 +934,7 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_wall.json"),
             kernel,
-            |_| (true, false),
+            |_| (true, false, false),
             0.000_01,
         );
     }
@@ -904,7 +944,7 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_right_then_left.json"),
             CubeKernel::normal_speed(),
-            |tick| (true, tick >= 40),
+            |tick| (true, tick >= 40, false),
             0.000_01,
         );
     }
@@ -914,7 +954,7 @@ mod tests {
         assert_platformer_oracle(
             include_str!("../../../../fixtures/traces/platformer_cube_right_release.json"),
             CubeKernel::normal_speed(),
-            |tick| (tick < 40, false),
+            |tick| (tick < 40, false, false),
             0.000_01,
         );
     }
