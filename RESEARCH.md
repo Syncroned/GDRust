@@ -192,7 +192,7 @@ Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB
 
 - Area move/rotate/scale/fade/tint trigger ids3006–3010 and stop trigger3024 use target group prop51, center group71, special reference538, effect id225, length222, offsets220/252, front/back modifiers263/264, deadzone282, easing242/243 and optional outside easing248/249 gated by261. Direction prop262 maps1 horizontal,2 vertical and other values radial; props276 and283 control inside-out and double-arrow behavior.
 - Runtime area effects are recomputed every step rather than tweened once: transform strength is `1 - easedProgress`, fade opacity is `to + (from-to) * rawProgress`, scale interpolation is `1 + (targetScale-1) * strength`, and move/rotate add scaled contributions. Stop Area removes active effects by effect id.
-- The current implementation represents move/rotate/scale/fade state and player/center-group references. Screen-anchor references use the runtime's reported camera center and half viewport; tint application needs renderer/color integration, and exact ordering remains oracle-unvalidated.
+- The current implementation represents move/rotate/scale/fade state and player/center-group references. Screen-anchor references use the runtime's reported camera center and half viewport. Tint state is now propagated per object and applied by the renderer after group pulses: RGB tints lerp toward the referenced live channel by raw-distance-scaled strength, while HSV tints use progress-scaled adjustments with main/detail gates. Exact ordering remains oracle-unvalidated.
 
 ### Breakable brick collision
 

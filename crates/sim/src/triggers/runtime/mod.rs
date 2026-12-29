@@ -138,6 +138,24 @@ impl PulseEffect {
     }
 }
 
+pub(crate) fn scaled_hsv_adjust(adjust: HsvAdjust, progress: f64) -> HsvAdjust {
+    HsvAdjust {
+        h: adjust.h * progress,
+        s: if adjust.s_abs {
+            adjust.s * progress
+        } else {
+            1.0 + (adjust.s - 1.0) * progress
+        },
+        v: if adjust.v_abs {
+            adjust.v * progress
+        } else {
+            1.0 + (adjust.v - 1.0) * progress
+        },
+        s_abs: adjust.s_abs,
+        v_abs: adjust.v_abs,
+    }
+}
+
 /// Trigger execution state for a static level scene.
 ///
 /// This is the initial execution foundation, not yet the complete 2.2 trigger system:
@@ -630,6 +648,7 @@ impl TriggerRuntime {
             object.area_rotation = 0.0;
             object.area_scale = [1.0, 1.0];
             object.area_opacity = 1.0;
+            object.area_tints.clear();
         }
         if self.areas.is_empty() {
             self.area_affected_indices.clear();
@@ -664,9 +683,33 @@ impl TriggerRuntime {
                     AreaPayload::Fade { from, to } => {
                         object.area_opacity *= to + (from - to) * raw;
                     }
-                    AreaPayload::Tint { .. } => {
-                        // Tint contribution metadata is parsed but object/color application
-                        // is part of renderer integration and remains incomplete.
+                    AreaPayload::Tint {
+                        channel,
+                        amount,
+                        hsv,
+                        main_only,
+                        detail_only,
+                    } => {
+                        let progress_strength = 1.0 - raw;
+                        let value = if let Some(adjust) = hsv {
+                            Some(crate::triggers::scene::AreaTintValue::Hsv(
+                                crate::triggers::runtime::scaled_hsv_adjust(adjust, progress_strength),
+                            ))
+                        } else if channel != 0 && amount * progress_strength > 0.0 {
+                            Some(crate::triggers::scene::AreaTintValue::Rgb {
+                                channel,
+                                strength: amount * progress_strength,
+                            })
+                        } else {
+                            None
+                        };
+                        if let Some(value) = value {
+                            object.area_tints.push(crate::triggers::scene::AreaTintState {
+                                value,
+                                main_only,
+                                detail_only,
+                            });
+                        }
                     }
                 }
             }

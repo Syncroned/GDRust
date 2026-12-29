@@ -495,6 +495,25 @@
         assert!((object.area_opacity - 0.75).abs() < 0.000001);
     }
 
+
+    #[test]
+    fn area_tint_records_raw_distance_scaled_rgb_strength() {
+        let mut runtime = runtime(
+            "kA6,0;1,1,2,50,3,0,57,7;1,3010,2,10,3,15,51,7,222,100,225,4,260,1,265,1;",
+        );
+        runtime.advance(50.0, 0.0);
+        let tint = runtime.scene.objects[0].area_tints[0];
+        match tint.value {
+            crate::triggers::scene::AreaTintValue::Rgb { channel, strength } => {
+                assert_eq!(channel, 1);
+                assert!((strength - 0.5).abs() < 0.000001);
+            }
+            crate::triggers::scene::AreaTintValue::Hsv(_) => panic!("expected RGB tint"),
+        }
+        assert!(!tint.main_only);
+        assert!(!tint.detail_only);
+    }
+
     #[test]
     fn camera_locked_move_applies_scaled_camera_delta() {
         let mut runtime = runtime(

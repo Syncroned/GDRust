@@ -273,6 +273,19 @@ pub struct TriggerObject {
     pub sequence_reset_interval: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AreaTintValue {
+    Rgb { channel: i32, strength: f64 },
+    Hsv(HsvAdjust),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AreaTintState {
+    pub value: AreaTintValue,
+    pub main_only: bool,
+    pub detail_only: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneObject {
     pub ordinal: usize,
@@ -293,6 +306,7 @@ pub struct SceneObject {
     pub area_rotation: f64,
     pub area_scale: [f64; 2],
     pub area_opacity: f64,
+    pub area_tints: Vec<AreaTintState>,
     pub base_scale: [f64; 2],
     pub collision_block_id: i32,
 }
@@ -564,6 +578,7 @@ impl TriggerScene {
                 area_rotation: 0.0,
                 area_scale: [1.0, 1.0],
                 area_opacity: 1.0,
+                area_tints: Vec::new(),
                 base_scale: [
                     numeric_property(object, "128").unwrap_or(1.0)
                         * numeric_property(object, "32").unwrap_or(1.0),

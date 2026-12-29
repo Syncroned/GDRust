@@ -12,8 +12,9 @@ use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_level::LevelPackage;
 use gd_sim::{
-    FollowCamera, GameplayKernel, HsvAdjust, InputState, PhysicsKernel, PlayerState, PulseEffect,
-    StaticLevelCollision, TriggerRuntime, TriggerScene, compute_ui_layout, transform_color,
+    AreaTintState, AreaTintValue, FollowCamera, GameplayKernel, HsvAdjust, InputState, PhysicsKernel,
+    PlayerState, PulseEffect, StaticLevelCollision, TriggerRuntime, TriggerScene, compute_ui_layout,
+    transform_color,
 };
 
 use super::{
@@ -85,6 +86,40 @@ fn apply_group_pulses(mut rgba: [f32; 4], detail: bool, pulses: &[&PulseEffect])
         rgba[0] = rgb[0];
         rgba[1] = rgb[1];
         rgba[2] = rgb[2];
+    }
+    rgba
+}
+
+fn apply_area_tints(
+    mut rgba: [f32; 4],
+    detail: bool,
+    tints: &[AreaTintState],
+    channels: &std::collections::HashMap<i32, RenderChannel>,
+) -> [f32; 4] {
+    for tint in tints {
+        if (tint.main_only && detail) || (tint.detail_only && !detail) {
+            continue;
+        }
+        match tint.value {
+            AreaTintValue::Rgb { channel, strength } => {
+                let target = channels
+                    .get(&channel)
+                    .map(|channel| channel.rgba)
+                    .unwrap_or([1.0, 1.0, 1.0, 1.0]);
+                rgba[0] += (target[0] - rgba[0]) * strength as f32;
+                rgba[1] += (target[1] - rgba[1]) * strength as f32;
+                rgba[2] += (target[2] - rgba[2]) * strength as f32;
+            }
+            AreaTintValue::Hsv(adjust) => {
+                let rgb = transform_color(
+                    [f64::from(rgba[0]), f64::from(rgba[1]), f64::from(rgba[2])],
+                    adjust,
+                );
+                rgba[0] = rgb[0] as f32;
+                rgba[1] = rgb[1] as f32;
+                rgba[2] = rgb[2] as f32;
+            }
+        }
     }
     rgba
 }
@@ -645,6 +680,14 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         })
                         .unwrap_or_default();
                     tint = apply_group_pulses(tint, detail, &group_pulses);
+                    if let Some(scene_object) = scene_object {
+                        tint = apply_area_tints(
+                            tint,
+                            detail,
+                            &scene_object.area_tints,
+                            &color_channels,
+                        );
+                    }
                     tint[3] *= object_alpha;
                     tint
                 },
@@ -897,7 +940,7 @@ println!(
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_group_pulses, level_color_channels, pulse_rgb, scaled_hsv};
+    use super::{apply_area_tints, apply_group_pulses, level_color_channels, pulse_rgb, scaled_hsv};
     use gd_sim::{HsvAdjust, PulseEffect};
 
     fn pulse(progress_time: f64) -> PulseEffect {
@@ -924,6 +967,31 @@ mod tests {
         assert!((rgb[2] - 0.5).abs() < 0.000_001);
     }
 
+
+
+    #[test]
+    fn area_rgb_tint_lerps_toward_channel_color() {
+        let mut channels = std::collections::HashMap::new();
+        channels.insert(
+            1,
+            super::RenderChannel {
+                rgba: [1.0, 0.0, 0.0, 1.0],
+                blend: false,
+            },
+        );
+        let tint = gd_sim::AreaTintState {
+            value: gd_sim::AreaTintValue::Rgb {
+                channel: 1,
+                strength: 0.5,
+            },
+            main_only: false,
+            detail_only: false,
+        };
+        let rgba = apply_area_tints([1.0, 1.0, 1.0, 1.0], false, &[tint], &channels);
+        assert_eq!(rgba[0], 1.0);
+        assert_eq!(rgba[1], 0.5);
+        assert_eq!(rgba[2], 0.5);
+    }
 
     #[test]
     fn channel_pulse_modifies_rendered_channel_color() {

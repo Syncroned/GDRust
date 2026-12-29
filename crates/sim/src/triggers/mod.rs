@@ -5,4 +5,7 @@ pub mod scene;
 
 pub use color::{HsvAdjust, transform_color};
 pub use runtime::{PulseEffect, TriggerRuntime};
-pub use scene::{ColorChannelState, SceneObject, TriggerKind, TriggerObject, TriggerScene};
+pub use scene::{
+    AreaTintState, AreaTintValue, ColorChannelState, SceneObject, TriggerKind, TriggerObject,
+    TriggerScene,
+};
