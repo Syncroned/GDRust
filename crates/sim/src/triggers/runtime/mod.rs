@@ -258,6 +258,7 @@ pub struct TriggerRuntime {
     count_watchers: Vec<CountWatcher>,
     timer_events: Vec<TimerEvent>,
     random_state: u64,
+    teleport_rand_state: u32,
     sequence_positions: HashMap<usize, (usize, f64)>,
     next_crossing: usize,
     pub time: f64,
@@ -316,6 +317,7 @@ impl TriggerRuntime {
             count_watchers: Vec::new(),
             timer_events: Vec::new(),
             random_state: 0x2e22_4744_5255_5354,
+            teleport_rand_state: crate::teleport_rand::initial_teleport_rand_state(),
             sequence_positions: HashMap::new(),
             next_crossing: 0,
             time: 0.0,
@@ -769,6 +771,14 @@ impl TriggerRuntime {
     pub fn add_item(&mut self, item: i32, count: i64) {
         let value = self.item_value(item) + count;
         self.set_item(item, value as f64);
+    }
+
+    pub(crate) fn teleport_rand_state(&self) -> u32 {
+        self.teleport_rand_state
+    }
+
+    pub(crate) fn set_teleport_rand_state(&mut self, state: u32) {
+        self.teleport_rand_state = state;
     }
 
     pub fn apply_toggle_orb(&mut self, group: i32, active: bool) {
@@ -1346,14 +1356,33 @@ impl TriggerRuntime {
                 });
             }
             TriggerKind::Teleport => {
-                let target = self
+                let targets: Vec<[f64; 2]> = self
                     .scene
                     .objects
                     .iter()
-                    .find(|object| {
+                    .filter(|object| {
                         object.ordinal != trigger.ordinal && object.groups.contains(&trigger.target_group)
                     })
-                    .map(|object| object.transformed_position());
+                    .map(|object| object.transformed_position())
+                    .collect();
+                let target = if targets.is_empty() {
+                    None
+                } else {
+                    let count = targets.len();
+                    let index = if count == 1 {
+                        0
+                    } else {
+                        let value = crate::teleport_rand::advance_teleport_rand(
+                            &mut self.teleport_rand_state,
+                        );
+                        if value == 32767 {
+                            0
+                        } else {
+                            count * value as usize / 32767
+                        }
+                    };
+                    Some(targets[index])
+                };
                 self.teleport_events.push(TeleportEvent {
                     source_x: trigger.x,
                     source_y: trigger.y + 90.0,

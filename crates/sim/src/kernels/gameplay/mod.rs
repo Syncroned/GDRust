@@ -88,19 +88,6 @@ impl Default for GameplayKernel {
     }
 }
 
-fn advance_teleport_rand(state: &mut u32) -> u32 {
-    *state = state.wrapping_mul(214_013).wrapping_add(2_531_011);
-    (*state >> 16) & 0x7fff
-}
-
-fn initial_teleport_rand_state() -> u32 {
-    let mut state = 0;
-    for _ in 0..2000 {
-        advance_teleport_rand(&mut state);
-    }
-    state
-}
-
 fn collide_teleport_portals_for_mode(
     state: &mut PlayerState,
     active_mode: GameMode,
@@ -143,7 +130,7 @@ fn collide_teleport_portals_for_mode(
             let index = if count == 1 {
                 0
             } else {
-                let value = advance_teleport_rand(teleport_rand_state);
+                let value = crate::teleport_rand::advance_teleport_rand(teleport_rand_state);
                 if value == 32767 {
                     0
                 } else {
@@ -221,7 +208,7 @@ impl GameplayKernel {
             teleport_latches: Vec::new(),
             // The original layer constructor consumes 2000 values from the initially
             // zeroed MSVC-style global rand state before gameplay target selection.
-            teleport_rand_state: initial_teleport_rand_state(),
+            teleport_rand_state: crate::teleport_rand::initial_teleport_rand_state(),
             secondary_teleport_latches: Vec::new(),
             toggle_orb_latches: Vec::new(),
             collectible_collected: Vec::new(),
@@ -838,6 +825,14 @@ impl GameplayKernel {
             self.noncube_ring_input_consumed = true;
             break;
         }
+    }
+
+    pub(crate) fn teleport_rand_state(&self) -> u32 {
+        self.teleport_rand_state
+    }
+
+    pub(crate) fn set_teleport_rand_state(&mut self, state: u32) {
+        self.teleport_rand_state = state;
     }
 
     pub fn reset_collectible(&mut self, ordinal: usize) {

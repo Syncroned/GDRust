@@ -112,6 +112,8 @@ impl LevelRuntime {
             569.6 / (2.0 * camera_zoom),
             320.0 / (2.0 * camera_zoom),
         );
+        self.trigger_runtime
+            .set_teleport_rand_state(self.kernel.teleport_rand_state());
         self.trigger_runtime.advance_with_player_input(
             self.player.x,
             self.player.y,
@@ -119,6 +121,8 @@ impl LevelRuntime {
             jump_pressed,
             input.jump_held,
         );
+        self.kernel
+            .set_teleport_rand_state(self.trigger_runtime.teleport_rand_state());
         if let Some(center) = self.trigger_runtime.static_camera_center {
             self.camera.x = (center[0] - 569.6 / (2.0 * camera_zoom)) as f32;
             self.camera.y = (center[1] - 320.0 / (2.0 * camera_zoom)) as f32;
@@ -714,6 +718,29 @@ mod tests {
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.x, 300.0);
         assert_eq!(runtime.player.y, 240.0);
+    }
+
+    #[test]
+    fn multi_target_teleport_trigger_uses_shared_original_rand_sequence() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,300,3,150,57,7;1,1,2,500,3,150,57,7;1,3022,2,-10,3,15,51,7;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.player.x, 500.0);
+        assert_eq!(runtime.player.y, 240.0);
+        assert_ne!(
+            runtime.kernel.teleport_rand_state(),
+            crate::teleport_rand::initial_teleport_rand_state()
+        );
     }
 
     #[test]

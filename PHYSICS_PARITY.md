@@ -160,7 +160,7 @@ On Death trigger1812 now registers its Toggle/Spawn-style target action when the
 
 Slope endpoint update: contact uses a reconstructed four-unit step-down snap tolerance rather than an explicit horizontal exit distance. This matches both 30×30 and 60×30 downhill oracle traces through their permanent exits and is additionally validated on steep scaled 60×60 and 60×90 wide-slope traces. Shallow and medium-shallow scaled-slope capped-entry cadence is now additionally oracle-matched through tick111 for 60×15 and 60×22.5 slopes using ratio-dependent cap cadence and hysteresis reconstructed from machine probes. Their slope-exit behavior after tick111 remains unresolved and is intentionally outside those regression ranges.
 
-Teleport trigger 3022 now activates through the trigger runtime and moves the primary player to the first object in target group 51, with preserve-entry-offset key 351, keep-X/Y keys 352/353 and gravity-mode key 354 coupled through the same reconstruction as physical teleports. Multi-target random selection, smooth easing key 55, dual-player routing and oracle validation remain incomplete.
+Teleport trigger 3022 now activates through the trigger runtime and moves the primary player to a target-group object using the same shared original rand sequence as physical teleports, with preserve-entry-offset key 351, keep-X/Y keys 352/353 and gravity-mode key 354 coupled through the same reconstruction as physical teleports. Smooth easing key 55, dual-player routing and oracle validation remain incomplete.
 
 
 Teleport gravity modes 1 and 3 are oracle-validated from both gravity orientations, including velocity halving when orientation changes.
@@ -172,7 +172,7 @@ Dynamic negative-scale behavior now preserves scale signs through trigger-scene 
 
 Dual teleport routing is oracle-validated for an unlinked blue teleport overlapped by both cube players: each player has independent portal activation/latching, exact x/y transfer and preserved gravity orientation. The probe also validates the inverted dual cube's post-teleport ground-grace cadence; teleport orb input for secondary players and selector routing remain open.
 
-Physical multi-target teleport selection is implemented from the original MSVC-style LCG and layer-constructor consumption count, including activation-time choice among all grouped targets and dynamic target-transform following. This is unit-tested against the decompiled sequence but not executable-oracle validated because the object-spec harness does not construct editor target groups.
+Physical and trigger multi-target teleport selection is implemented from the original MSVC-style LCG and layer-constructor consumption count, including activation-time choice among all grouped targets, shared random-state sequencing and dynamic target-transform following. This is unit-tested against the decompiled sequence but not executable-oracle validated because the object-spec harness does not construct editor target groups.
 
 Dynamic rotation now participates in rectangular solid/hazard collision with the same reconstructed rule as static objects: arbitrary angles keep their unrotated axis-aligned dimensions, while exact quarter turns transpose width and height. A machine-oracle `setObject` probe of object 1568 confirms death timing changes for 90/270 degrees but not 45 degrees. Warped shapes and dynamic interaction-object rotation remain approximations.
 
