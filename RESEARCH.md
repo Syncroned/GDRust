@@ -99,7 +99,7 @@ Confidence: medium-high for the oracle's behavior; direct 2.2 binary verificatio
 - The horizontal camera-left position after each 240 Hz step is `playerX + 75 - viewportWidth / 2`; at the reference 569.6-unit-wide viewport this is the exact oracle offset.
 - Vertical camera movement is stateful rather than a direct function of player height. Once the player is more than 226 units above camera y, the camera moves up to `playerY - 226`. In ship, UFO, wave, spider and swing modes, crossing below a 94-unit lower deadzone similarly moves the camera to `playerY - 94`.
 - Cube, ball and robot instead reattach to the ground camera at y=0 while normally grounded, but still use the upper deadzone when inverted or launched high enough. This simple stateful rule matches every existing empty-level mode/input oracle trace within 1e-4.
-- Camera easing, manual camera-trigger camera-motion integration, rotation, free mode and section-dependent bounds remain separate unimplemented systems.
+- Camera easing, manual camera-trigger camera-motion integration, rotation, free mode, mode-specific grid behavior and section-dependent bounds remain separate unimplemented systems.
 
 ### Inverted-gravity mode movement and swing input
 
@@ -263,7 +263,7 @@ Pulse trigger `id1006` carries target prop51, group/channel selector prop52, RGB
 
 ### Mode Camera state
 
-Decompiled `updateCameraMode` always copies free-mode key111 and disable-gridsnap key370 into layer state. Key112 gates copying camera easing key113 and padding key114; easing clamps to1–40, padding to0–1, with defaults10 and0.5. GDRust now reproduces that trigger state transition exactly, but the resulting free-mode/grid/padding values are not yet coupled into the follow-camera deadzone solver.
+Decompiled `updateCameraMode` always copies free-mode key111 and disable-gridsnap key370 into layer state. Key112 gates copying camera easing key113 and padding key114; easing clamps to1–40, padding to0–1, with defaults10 and0.5. GDRust now reproduces that trigger state transition exactly and couples padding into the follow-camera vertical deadzone. At default0.5 and zoom1 the decompiled padding formula reduces to the oracle-validated 226/94-unit upper/lower deadzones. Free-mode/grid behavior and exact easing motion remain uncoupled.
 
 ## Dual multi-mode portal probes
 

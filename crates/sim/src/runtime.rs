@@ -104,7 +104,11 @@ impl LevelRuntime {
                 self.trigger_runtime.add_item(item, 1);
             }
         }
-        FollowCamera::default().update(&self.player, &mut self.camera);
+        FollowCamera {
+            padding: self.trigger_runtime.camera_mode_padding as f32,
+            ..FollowCamera::default()
+        }
+        .update(&self.player, &mut self.camera);
         let camera_zoom = f64::from(self.camera.zoom).max(0.05);
         self.trigger_runtime.set_camera(
             f64::from(self.camera.x) + 569.6 / (2.0 * camera_zoom),

@@ -12,6 +12,8 @@ pub struct FollowCamera {
     pub viewport_width: f32,
     pub player_lead: f32,
     pub ground_y: f32,
+    /// 2.2 camera padding in the normalized 0–1 range used by mode portals and Mode Camera.
+    pub padding: f32,
 }
 
 impl Default for FollowCamera {
@@ -20,6 +22,7 @@ impl Default for FollowCamera {
             viewport_width: 569.6,
             player_lead: 75.0,
             ground_y: 0.0,
+            padding: 0.5,
         }
     }
 }
@@ -30,14 +33,18 @@ impl FollowCamera {
 
         let player_y = state.y as f32;
         let vertical_offset = player_y - camera.y;
-        if vertical_offset > 226.0 {
-            camera.y = player_y - 226.0;
+        let half_height = 160.0;
+        let deadzone_half_height = half_height - (self.padding.clamp(0.0, 1.0) * (half_height - 32.0) + 30.0);
+        let upper_deadzone = half_height + deadzone_half_height;
+        let lower_deadzone = half_height - deadzone_half_height;
+        if vertical_offset > upper_deadzone {
+            camera.y = player_y - upper_deadzone;
         } else if matches!(
             state.mode,
             GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Spider | GameMode::Swing
-        ) && vertical_offset < 94.0
+        ) && vertical_offset < lower_deadzone
         {
-            camera.y = player_y - 94.0;
+            camera.y = player_y - lower_deadzone;
         } else if matches!(state.mode, GameMode::Cube | GameMode::Ball | GameMode::Robot)
             && state.on_ground
             && !state.upside_down
@@ -45,5 +52,55 @@ impl FollowCamera {
             camera.y = self.ground_y;
         }
         camera.zoom = 1.0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn camera_padding_scales_original_vertical_deadzone() {
+        let mut camera = CameraState::default();
+        FollowCamera {
+            padding: 1.0,
+            ..FollowCamera::default()
+        }
+        .update(
+            &PlayerState {
+                y: 198.0,
+                ..PlayerState::default()
+            },
+            &mut camera,
+        );
+        assert!((camera.y - 36.0).abs() < 0.0001);
+
+        let mut camera = CameraState::default();
+        FollowCamera {
+            padding: 0.0,
+            ..FollowCamera::default()
+        }
+        .update(
+            &PlayerState {
+                y: 50.0,
+                mode: GameMode::Ship,
+                ..PlayerState::default()
+            },
+            &mut camera,
+        );
+        assert!((camera.y - 20.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn default_padding_preserves_oracle_deadzones() {
+        let mut camera = CameraState::default();
+        FollowCamera::default().update(
+            &PlayerState {
+                y: 262.0,
+                ..PlayerState::default()
+            },
+            &mut camera,
+        );
+        assert!((camera.y - 36.0).abs() < 0.0001);
     }
 }
