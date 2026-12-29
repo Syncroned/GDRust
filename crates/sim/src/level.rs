@@ -582,21 +582,10 @@ impl StaticLevelCollision {
                     .flatten();
                 let own_y = f64::from(level_y) + 90.0;
                 let (target_x, target_y) = if id == 747 || group_id == 0 {
-                    let y = if let Some(member) = member {
-                        let member_y = member.y().map(f64::from).unwrap_or(0.0) + 90.0;
-                        member_y
-                            + if member.id() == Some(747) {
-                                member
-                                    .get("54")
-                                    .and_then(|value| value.parse::<f64>().ok())
-                                    .unwrap_or(0.0)
-                            } else {
-                                0.0
-                            }
-                    } else {
-                        own_y + number_property("54")
-                    };
-                    (None, Some(y))
+                    // Linked teleport portals synthesize their paired exit object when the
+                    // original level loader instantiates them. Its position is derived only
+                    // from property 54; editor group membership is for the unlinked portals.
+                    (None, Some(own_y + number_property("54")))
                 } else if let Some(member) = member {
                     (
                         member.x().map(f64::from),
@@ -662,7 +651,7 @@ mod tests {
 
     #[test]
     fn resolves_grouped_teleport_targets() {
-        let level = parse_level_data("kS38,1;1,747,2,100,3,15,51,7;1,1,2,300,3,200,57,7;");
+        let level = parse_level_data("kS38,1;1,2064,2,100,3,15,51,7;1,1,2,300,3,200,57,7;");
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_teleport_portals, 1);
         assert_eq!(collision.teleport_portals[0].target_y, Some(290.0));

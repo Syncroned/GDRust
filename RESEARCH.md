@@ -347,3 +347,7 @@ Trigger1347 copies the movement of center group71 into target group51 for its du
 ### Wide-slope endpoint follow-up
 
 Additional machine-oracle probes varied slope width through x scale factors0.5,0.75,1,1.5 and2 while holding height constant. Exit remains quantized to fixed-step positions, but the effective horizontal egress margin is neither the slope-angle cosine radius nor a constant45-degree diagonal radius alone. A combined constant-radius/previous-x experiment matched the width-60 endpoint but regressed the width-30 oracle by one tick, so it was discarded rather than kept as a hard-coded special case. The correct endpoint rule remains unresolved and must be derived from the decompiled slope collision routine or a denser oracle matrix.
+
+### Teleport harness target linkage
+
+The translated executable uses x64 object layouts rather than the 32-bit-layout byte offsets printed by the IDA decompilation. Direct probing found the linked teleport target override pointer at object byte offset 1864 in the harness; writing a loaded object-749 pointer there activates `teleportPlayer` correctly. Object 747's real loader normally synthesizes this object 749 itself from teleport-offset property 54. This harness evidence validates basic linked teleport behavior but does not yet validate group-based unlinked portals or teleport-trigger activation.

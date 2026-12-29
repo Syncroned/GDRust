@@ -815,7 +815,11 @@ impl GameplayKernel {
                 state.upside_down = target;
                 state.velocity_y *= 0.5;
             }
-            state.on_ground = false;
+            if self.active_mode == GameMode::Cube {
+                self.cube.force_airborne(state);
+            } else {
+                state.on_ground = false;
+            }
             self.teleport_latches[index] = true;
         }
     }
@@ -3139,6 +3143,62 @@ mod tests {
             kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
             let expected = (18..57).contains(&tick);
             assert_eq!(kernel.mirrored, expected, "tick {tick}");
+        }
+    }
+
+    #[test]
+    fn matches_linked_teleport_oracle() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/cube_teleport_linked.json"
+        ))
+        .unwrap();
+        let level = gd_level::parse_level_data("kA6,0;1,747,2,100,3,15,54,135;");
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.teleport_portals.len(), 1);
+        assert_eq!(collision.teleport_portals[0].target_y, Some(240.0));
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals = collision.teleport_portals;
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            assert!(
+                (state.x - sample.x).abs() < 0.000_001,
+                "tick {} x expected {} got {}",
+                sample.tick,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                sample.tick,
+                sample.y,
+                state.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_01,
+                "tick {} vy expected {} got {}",
+                sample.tick,
+                sample.vy,
+                state.velocity_y
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
         }
     }
 

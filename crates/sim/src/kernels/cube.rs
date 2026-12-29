@@ -304,6 +304,15 @@ impl CubeKernel {
     }
 }
 
+impl CubeKernel {
+    pub fn force_airborne(&mut self, _state: &mut PlayerState) {
+        self.on_slope = false;
+        self.ground_contact = false;
+        self.ground_grace_ticks = 0;
+        self.solid_support_contact = false;
+    }
+}
+
 impl PhysicsKernel for CubeKernel {
     fn step(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
         let dt_frames = dt_seconds * 60.0;
