@@ -186,7 +186,7 @@ pub struct TriggerRuntime {
     pub ground_id: i32,
     pub middleground_id: i32,
     pub player_visible: bool,
-    death_actions: Vec<(i32, bool)>,
+    death_actions: Vec<(i32, bool, Vec<i32>)>,
     pub gravity_events: Vec<f64>,
     pub end_events: usize,
     pub reset_events: Vec<i32>,
@@ -944,7 +944,7 @@ impl TriggerRuntime {
 
     pub fn run_registered_death_actions(&mut self) {
         let actions = self.death_actions.clone();
-        for (group, activate) in actions {
+        for (group, activate, _) in actions {
             self.activate_or_disable_group(group, activate);
         }
     }
@@ -1251,7 +1251,11 @@ impl TriggerRuntime {
                 self.middleground_id = trigger.environment_id;
             }
             TriggerKind::OnDeath => {
-                self.death_actions.push((trigger.target_group, trigger.activate_group));
+                self.death_actions.push((
+                    trigger.target_group,
+                    trigger.activate_group,
+                    trigger.groups.clone(),
+                ));
             }
             TriggerKind::HidePlayer => {
                 self.player_visible = false;
@@ -1358,9 +1362,12 @@ impl TriggerRuntime {
                             }
                         }
                     }
-                    _ => self
-                        .tweens
-                        .retain(|tween| !tween.owner_groups.contains(&target_group)),
+                    _ => {
+                        self.tweens
+                            .retain(|tween| !tween.owner_groups.contains(&target_group));
+                        self.death_actions
+                            .retain(|(_, _, owner_groups)| !owner_groups.contains(&target_group));
+                    }
                 }
             }
             TriggerKind::Pickup => {
@@ -2543,6 +2550,23 @@ mod tests {
         assert!(!runtime.player_visible);
         runtime.advance_with_player_input(40.0, 105.0, 1.0 / 240.0, false, false);
         assert!(runtime.player_visible);
+    }
+
+    #[test]
+    fn stop_trigger_cancels_registered_death_action() {
+        let level = parse_level_data(
+            "kA6,0;1,1812,2,10,3,15,51,7,57,8;1,1616,2,20,3,15,51,8;1,1,2,500,3,15,57,7;",
+        );
+        let mut runtime = TriggerRuntime::new(TriggerScene::from_level(&level));
+        runtime.advance_with_player_input(30.0, 105.0, 1.0 / 240.0, false, false);
+        runtime.run_registered_death_actions();
+        let target = runtime
+            .scene
+            .objects
+            .iter()
+            .find(|object| object.groups.contains(&7))
+            .unwrap();
+        assert!(target.active);
     }
 
 }
