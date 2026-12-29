@@ -68,8 +68,10 @@ impl PhysicsKernel for SwingKernel {
         let pre_gravity_velocity = state.velocity_y;
         if !state.pad_gravity_suppressed && !grounded_fresh_press {
             let gravity =
-                0.086 * state.gravity_multiplier * if state.scale == 1.0 { 1.0 } else { 1.5 };
-            state.velocity_y += if state.upside_down { gravity } else { -gravity };
+                0.08625 * state.gravity_multiplier * if state.scale == 1.0 { 1.0 } else { 1.5 };
+            state.velocity_y = crate::world::encoded_y_velocity(
+                state.velocity_y + if state.upside_down { gravity } else { -gravity },
+            );
         }
         if state.upside_down {
             if pre_gravity_velocity <= 8.0 {
@@ -93,7 +95,7 @@ impl PhysicsKernel for SwingKernel {
         } else {
             state.velocity_y
         };
-        let dy = (motion_velocity * dt_frames) as f32 * 0.9_f32;
+        let dy = (motion_velocity * ((dt_frames * 0.9) as f32) as f64) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Swing);
