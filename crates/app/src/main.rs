@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
-use gd_render::assets::{SpriteLibrary, load_object_animations, load_object_visuals};
+use gd_render::assets::{SpriteLibrary, load_object_animations, load_object_visuals, synthesize_glow_frame};
 use gd_render::font::BitmapFont;
 use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::sprites::SpriteInstance;
@@ -519,8 +519,30 @@ fn main() -> Result<()> {
                 .with_context(|| format!("failed to load {}", objects.display()))?;
             let animations_path = objects.with_file_name("animations.json");
             let animations = load_object_animations(&animations_path).unwrap_or_default();
-            let library = SpriteLibrary::load_hd(&assets)
+            let mut library = SpriteLibrary::load_hd(&assets)
                 .with_context(|| format!("failed to load sprite sheets in {}", assets.display()))?;
+            let generated_glows: Vec<(String, image::RgbaImage)> = visuals
+                .values()
+                .flat_map(|visual| &visual.sprites)
+                .filter(|part| part.role == "glow")
+                .filter(|part| library.frame(&part.texture_name).is_none())
+                .filter_map(|part| {
+                    let base_name = part.texture_name.replacen("_glow_", "_", 1);
+                    library.frame(&base_name).map(|base| {
+                        (
+                            part.texture_name.clone(),
+                            synthesize_glow_frame(
+                                base,
+                                (part.w * 2.0).round().max(1.0) as u32,
+                                (part.h * 2.0).round().max(1.0) as u32,
+                            ),
+                        )
+                    })
+                })
+                .collect();
+            for (name, frame) in generated_glows {
+                library.insert_frame(name, frame);
+            }
             let font_id = header_value(&package, "kA18")
                 .and_then(|value| value.parse::<u32>().ok())
                 .filter(|id| *id <= 59)

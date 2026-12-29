@@ -72,3 +72,6 @@ The renderer can produce recognizable static object compositions for local compa
 - Object color slots now implement reconstructed base/detail/color-object inheritance, object HSV keys 41–44, lighter channel 1012, per-slot opacity, and dynamic post-simulation channel state rather than only initial static colors.
 
 - Editor-only invisible block/object ids are now omitted from gameplay rendering, and object key96 suppresses glow sprites.
+
+
+Runtime-generated additive glow silhouettes are now synthesized for object glow frames absent from the supplied sprite sheets. The generated frame uses the source sprite alpha, a circular dilation kernel, target dimensions reconstructed from object metadata, and white RGB so color-channel tinting still applies. This removes missing glow textures in the local gamemode-test render, but the exact original dilation/blur filter is not yet reverse engineered and remains a visual approximation.

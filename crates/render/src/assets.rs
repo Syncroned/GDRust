@@ -110,6 +110,10 @@ impl SpriteLibrary {
         self.frames.get(name)
     }
 
+    pub fn insert_frame(&mut self, name: String, frame: RgbaImage) {
+        self.frames.insert(name, frame);
+    }
+
     pub fn len(&self) -> usize {
         self.frames.len()
     }
@@ -238,5 +242,64 @@ mod tests {
             ..animation
         };
         assert_eq!(clamped.frame_for("a", 10.0), Some("c"));
+    }
+}
+
+/// Generate the silhouette texture Geometry Dash uses for additive object glow when the
+/// glow frame is produced at runtime rather than stored in the sprite sheets.
+///
+/// The exact original dilation filter is still being reverse engineered; this expansion uses
+/// a small circular maximum-alpha kernel and white RGB so normal color-channel tinting applies.
+pub fn synthesize_glow_frame(base: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+    let mut out = RgbaImage::new(width.max(1), height.max(1));
+    let offset_x = out.width() as i64 - base.width() as i64;
+    let offset_y = out.height() as i64 - base.height() as i64;
+    let center_x = offset_x / 2;
+    let center_y = offset_y / 2;
+    const RADIUS: i64 = 4;
+    for y in 0..out.height() as i64 {
+        for x in 0..out.width() as i64 {
+            let base_x = x - center_x;
+            let base_y = y - center_y;
+            let mut alpha = 0u8;
+            for dy in -RADIUS..=RADIUS {
+                for dx in -RADIUS..=RADIUS {
+                    if dx * dx + dy * dy > RADIUS * RADIUS {
+                        continue;
+                    }
+                    let sx = base_x + dx;
+                    let sy = base_y + dy;
+                    if sx >= 0
+                        && sy >= 0
+                        && sx < base.width() as i64
+                        && sy < base.height() as i64
+                    {
+                        alpha = alpha.max(base.get_pixel(sx as u32, sy as u32)[3]);
+                    }
+                }
+            }
+            if alpha != 0 {
+                out.put_pixel(x as u32, y as u32, image::Rgba([255, 255, 255, alpha]));
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod glow_tests {
+    use image::Rgba;
+
+    use super::synthesize_glow_frame;
+
+    #[test]
+    fn synthesized_glow_expands_opaque_source_silhouette() {
+        let mut base = image::RgbaImage::new(4, 4);
+        base.put_pixel(1, 1, Rgba([20, 30, 40, 255]));
+        let glow = synthesize_glow_frame(&base, 12, 12);
+        assert_eq!((glow.width(), glow.height()), (12, 12));
+        assert_eq!(glow.get_pixel(5, 5)[3], 255);
+        assert_eq!(glow.get_pixel(5, 2)[3], 255);
+        assert_eq!(glow.get_pixel(5, 0)[3], 0);
     }
 }
