@@ -373,3 +373,8 @@ Smooth teleport key55 is camera easing, not player interpolation. Decompiled `te
 
 
 Dual teleport oracle probe: with a dual portal, long ceiling solid and unlinked blue teleport at `(100,15)`, both cube players activate the same teleport independently one tick apart when their rectangles overlap it. A shared portal latch is therefore incorrect. The inverted companion retains `onGround` for nine ticks after teleporting away from its ceiling support, matching the dual ground-grace countdown rather than ordinary immediate airborne state.
+
+## Player Control trigger routing
+
+Executable `activatePlayerControlTrigger` routing is not a simple mutually exclusive player selector. Keys 138 and 200 are independently checked: selecting neither or selecting both affects both players; key 138 alone affects player one, and key 200 alone affects player two. GDRust now mirrors this exact truth table for Player Control events. Keys 541–543 still need their platformer-release, rotation-state and player-command state-machine effects implemented.
+

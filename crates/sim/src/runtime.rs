@@ -460,7 +460,8 @@ mod tests {
         for (properties, primary, secondary) in [
             ("", true, true),
             (",200,1", false, true),
-            (",138,1", false, false),
+            (",138,1", true, false),
+            (",138,1,200,1", true, true),
         ] {
             let scene = TriggerScene::from_level(&parse_level_data(&format!(
                 "kA6,0;1,1932,2,-10,3,0,540,1{properties};"

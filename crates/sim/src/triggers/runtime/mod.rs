@@ -1372,8 +1372,8 @@ impl TriggerRuntime {
                     release_platformer: trigger.release_platformer,
                     stop_rotation: trigger.stop_rotation,
                     player_command: trigger.player_command,
-                    affect_primary: !trigger.control_player1_key && !trigger.control_player2_key,
-                    affect_secondary: !trigger.control_player1_key,
+                    affect_primary: !trigger.control_player2_key || trigger.control_player1_key,
+                    affect_secondary: !trigger.control_player1_key || trigger.control_player2_key,
                 });
             }
             TriggerKind::Teleport => {
