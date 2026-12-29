@@ -186,6 +186,7 @@ pub struct TriggerRuntime {
     pub ground_id: i32,
     pub middleground_id: i32,
     pub player_visible: bool,
+    death_actions: Vec<(i32, bool)>,
     pub gravity_events: Vec<f64>,
     pub end_events: usize,
     pub reset_events: Vec<i32>,
@@ -237,6 +238,7 @@ impl TriggerRuntime {
             ground_id: 0,
             middleground_id: 0,
             player_visible: true,
+            death_actions: Vec::new(),
             gravity_events: Vec::new(),
             end_events: 0,
             reset_events: Vec::new(),
@@ -940,6 +942,13 @@ impl TriggerRuntime {
         }
     }
 
+    pub fn run_registered_death_actions(&mut self) {
+        let actions = self.death_actions.clone();
+        for (group, activate) in actions {
+            self.activate_or_disable_group(group, activate);
+        }
+    }
+
     fn activate_or_disable_group(&mut self, group: i32, activate: bool) {
         self.set_group_active(group, activate);
         if activate {
@@ -1240,6 +1249,9 @@ impl TriggerRuntime {
             }
             TriggerKind::MiddleGround => {
                 self.middleground_id = trigger.environment_id;
+            }
+            TriggerKind::OnDeath => {
+                self.death_actions.push((trigger.target_group, trigger.activate_group));
             }
             TriggerKind::HidePlayer => {
                 self.player_visible = false;

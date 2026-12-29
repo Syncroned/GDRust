@@ -68,7 +68,11 @@ impl LevelRuntime {
             effective_input.jump_held = false;
             self.release_jump_next_tick = false;
         }
+        let was_alive = !self.player.dead;
         self.kernel.step(&mut self.player, effective_input, scaled_dt);
+        if was_alive && self.player.dead {
+            self.trigger_runtime.run_registered_death_actions();
+        }
         let toggle_orbs = std::mem::take(&mut self.kernel.toggle_orb_activations);
         for (group, active) in toggle_orbs {
             self.trigger_runtime.apply_toggle_orb(group, active);
@@ -448,6 +452,36 @@ mod tests {
             controlled.player.y,
             uncontrolled.player.y
         );
+    }
+
+    #[test]
+    fn crossed_on_death_trigger_runs_toggle_action_on_death() {
+        let level = parse_level_data(
+            "kA6,0;1,1812,2,10,3,15,51,7;1,8,2,30,3,15;1,1,2,500,3,15,57,7;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.cube.hazards = collision.hazards.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        for _ in 0..40 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert!(runtime.player.dead);
+        let target = runtime
+            .trigger_runtime
+            .scene
+            .objects
+            .iter()
+            .find(|object| object.groups.contains(&7))
+            .unwrap();
+        assert!(!target.active);
     }
 
 }
