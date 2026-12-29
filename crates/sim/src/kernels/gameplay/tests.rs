@@ -2595,3 +2595,62 @@
             }
         }
     }
+
+#[test]
+fn platformer_vertical_force_matches_x64_airborne_trace() {
+    #[derive(serde::Deserialize)]
+    struct Trace {
+        samples: Vec<Sample>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Sample {
+        x: f64,
+        y: f64,
+        vy: f64,
+    }
+    let fixture: Trace = serde_json::from_str(include_str!(
+        "../../../../../fixtures/traces/platformer_force_block_vertical.json"
+    ))
+    .unwrap();
+    let mut kernel = GameplayKernel::normal_speed();
+    kernel.set_platformer(true);
+    kernel.force_objects.push(ForceObject {
+        collision: crate::world::SolidBox::from_level_center(0.0, 0.0, 120.0, 120.0),
+        radius: 0.0,
+        rotation_degrees: 90.0,
+        force: 10.0,
+        min_force: 0.0,
+        max_force: 0.0,
+        relative: true,
+        use_range: false,
+        force_id: 0,
+    });
+    let mut state = PlayerState {
+        y: 135.0,
+        ..PlayerState::default()
+    };
+    for sample in fixture.samples.iter().skip(1) {
+        kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+        assert!(
+            (state.x - sample.x).abs() < 0.000_2,
+            "tick {} x {} vs {}",
+            state.tick,
+            state.x,
+            sample.x
+        );
+        assert!(
+            (state.y - sample.y).abs() < 0.000_2,
+            "tick {} y {} vs {}",
+            state.tick,
+            state.y,
+            sample.y
+        );
+        assert!(
+            (state.velocity_y - sample.vy).abs() < 0.000_2,
+            "tick {} vy {} vs {}",
+            state.tick,
+            state.velocity_y,
+            sample.vy
+        );
+    }
+}

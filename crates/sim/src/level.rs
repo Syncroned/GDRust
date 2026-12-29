@@ -903,4 +903,21 @@ mod tests {
         assert!((scaled.radius - 64.6).abs() < 0.000001);
     }
 
+    #[test]
+    fn imports_force_block_properties() {
+        let level = parse_level_data(
+            "kA6,0;1,2069,2,10,3,20,149,12.5,526,1,527,20,528,1,529,1,530,7;",
+        );
+        let collision = StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.force_objects.len(), 1);
+        let force = collision.force_objects[0];
+        assert_eq!(force.force, 12.5);
+        assert_eq!(force.min_force, 1.0);
+        assert_eq!(force.max_force, 20.0);
+        assert!(force.relative);
+        assert!(force.use_range);
+        assert_eq!(force.force_id, 7);
+        assert_eq!(force.radius, 0.0);
+    }
+
 }
