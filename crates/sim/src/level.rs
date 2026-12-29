@@ -263,6 +263,7 @@ impl StaticLevelCollision {
                 || hitbox.object_type == 28
                 || hitbox.object_type == 36
                 || hitbox.object_type == 30
+                || hitbox.object_type == 31
                 || hitbox.object_type == 46
                 || hitbox.object_type == 23
                 || hitbox.object_type == 24
@@ -360,12 +361,16 @@ impl StaticLevelCollision {
                 Some(DynamicCollisionShape::DualPortal {
                     exit: hitbox.object_type == 24,
                 })
-            } else if hitbox.object_type == 30 {
+            } else if hitbox.object_type == 30 || hitbox.object_type == 31 {
                 Some(DynamicCollisionShape::Collectible {
-                    item_id: object
-                        .get("80")
-                        .and_then(|value| value.parse::<i32>().ok())
-                        .unwrap_or(0),
+                    item_id: if hitbox.object_type == 31 {
+                        -1
+                    } else {
+                        object
+                            .get("80")
+                            .and_then(|value| value.parse::<i32>().ok())
+                            .unwrap_or(0)
+                    },
                 })
             } else if hitbox.object_type == 36 {
                 Some(DynamicCollisionShape::ToggleOrb {
@@ -391,15 +396,19 @@ impl StaticLevelCollision {
                     height,
                 });
             }
-            if hitbox.object_type == 30 {
+            if hitbox.object_type == 30 || hitbox.object_type == 31 {
                 if !dynamic_collision {
                     out.collectibles.push(Collectible {
                         collision: collision_box,
                         ordinal: object.ordinal,
-                        item_id: object
-                            .get("80")
-                            .and_then(|value| value.parse::<i32>().ok())
-                            .unwrap_or(0),
+                        item_id: if hitbox.object_type == 31 {
+                            -1
+                        } else {
+                            object
+                                .get("80")
+                                .and_then(|value| value.parse::<i32>().ok())
+                                .unwrap_or(0)
+                        },
                     });
                 }
                 out.stats.imported_collectibles += 1;
