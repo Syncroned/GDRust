@@ -24,7 +24,7 @@ Implemented:
 Not implemented / incomplete:
 
 - Generated `_glow_` atlas frames are absent from the currently available comparison assets, so additive glow support is structurally implemented but not yet validated visually.
-- Exact color-channel inheritance, player colors, trigger-driven channel overrides, lightness adjustment and pulse/tint application.
+- Exact color-channel inheritance, player colors, trigger-driven channel overrides, lightness adjustment, copy-channel pulse interactions and tint application.
 - Generated object glow, child-object hierarchies, animations and editor-specific decorations.
 - Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.
 - Moving objects and trigger-driven visual state.
@@ -71,6 +71,7 @@ The renderer can produce recognizable static object compositions for local compa
 - Static object frame animations are now selected from `animations.json` using simulation time, including looping and non-looping clamp behavior; synchronized child/detail animation composition remains incomplete.
 
 - Object color slots now implement reconstructed base/detail/color-object inheritance, object HSV keys 41–44, lighter channel 1012, per-slot opacity, and dynamic post-simulation channel state rather than only initial static colors.
+- Pulse trigger rendering now applies RGB and HSV pulse envelopes to targeted color channels and object groups, including progress-scaled HSV strength, sequential same-target composition, exclusive replacement state from the trigger runtime, and main/detail-only gates.
 
 - Editor-only invisible block/object ids are now omitted from gameplay rendering, and object key96 suppresses glow sprites.
 

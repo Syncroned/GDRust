@@ -12,7 +12,7 @@ use gd_render::zorder::{PLAYER_DEPTH, object_depths};
 use gd_render::{CameraStateLike, HeadlessRenderer};
 use gd_level::LevelPackage;
 use gd_sim::{
-    FollowCamera, GameplayKernel, HsvAdjust, InputState, PhysicsKernel, PlayerState,
+    FollowCamera, GameplayKernel, HsvAdjust, InputState, PhysicsKernel, PlayerState, PulseEffect,
     StaticLevelCollision, TriggerRuntime, TriggerScene, compute_ui_layout, transform_color,
 };
 
@@ -32,6 +32,63 @@ struct RenderChannel {
     blend: bool,
 }
 
+fn scaled_hsv(adjust: HsvAdjust, progress: f64) -> HsvAdjust {
+    HsvAdjust {
+        h: adjust.h * progress,
+        s: if adjust.s_abs {
+            adjust.s * progress
+        } else {
+            1.0 + (adjust.s - 1.0) * progress
+        },
+        v: if adjust.v_abs {
+            adjust.v * progress
+        } else {
+            1.0 + (adjust.v - 1.0) * progress
+        },
+        s_abs: adjust.s_abs,
+        v_abs: adjust.v_abs,
+    }
+}
+
+fn pulse_rgb(rgb: [f32; 3], pulse: &PulseEffect) -> [f32; 3] {
+    let progress = pulse.progress();
+    if let Some(adjust) = pulse.hsv {
+        let adjust = if pulse.hsv_scaled {
+            scaled_hsv(adjust, progress)
+        } else {
+            adjust
+        };
+        let transformed = transform_color(
+            [f64::from(rgb[0]), f64::from(rgb[1]), f64::from(rgb[2])],
+            adjust,
+        );
+        [
+            rgb[0] + (transformed[0] as f32 - rgb[0]) * progress as f32,
+            rgb[1] + (transformed[1] as f32 - rgb[1]) * progress as f32,
+            rgb[2] + (transformed[2] as f32 - rgb[2]) * progress as f32,
+        ]
+    } else {
+        [
+            rgb[0] + (pulse.rgb[0] as f32 - rgb[0]) * progress as f32,
+            rgb[1] + (pulse.rgb[1] as f32 - rgb[1]) * progress as f32,
+            rgb[2] + (pulse.rgb[2] as f32 - rgb[2]) * progress as f32,
+        ]
+    }
+}
+
+fn apply_group_pulses(mut rgba: [f32; 4], detail: bool, pulses: &[&PulseEffect]) -> [f32; 4] {
+    for pulse in pulses {
+        if (pulse.main_only && detail) || (pulse.detail_only && !detail) {
+            continue;
+        }
+        let rgb = pulse_rgb([rgba[0], rgba[1], rgba[2]], pulse);
+        rgba[0] = rgb[0];
+        rgba[1] = rgb[1];
+        rgba[2] = rgb[2];
+    }
+    rgba
+}
+
 fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i32, RenderChannel> {
     let mut channels = std::collections::HashMap::new();
     for channel in 1..=1012 {
@@ -48,6 +105,17 @@ fn level_color_channels(runtime: &TriggerRuntime) -> std::collections::HashMap<i
                 blend: state.blend,
             },
         );
+    }
+    for pulse in &runtime.pulses {
+        if pulse.is_group || pulse.progress() <= 0.0 {
+            continue;
+        }
+        if let Some(channel) = channels.get_mut(&pulse.target) {
+            let rgb = pulse_rgb([channel.rgba[0], channel.rgba[1], channel.rgba[2]], pulse);
+            channel.rgba[0] = rgb[0];
+            channel.rgba[1] = rgb[1];
+            channel.rgba[2] = rgb[2];
+        }
     }
     channels
 }
@@ -561,6 +629,22 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         visual,
                         &color_channels,
                     );
+                    let group_pulses: Vec<&PulseEffect> = scene_object
+                        .map(|scene_object| {
+                            scene_object
+                                .groups
+                                .iter()
+                                .flat_map(|group| {
+                                    trigger_runtime.pulses.iter().filter(move |pulse| {
+                                        pulse.is_group
+                                            && pulse.target == *group
+                                            && pulse.progress() > 0.0
+                                    })
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    tint = apply_group_pulses(tint, detail, &group_pulses);
                     tint[3] *= object_alpha;
                     tint
                 },
@@ -809,4 +893,75 @@ println!(
     }))?
 );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{apply_group_pulses, level_color_channels, pulse_rgb, scaled_hsv};
+    use gd_sim::{HsvAdjust, PulseEffect};
+
+    fn pulse(progress_time: f64) -> PulseEffect {
+        PulseEffect {
+            target: 1,
+            is_group: false,
+            rgb: [1.0, 0.0, 0.0],
+            hsv: None,
+            hsv_scaled: true,
+            main_only: false,
+            detail_only: false,
+            elapsed: progress_time,
+            fade_in: 1.0,
+            hold: 0.0,
+            fade_out: 0.0,
+        }
+    }
+
+    #[test]
+    fn rgb_pulse_lerps_by_envelope_progress() {
+        let rgb = pulse_rgb([1.0, 1.0, 1.0], &pulse(0.5));
+        assert!((rgb[0] - 1.0).abs() < 0.000_001);
+        assert!((rgb[1] - 0.5).abs() < 0.000_001);
+        assert!((rgb[2] - 0.5).abs() < 0.000_001);
+    }
+
+
+    #[test]
+    fn channel_pulse_modifies_rendered_channel_color() {
+        let level = gd_level::parse_level_data(
+            "kA6,0;1,1006,2,10,3,15,7,255,8,0,9,0,45,0,46,10,47,0,51,1;",
+        );
+        let mut runtime = gd_sim::TriggerRuntime::new(gd_sim::TriggerScene::from_level(&level));
+        runtime.advance_with_player_input(20.0, 105.0, 1.0 / 240.0, false, false);
+        let channels = level_color_channels(&runtime);
+        let rgba = channels.get(&1).unwrap().rgba;
+        assert_eq!(rgba[0], 1.0);
+        assert_eq!(rgba[1], 0.0);
+        assert_eq!(rgba[2], 0.0);
+    }
+
+    #[test]
+    fn hsv_pulse_scales_relative_adjustments_by_progress() {
+        let adjust = scaled_hsv(
+            HsvAdjust {
+                h: 20.0,
+                s: 2.0,
+                v: 0.5,
+                s_abs: false,
+                v_abs: true,
+            },
+            0.5,
+        );
+        assert_eq!(adjust.h, 10.0);
+        assert_eq!(adjust.s, 1.5);
+        assert_eq!(adjust.v, 0.25);
+    }
+
+    #[test]
+    fn group_pulse_respects_main_and_detail_gates() {
+        let mut main_only = pulse(1.0);
+        main_only.main_only = true;
+        let pulses = [&main_only];
+        assert_eq!(apply_group_pulses([1.0; 4], false, &pulses)[1], 0.0);
+        assert_eq!(apply_group_pulses([1.0; 4], true, &pulses)[1], 1.0);
+    }
 }

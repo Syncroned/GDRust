@@ -1896,8 +1896,7 @@ mod tests {
                 // Black rings can remain overlapped while pulling the cube downward;
                 // their repeated-contact cadence is a separate ordering behavior. This
                 // fixture validates the speed-scaled impulse itself through activation.
-                if kind == RingKind::Black && sample.tick > 30
-                {
+                if kind == RingKind::Black && sample.tick > 30 {
                     continue;
                 }
                 for (field, actual, expected) in [
