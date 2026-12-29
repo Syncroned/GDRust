@@ -307,12 +307,16 @@ impl LevelRuntime {
             }
         }
         if self.trigger_runtime.scene_dirty() {
-            let candidates = self.trigger_runtime.collision_candidate_ordinals();
+            let candidates = self.trigger_runtime.take_collision_candidate_ordinals();
             self.kernel.sync_dynamic_collision(
                 &self.trigger_runtime.scene,
                 self.player.x,
                 candidates.as_deref(),
             );
+            if let Some(candidates) = candidates {
+                self.trigger_runtime
+                    .return_collision_candidate_scratch(candidates);
+            }
         }
         self.previous_jump_held = input.jump_held;
     }

@@ -305,8 +305,10 @@ pub struct TriggerRuntime {
     previous_camera_y: f64,
     scene_dirty: bool,
     collision_candidates: HashSet<usize>,
-    collision_candidate_marks: Vec<u32>,
-    collision_candidate_generation: u32,
+    effect_candidate_ordinals: Vec<usize>,
+    effect_candidate_lookup: Vec<bool>,
+    effect_candidates_dirty: bool,
+    collision_candidate_scratch: Vec<usize>,
     area_state_applied: bool,
     area_affected_indices: Vec<usize>,
 }
@@ -370,8 +372,10 @@ impl TriggerRuntime {
             previous_camera_y: 0.0,
             scene_dirty: false,
             collision_candidates: HashSet::new(),
-            collision_candidate_marks: Vec::new(),
-            collision_candidate_generation: 0,
+            effect_candidate_ordinals: Vec::new(),
+            effect_candidate_lookup: Vec::new(),
+            effect_candidates_dirty: true,
+            collision_candidate_scratch: Vec::new(),
             area_state_applied: false,
             area_affected_indices: Vec::new(),
         }
@@ -399,58 +403,66 @@ impl TriggerRuntime {
     /// Object ordinals whose collision transforms may have changed this tick.
     /// `None` means the set is unknown and all dynamic bindings must be refreshed.
     pub fn collision_candidate_ordinals(&mut self) -> Option<Vec<usize>> {
-        let mut len = self
+        self.take_collision_candidate_ordinals()
+    }
+
+    /// Takes a reusable scratch vector containing collision candidate ordinals.
+    /// Hot callers should return it with `return_collision_candidate_scratch`.
+    pub fn take_collision_candidate_ordinals(&mut self) -> Option<Vec<usize>> {
+        let mut out = std::mem::take(&mut self.collision_candidate_scratch);
+        self.fill_collision_candidate_ordinals(&mut out);
+        Some(out)
+    }
+
+    pub fn return_collision_candidate_scratch(&mut self, mut out: Vec<usize>) {
+        out.clear();
+        self.collision_candidate_scratch = out;
+    }
+
+    fn fill_collision_candidate_ordinals(&mut self, out: &mut Vec<usize>) {
+        let len = self
             .scene
             .objects
             .iter()
             .map(|object| object.ordinal + 1)
             .max()
             .unwrap_or(0);
-        len = len.max(self.collision_candidates.iter().copied().max().unwrap_or(0) + 1);
-        self.collision_candidate_marks.resize(len, 0);
-        self.collision_candidate_generation = self.collision_candidate_generation.wrapping_add(1);
-        if self.collision_candidate_generation == 0 {
-            self.collision_candidate_marks.fill(0);
-            self.collision_candidate_generation = 1;
-        }
-        let generation = self.collision_candidate_generation;
-        let mut out = Vec::with_capacity(
-            self.collision_candidates.len()
-                + self
-                    .tweens
-                    .iter()
-                    .map(|tween| tween.targets.len())
-                    .sum::<usize>(),
-        );
-        for ordinal in self.collision_candidates.iter().copied() {
-            if self.collision_candidate_marks[ordinal] != generation {
-                self.collision_candidate_marks[ordinal] = generation;
-                out.push(ordinal);
-            }
-        }
-        for tween in &self.tweens {
-            for ordinal in tween.targets.iter().filter_map(|target| {
-                self.scene.objects.get(target.index).map(|object| object.ordinal)
-            }) {
-                if self.collision_candidate_marks[ordinal] != generation {
-                    self.collision_candidate_marks[ordinal] = generation;
-                    out.push(ordinal);
-                }
-            }
-        }
-        for effect in &self.areas {
-            if let Some(indices) = self.scene.group_objects.get(&effect.spec.group) {
-                for ordinal in indices.iter().filter_map(|index| {
-                    self.scene.objects.get(*index).map(|object| object.ordinal)
+        self.effect_candidate_lookup.resize(len, false);
+        if self.effect_candidates_dirty {
+            self.effect_candidate_ordinals.clear();
+            self.effect_candidate_lookup.fill(false);
+            for tween in &self.tweens {
+                for ordinal in tween.targets.iter().filter_map(|target| {
+                    self.scene.objects.get(target.index).map(|object| object.ordinal)
                 }) {
-                    if self.collision_candidate_marks[ordinal] != generation {
-                        self.collision_candidate_marks[ordinal] = generation;
-                        out.push(ordinal);
+                    if ordinal < len && !self.effect_candidate_lookup[ordinal] {
+                        self.effect_candidate_lookup[ordinal] = true;
+                        self.effect_candidate_ordinals.push(ordinal);
                     }
                 }
             }
+            for effect in &self.areas {
+                if let Some(indices) = self.scene.group_objects.get(&effect.spec.group) {
+                    for ordinal in indices.iter().filter_map(|index| {
+                        self.scene.objects.get(*index).map(|object| object.ordinal)
+                    }) {
+                        if ordinal < len && !self.effect_candidate_lookup[ordinal] {
+                            self.effect_candidate_lookup[ordinal] = true;
+                            self.effect_candidate_ordinals.push(ordinal);
+                        }
+                    }
+                }
+            }
+            self.effect_candidates_dirty = false;
         }
-        Some(out)
+        out.clear();
+        out.reserve(self.effect_candidate_ordinals.len() + self.collision_candidates.len());
+        out.extend_from_slice(&self.effect_candidate_ordinals);
+        for ordinal in self.collision_candidates.iter().copied() {
+            if ordinal < len && !self.effect_candidate_lookup[ordinal] {
+                out.push(ordinal);
+            }
+        }
     }
 
     pub fn color_channel(&self, channel: i32) -> ColorChannelState {
@@ -1160,6 +1172,7 @@ impl TriggerRuntime {
 
     fn activate_with_remap(&mut self, trigger_index: usize, remap: &HashMap<i32, i32>) {
         self.scene_dirty = true;
+        self.effect_candidates_dirty = true;
         let mut trigger = self.scene.triggers[trigger_index].clone();
         trigger.target_group = Self::remap_group(trigger.target_group, remap);
         for index in self.target_indices(trigger.target_group) {
@@ -2388,6 +2401,7 @@ impl TriggerRuntime {
             tween.targets = targets;
             if finished {
                 self.tweens.remove(index);
+                self.effect_candidates_dirty = true;
             } else {
                 index += 1;
             }
