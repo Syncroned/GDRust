@@ -15,6 +15,9 @@ pub struct ShipKernel {
     pub hazards: CollisionList<HazardObject>,
     /// Red-orb boost velocities are not clamped by ordinary ship thrust control.
     pub red_ring_boosted: bool,
+    /// A consumed platformer dash press leaves the original input-held branch active
+    /// without applying thrust, pinning vertical acceleration at zero until release.
+    pub dash_input_consumed: bool,
     solid_contact_latched: bool,
     previous_jump_held: bool,
 }
@@ -35,6 +38,7 @@ impl ShipKernel {
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
             red_ring_boosted: false,
+            dash_input_consumed: false,
             solid_contact_latched: false,
             previous_jump_held: false,
         }
@@ -86,7 +90,10 @@ impl PhysicsKernel for ShipKernel {
         if self.red_ring_boosted && !red_boosting {
             self.red_ring_boosted = false;
         }
-        if red_boosting && !grounded_press_reset && !state.pad_gravity_suppressed {
+        let dash_input_consumed_hold =
+            self.platformer_motion.enabled && self.dash_input_consumed && input.jump_held;
+        if dash_input_consumed_hold {
+        } else if red_boosting && !grounded_press_reset && !state.pad_gravity_suppressed {
             let gravity = if input.jump_held {
                 gravity_low
             } else {

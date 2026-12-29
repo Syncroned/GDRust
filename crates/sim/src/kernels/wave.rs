@@ -15,6 +15,8 @@ pub struct WaveKernel {
     pub ceiling_center_y: f64,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
+    /// Consumed platformer dash input is ignored for wave direction until release.
+    pub dash_input_consumed: bool,
     ground_latched: bool,
 }
 
@@ -34,6 +36,7 @@ impl WaveKernel {
             ceiling_center_y: 380.0,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
+            dash_input_consumed: false,
             ground_latched: false,
         }
     }
@@ -57,7 +60,8 @@ impl PhysicsKernel for WaveKernel {
         }
 
         let frame_speed = self.wave_frame_velocity;
-        state.velocity_y = if input.jump_held ^ state.upside_down {
+        let wave_input_held = input.jump_held && !self.dash_input_consumed;
+        state.velocity_y = if wave_input_held ^ state.upside_down {
             frame_speed
         } else {
             -frame_speed
@@ -109,6 +113,9 @@ impl PhysicsKernel for WaveKernel {
                 state.velocity_y = 0.0;
                 state.on_ground = false;
             } else {
+                if self.platformer_motion.enabled && self.dash_input_consumed && input.jump_held {
+                    state.velocity_y = 0.0;
+                }
                 state.on_ground = !state.pad_boosted;
                 self.ground_latched |= state.on_ground;
             }

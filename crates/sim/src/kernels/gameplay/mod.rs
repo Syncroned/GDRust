@@ -97,6 +97,7 @@ pub struct GameplayKernel {
     dynamic_candidate_generation: u32,
     noncube_ring_input_consumed: bool,
     platformer_vehicle_ground_latch: bool,
+    noncube_platformer_dash_input_consumed: bool,
     noncube_touched_rings: Vec<bool>,
     noncube_on_slope: bool,
     noncube_last_slope_target: f64,
@@ -301,6 +302,7 @@ impl GameplayKernel {
             dynamic_candidate_generation: 0,
             noncube_ring_input_consumed: false,
             platformer_vehicle_ground_latch: false,
+            noncube_platformer_dash_input_consumed: false,
             noncube_touched_rings: Vec::new(),
             noncube_on_slope: false,
             noncube_last_slope_target: 0.0,
@@ -1295,6 +1297,9 @@ impl GameplayKernel {
                         self.platformer_vehicle_ground_latch = true;
                     }
                     Self::start_noncube_platformer_dash(state, ring);
+                    if matches!(self.active_mode, GameMode::Ship | GameMode::Wave) {
+                        self.noncube_platformer_dash_input_consumed = true;
+                    }
                     self.platformer_motion.reset_friction_timing();
                     self.platformer_motion.start_slide();
                 } else {
@@ -1314,6 +1319,9 @@ impl GameplayKernel {
                     }
                     state.velocity_y *= 0.5;
                     Self::start_noncube_platformer_dash(state, ring);
+                    if matches!(self.active_mode, GameMode::Ship | GameMode::Wave) {
+                        self.noncube_platformer_dash_input_consumed = true;
+                    }
                     self.platformer_motion.reset_friction_timing();
                     self.platformer_motion.start_slide();
                 } else {
@@ -1696,15 +1704,7 @@ impl GameplayKernel {
         input: InputState,
         dt_seconds: f64,
     ) {
-        if mode != GameMode::Cube && state.dashing && self.platformer_motion.enabled {
-            state.dash_elapsed_seconds += dt_seconds;
-            if !input.jump_held
-                || (state.dash_max_duration > 0.0
-                    && state.dash_elapsed_seconds > state.dash_max_duration)
-            {
-                self.stop_noncube_platformer_dash(state);
-            }
-        } else if mode != GameMode::Cube && state.dashing && !input.jump_held {
+        if mode != GameMode::Cube && state.dashing && !input.jump_held {
             state.dashing = false;
         }
         let noncube_dash_active = mode != GameMode::Cube && state.dashing;
@@ -1719,10 +1719,20 @@ impl GameplayKernel {
         }
         match mode {
             GameMode::Cube => step_primary!(self.cube),
-            GameMode::Ship => step_primary!(self.ship),
+            GameMode::Ship => {
+                self.ship.dash_input_consumed = self.noncube_platformer_dash_input_consumed;
+                self.ship.platformer_motion = self.platformer_motion.clone();
+                self.ship.step(state, input, dt_seconds);
+                self.platformer_motion = self.ship.platformer_motion.clone();
+            }
             GameMode::Ball => step_primary!(self.ball),
             GameMode::Ufo => step_primary!(self.ufo),
-            GameMode::Wave => step_primary!(self.wave),
+            GameMode::Wave => {
+                self.wave.dash_input_consumed = self.noncube_platformer_dash_input_consumed;
+                self.wave.platformer_motion = self.platformer_motion.clone();
+                self.wave.step(state, input, dt_seconds);
+                self.platformer_motion = self.wave.platformer_motion.clone();
+            }
             GameMode::Robot => step_primary!(self.robot),
             GameMode::Spider => step_primary!(self.spider),
             GameMode::Swing => step_primary!(self.swing),
@@ -2064,11 +2074,21 @@ impl PhysicsKernel for GameplayKernel {
         self.teleport_camera_ease = false;
         if !input.jump_held {
             self.teleport_input_consumed = false;
+            self.noncube_platformer_dash_input_consumed = false;
         }
         if !input.jump_held && !input.player2_jump_held {
             self.secondary_teleport_input_consumed = false;
         }
         self.pre_mode_upside_down = state.upside_down;
+        if self.active_mode != GameMode::Cube && state.dashing && self.platformer_motion.enabled {
+            state.dash_elapsed_seconds += dt_seconds;
+            if !input.jump_held
+                || (state.dash_max_duration > 0.0
+                    && state.dash_elapsed_seconds > state.dash_max_duration)
+            {
+                self.stop_noncube_platformer_dash(state);
+            }
+        }
         self.apply_pending_force(state, dt_seconds);
         self.activate_flying_rings(state, input);
         self.activate_noncube_dash_rings(state, input);

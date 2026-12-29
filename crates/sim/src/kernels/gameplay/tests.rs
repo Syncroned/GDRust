@@ -4501,3 +4501,119 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             }
         }
     }
+
+
+    #[test]
+    fn custom_platformer_dash_modes_match_machine_oracle_traces() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            mode: String,
+            name: String,
+            object: Object,
+            actions: Vec<Action>,
+            samples: Vec<Sample>,
+        }
+        #[derive(Deserialize)]
+        struct Object {
+            x: f64,
+            y: f64,
+            rotation: f64,
+            speed: f64,
+            #[serde(rename = "endBoost")]
+            end_boost: f64,
+            #[serde(rename = "maxDuration")]
+            max_duration: f64,
+            #[serde(rename = "stopSlide")]
+            stop_slide: bool,
+            #[serde(rename = "allowCollide")]
+            allow_collide: bool,
+        }
+        #[derive(Deserialize)]
+        struct Action {
+            tick: u64,
+            kind: String,
+        }
+        #[derive(Deserialize)]
+        struct Sample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            vx: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/platformer_dash_custom_modes.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_platformer(true);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind: crate::world::RingKind::Dash,
+                collision: SolidBox::from_level_center(case.object.x, case.object.y, 36.0, 36.0),
+                rotation_degrees: case.object.rotation,
+                dash: crate::world::DashRingProperties {
+                    speed: case.object.speed,
+                    end_boost: case.object.end_boost,
+                    max_duration: case.object.max_duration,
+                    stop_slide: case.object.stop_slide,
+                    allow_collide: case.object.allow_collide,
+                },
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                on_ground: true,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, oracle_mode(&case.mode));
+            let mut jump = false;
+            for sample in case.samples.iter().skip(1) {
+                for action in &case.actions {
+                    if action.tick == sample.tick {
+                        jump = action.kind == "p";
+                    }
+                }
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: jump,
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                if sample.tick < 20 {
+                    continue;
+                }
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                    ("vx", state.velocity_x / 60.0, sample.vx),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_5,
+                        "{} {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} {} tick {} ground",
+                    case.mode, case.name, sample.tick
+                );
+            }
+        }
+    }
