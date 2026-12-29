@@ -3722,9 +3722,6 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
                     },
                     1.0 / 240.0,
                 );
-                if kind == crate::world::RingKind::Black && sample.tick > 30 {
-                    continue;
-                }
                 for (field, actual, expected) in [
                     ("x", state.x, sample.x),
                     ("y", state.y, sample.y),
