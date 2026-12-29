@@ -172,6 +172,8 @@ impl LevelRuntime {
         }
         FollowCamera {
             padding: self.trigger_runtime.camera_mode_padding as f32,
+            free_mode: self.trigger_runtime.camera_free_mode,
+            mode_easing: self.trigger_runtime.camera_mode_easing as f32,
             ..FollowCamera::default()
         }
         .update_with_dt(&self.player, &mut self.camera, scaled_dt as f32);

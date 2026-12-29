@@ -358,6 +358,8 @@ for tick in 1..=ticks {
     );
     FollowCamera {
         padding: trigger_runtime.camera_mode_padding as f32,
+        free_mode: trigger_runtime.camera_free_mode,
+        mode_easing: trigger_runtime.camera_mode_easing as f32,
         ..follow_camera
     }
     .update_with_dt(&player_state, &mut camera, 1.0 / 240.0);

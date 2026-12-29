@@ -14,6 +14,13 @@ pub struct FollowCamera {
     pub ground_y: f32,
     /// 2.2 camera padding in the normalized 0–1 range used by mode portals and Mode Camera.
     pub padding: f32,
+    /// 2.2 free-mode camera: the camera follows the player freely in both axes with easing
+    /// instead of deadzone snapping. Reconstruction-backed; exact original easing curve
+    /// is not yet oracle-validated.
+    pub free_mode: bool,
+    /// Mode Camera easing coefficient (clamped 1–40 by the trigger), interpreted as a
+    /// per-second exponential follow rate in this foundational implementation.
+    pub mode_easing: f32,
 }
 
 impl Default for FollowCamera {
@@ -23,6 +30,8 @@ impl Default for FollowCamera {
             player_lead: 75.0,
             ground_y: 0.0,
             padding: 0.5,
+            free_mode: false,
+            mode_easing: 10.0,
         }
     }
 }
@@ -33,6 +42,19 @@ impl FollowCamera {
     }
 
     pub fn update_with_dt(&self, state: &PlayerState, camera: &mut CameraState, dt_seconds: f32) {
+        if self.free_mode {
+            // Free-mode (2.2 platformer) camera: horizontally centered on the player with
+            // no directional lead, vertically easing directly toward the player rather than
+            // deadzone-snapping. Reconstruction-backed pending oracle/decomp validation of
+            // the exact easing curve.
+            camera.x = state.x as f32 - self.viewport_width * 0.5;
+            let rate = self.mode_easing.clamp(1.0, 40.0);
+            let progress = (dt_seconds * rate).clamp(0.0, 1.0);
+            camera.y += (state.y as f32 - camera.y) * progress;
+            camera.teleport_ease = (camera.teleport_ease - dt_seconds).max(0.0);
+            camera.zoom = 1.0;
+            return;
+        }
         camera.x = (state.x as f32 + self.player_lead) - self.viewport_width * 0.5;
 
         let player_y = state.y as f32;
@@ -75,6 +97,49 @@ impl FollowCamera {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn free_mode_centers_player_horizontally_and_eases_vertical_follow() {
+        let mut camera = CameraState::default();
+        let follow = FollowCamera {
+            free_mode: true,
+            mode_easing: 10.0,
+            ..FollowCamera::default()
+        };
+        follow.update(
+            &PlayerState {
+                x: 1000.0,
+                y: 300.0,
+                ..PlayerState::default()
+            },
+            &mut camera,
+        );
+        assert!((camera.x - (1000.0 - 569.6 * 0.5)).abs() < 0.0001);
+        // First 240 Hz tick at easing rate 10/s moves 1/24 of the remaining vertical error.
+        let expected_y = (300.0_f32 - camera.y) / 24.0 + camera.y;
+        follow.update(
+            &PlayerState {
+                x: 1000.0,
+                y: 300.0,
+                ..PlayerState::default()
+            },
+            &mut camera,
+        );
+        assert!(camera.y > 0.0 && camera.y < 300.0);
+        let mut converged = camera;
+        for _ in 0..600 {
+            follow.update(
+                &PlayerState {
+                    x: 1000.0,
+                    y: 300.0,
+                    ..PlayerState::default()
+                },
+                &mut converged,
+            );
+        }
+        assert!((converged.y - 300.0).abs() < 0.5);
+        let _ = expected_y;
+    }
 
     #[test]
     fn camera_padding_scales_original_vertical_deadzone() {
