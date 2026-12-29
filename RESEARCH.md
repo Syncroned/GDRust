@@ -482,3 +482,8 @@ The same fixtures resolved a vertical-integration precision detail: displacement
 ## Swing fixed-point rings
 
 `fixtures/traces/swing_ring_speeds.json` validates all six ring types across all five speeds in swing mode. Swing uses the same `setYVelocity` thousandth encoding path as ball/spider, then applies its distinct post-factor0.600000024. Its normal-size type coefficients are yellow/green1.0, pink0.72, gravity0.4 and red1.38, matching the mode branches in `PlayerObject::ringJump`; mini impulses use the0.8 pre-encoding scale. Ordinary swing gravity additions also re-encode velocity. Activation rounding boundaries constrain the effective hidden normal-size gravity increment to roughly0.0862–0.0863 per240 Hz tick; GDRust uses0.08625, which also reproduces the mini 1.5× boundary behavior. Swing vertical movement uses the same combined f32 `dt_frames*0.9` multiplier ordering validated in ball/spider.
+
+
+## Ship and UFO speed-scaled rings
+
+`fixtures/traces/ship_ufo_ring_speeds.json` validates sixty cases: six ring types across all five speeds in both ship and UFO. Their impulses use the same float-rounded plus thousandth-encoded `setYVelocity` path without a ball/swing post-multiplier. Normal-size type coefficients are ship yellow1.0, pink0.37, gravity0.4, green0.7, red1.0 and UFO yellow/green1.0, pink0.42, gravity0.4, red1.02. Mini red rings use the scale-dependent coefficients from `PlayerObject::ringJump`: ship1.4 and UFO1.36 before the common0.8 mini scale. Ship and UFO vertical displacement also use the combined f32 `dt_frames*0.9` multiplier ordering. Yellow impulses are often hidden by the ordinary 8-unit terminal clamp in this probe family, but the clamp interaction itself is part of the validated traces.

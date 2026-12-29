@@ -723,6 +723,31 @@ pub fn ring_jump_magnitude(
         let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
         return encoded_y_velocity(pre_encoded) * 0.600_000_023_841_857_9;
     }
+    if matches!(mode, GameMode::Ship | GameMode::Ufo) {
+        let type_factor = match kind {
+            RingKind::Yellow => 1.0,
+            RingKind::Green => {
+                if mode == GameMode::Ship { 0.7 } else { 1.0 }
+            }
+            RingKind::Pink => {
+                if mode == GameMode::Ship { 0.37 } else { 0.42 }
+            }
+            RingKind::Gravity => 0.4,
+            RingKind::Red => {
+                if mode == GameMode::Ship {
+                    if mini { 1.4 } else { 1.0 }
+                } else if mini {
+                    1.36
+                } else {
+                    1.02
+                }
+            }
+            RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
+        };
+        let mini_factor = if mini { 0.8 } else { 1.0 };
+        let pre_encoded = (base_jump_velocity * type_factor * mini_factor) as f32 as f64;
+        return encoded_y_velocity(pre_encoded);
+    }
     if matches!(mode, GameMode::Cube | GameMode::Robot) && !mini {
         // The normal-size cube exposes the unmodified type multiplier in the
         // speed-scaled oracle traces. Those impulses are rounded to thousandths.

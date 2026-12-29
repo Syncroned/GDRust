@@ -3923,6 +3923,94 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         }
     }
 
+
+    #[test]
+    fn ship_ufo_ring_impulses_scale_with_speed_portal_jump_velocity() {
+        #[derive(Deserialize)]
+        struct SpeedRingTrace {
+            cases: Vec<SpeedRingCase>,
+        }
+        #[derive(Deserialize)]
+        struct SpeedRingCase {
+            mode: String,
+            ring: String,
+            speed: f64,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: SpeedRingTrace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/ship_ufo_ring_speeds.json"
+        ))
+        .unwrap();
+        for case in oracle.cases.iter().filter(|case| case.mode == "ship" || case.mode == "ufo") {
+            let speed = if case.speed == 0.7 {
+                crate::PlayerSpeed::Slow
+            } else if case.speed == 0.9 {
+                crate::PlayerSpeed::Normal
+            } else if case.speed == 1.1 {
+                crate::PlayerSpeed::Fast
+            } else if case.speed == 1.3 {
+                crate::PlayerSpeed::Faster
+            } else {
+                crate::PlayerSpeed::Fastest
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_speed(speed);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind: match case.ring.as_str() {
+                    "yellow" => crate::world::RingKind::Yellow,
+                    "pink" => crate::world::RingKind::Pink,
+                    "gravity" => crate::world::RingKind::Gravity,
+                    "green" => crate::world::RingKind::Green,
+                    "black" => crate::world::RingKind::Black,
+                    "red" => crate::world::RingKind::Red,
+                    other => panic!("unsupported ring {other}"),
+                },
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 30.0, 30.0),
+                ..crate::world::JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: 165.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(
+                &mut state,
+                if case.mode == "ship" { GameMode::Ship } else { GameMode::Ufo },
+            );
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..38).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "{} speed {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        case.speed,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn player_command_543_clears_boost_latches() {
         let mut kernel = GameplayKernel::normal_speed();

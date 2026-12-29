@@ -120,7 +120,7 @@ impl PhysicsKernel for UfoKernel {
         } else {
             state.velocity_y
         };
-        let dy = (motion_velocity * dt_frames) as f32 * 0.9_f32;
+        let dy = (motion_velocity * ((dt_frames * 0.9) as f32) as f64) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Ufo);
