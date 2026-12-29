@@ -3,8 +3,8 @@ use crate::kernels::static_collision::{
     destroy_breakable_side_contacts,
 };
 use crate::world::{
-    boxes_overlap, player_outer_box_scaled, ring_boxes_overlap, CollisionList, HazardObject,
-    JumpPad, JumpRing, PadKind, RingKind, SlopeObject,
+    CollisionList, HazardObject, JumpPad, JumpRing, PadKind, RingKind, SlopeObject, boxes_overlap,
+    player_outer_box_scaled, ring_boxes_overlap,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerSpeed, PlayerState};
 
@@ -41,6 +41,11 @@ pub struct CubeKernel {
     slope_cap_cooldown: u8,
     platformer_slope_engaged: bool,
     platformer_slope_ascending: bool,
+    platformer_slope_contact_active: bool,
+    platformer_slope_angle_radians: f64,
+    platformer_slope_contact_a: bool,
+    platformer_slope_contact_b: bool,
+    platformer_slope_cap_exempt: bool,
     platformer_slope_separation_applied: bool,
     platformer_dash_wall_contact: bool,
     ground_contact: bool,
@@ -89,6 +94,11 @@ impl CubeKernel {
             slope_cap_cooldown: 0,
             platformer_slope_engaged: false,
             platformer_slope_ascending: false,
+            platformer_slope_contact_active: false,
+            platformer_slope_angle_radians: 0.0,
+            platformer_slope_contact_a: false,
+            platformer_slope_contact_b: false,
+            platformer_slope_cap_exempt: false,
             platformer_slope_separation_applied: false,
             platformer_dash_wall_contact: false,
             ground_contact: false,
@@ -338,7 +348,8 @@ impl CubeKernel {
         match ring.kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
                 state.velocity_y = self.ring_impulse(ring.kind, state.scale, state.upside_down);
-                if ring.kind == RingKind::Black && pre_activation_velocity * state.velocity_y < 0.0 {
+                if ring.kind == RingKind::Black && pre_activation_velocity * state.velocity_y < 0.0
+                {
                     self.black_ring_clamp_grace = true;
                 }
             }
@@ -399,9 +410,12 @@ impl CubeKernel {
         }
     }
 
-    fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool, dt_seconds: f64) {
+    fn collide_slopes(&mut self, state: &mut PlayerState, fresh_press: bool, _dt_seconds: f64) {
         if state.dead || self.slopes.is_empty() {
             self.on_slope = false;
+            self.platformer_slope_contact_active = false;
+            self.platformer_slope_contact_a = false;
+            self.platformer_slope_contact_b = false;
             return;
         }
         let was_on_slope = self.on_slope;
@@ -429,6 +443,10 @@ impl CubeKernel {
             ice: false,
         };
         let mut contacted = false;
+        let mut contact_angle = self.platformer_slope_angle_radians;
+        let mut contact_a = false;
+        let mut contact_b = false;
+        let mut contact_cap_exempt = false;
         for slope in self.slopes.overlapping(slope_contact_outer) {
             // Orientation handling transcribed from the decompiled original geometry.
             // Ceiling slopes (vertical mirror) engage only for upside-down players and
@@ -448,7 +466,11 @@ impl CubeKernel {
             }
             let mirror_y = slope.bounds.top + slope.bounds.bottom;
             let y_local = if ceiling { mirror_y - state.y } else { state.y };
-            let vy_local = if ceiling { -state.velocity_y } else { state.velocity_y };
+            let vy_local = if ceiling {
+                -state.velocity_y
+            } else {
+                state.velocity_y
+            };
             let x_local = slope.local_x(state.x);
             let ratio = ((slope.bounds.top - slope.bounds.bottom)
                 / (slope.bounds.right - slope.bounds.left)) as f32;
@@ -487,7 +509,11 @@ impl CubeKernel {
             target = target.min(cap_target);
             target = target.max(slope.bounds.bottom as f32);
             let target_local = f64::from(target);
-            let target_world = if ceiling { mirror_y - target_local } else { target_local };
+            let target_world = if ceiling {
+                mirror_y - target_local
+            } else {
+                target_local
+            };
             let stationary_target =
                 was_on_slope && (target_world - self.last_slope_target).abs() < 0.000_001;
             let capped_target = capped_region;
@@ -522,7 +548,11 @@ impl CubeKernel {
                 let slope_fall_velocity =
                     (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
                         / 1000.0;
-                state.velocity_y = if ceiling { slope_fall_velocity } else { -slope_fall_velocity };
+                state.velocity_y = if ceiling {
+                    slope_fall_velocity
+                } else {
+                    -slope_fall_velocity
+                };
                 state.on_ground = false;
             } else if can_snap {
                 // Ascent is velocity-direction-relative surface climbing: the snap
@@ -546,6 +576,23 @@ impl CubeKernel {
                     self.slope_jump_buffered = true;
                 }
                 contacted = true;
+                contact_angle = f64::from(slope_angle);
+                // The executable only raises its slope-contact side flags for steep
+                // direction-0 traversal. Shallow scaled slopes still snap vertically,
+                // but horizontal movement continues through the ordinary flat-ground
+                // terminal/friction path (oracle wide/shallow probes).
+                let slope_aspect = (slope.bounds.top - slope.bounds.bottom)
+                    / (slope.bounds.right - slope.bounds.left);
+                contact_a = slope_aspect >= 0.75 && slope.mirrored_horizontal();
+                contact_b = slope_aspect >= 0.75 && !contact_a;
+                let positive_motion = self.platformer_motion.x_velocity_per_frame > 0.0
+                    || (self.platformer_motion.x_velocity_per_frame == 0.0
+                        && state.velocity_x > 0.0);
+                contact_cap_exempt = if slope.mirrored_horizontal() {
+                    !positive_motion
+                } else {
+                    positive_motion
+                };
                 self.last_slope_target = target_world;
                 if capped_target {
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
@@ -562,7 +609,11 @@ impl CubeKernel {
                 let slope_fall_velocity =
                     (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
                         / 1000.0;
-                state.velocity_y = if ceiling { slope_fall_velocity } else { -slope_fall_velocity };
+                state.velocity_y = if ceiling {
+                    slope_fall_velocity
+                } else {
+                    -slope_fall_velocity
+                };
                 state.on_ground = false;
                 if self.platformer_motion.enabled
                     && self.platformer_slope_engaged
@@ -570,13 +621,8 @@ impl CubeKernel {
                     && !self.platformer_slope_separation_applied
                 {
                     self.platformer_slope_separation_applied = true;
-                    let before = self.platformer_motion.x_velocity_per_frame;
-                    // First separation from the slope has an additional collision-response
-                    // loss; persistent drag is applied by the platformer controller.
-                    self.platformer_motion.x_velocity_per_frame *= 0.979_152_297_2;
-                    state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
-                    state.x +=
-                        (self.platformer_motion.x_velocity_per_frame - before) * dt_seconds * 60.0;
+                    // Horizontal separation loss is produced by the transcribed slope
+                    // force/terminal-cap controller rather than a separate empirical impulse.
                 }
             }
         }
@@ -587,7 +633,15 @@ impl CubeKernel {
             state.velocity_y = -slope_fall_velocity;
             state.on_ground = false;
         }
+        if self.platformer_slope_contact_active && !contacted {
+            self.platformer_motion.release_slope_contact();
+        }
         self.on_slope = contacted;
+        self.platformer_slope_contact_active = contacted && (contact_a || contact_b);
+        self.platformer_slope_angle_radians = contact_angle;
+        self.platformer_slope_contact_a = contact_a;
+        self.platformer_slope_contact_b = contact_b;
+        self.platformer_slope_cap_exempt = contact_cap_exempt;
         // Platformer slope engagement is sticky in the original even after jumping away or
         // landing on ordinary floor; the persistent drag cadence remains observable hundreds
         // of ticks after leaving the slope's bounds.
@@ -783,6 +837,13 @@ impl PhysicsKernel for CubeKernel {
                 .set_slope_engaged(self.platformer_slope_engaged);
             self.platformer_motion
                 .set_slope_ascending(self.platformer_slope_ascending);
+            self.platformer_motion.set_slope_contact_geometry(
+                self.platformer_slope_contact_active,
+                self.platformer_slope_angle_radians,
+                self.platformer_slope_contact_a,
+                self.platformer_slope_contact_b,
+                self.platformer_slope_cap_exempt,
+            );
             self.platformer_motion
                 .step(state, input, dt_seconds, self.speed_units_per_second);
         } else {
@@ -2483,7 +2544,6 @@ mod platformer_slope_tests {
         }
     }
 
-
     #[test]
     fn ascending_floor_slope_lifts_cube() {
         // Direction 2 (flipX, rotation 0): mirrored ascending floor slope. The cube rides
@@ -2561,8 +2621,6 @@ mod platformer_slope_tests {
         assert_eq!(slope_direction(45.0, false, false), None);
     }
 
-
-
     #[test]
     fn mismatched_slope_underside_contact_is_fatal_oracle() {
         // Machine-oracle probe: an upside-down cube rising into the underside of an
@@ -2580,12 +2638,24 @@ mod platformer_slope_tests {
         let mut death_tick = None;
         for _ in 0..160 {
             kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
-            if false { println!("t{} x{:.1} y{:.1} vy{:.1}", state.tick, state.x, state.y, state.velocity_y); }
+            if false {
+                println!(
+                    "t{} x{:.1} y{:.1} vy{:.1}",
+                    state.tick, state.x, state.y, state.velocity_y
+                );
+            }
             if state.dead && death_tick.is_none() {
                 death_tick = Some(state.tick);
             }
         }
-        assert_eq!(death_tick, Some(75), "death {:?} end x{:.1} y{:.2}", death_tick, state.x, state.y);
+        assert_eq!(
+            death_tick,
+            Some(75),
+            "death {:?} end x{:.1} y{:.2}",
+            death_tick,
+            state.x,
+            state.y
+        );
     }
 
     #[test]
@@ -2625,5 +2695,4 @@ mod platformer_slope_tests {
             );
         }
     }
-
 }

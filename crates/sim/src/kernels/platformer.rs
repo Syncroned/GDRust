@@ -19,6 +19,14 @@ pub struct PlatformerMotion {
     pending_force_acceleration: f64,
     slope_engaged: bool,
     slope_ascending: bool,
+    slope_contact_active: bool,
+    slope_angle_radians: f64,
+    slope_contact_a: bool,
+    slope_contact_b: bool,
+    slope_cap_exempt: bool,
+    terminal_boost: f64,
+    terminal_boost_active: bool,
+    slope_boosted: bool,
 }
 
 impl Default for PlatformerMotion {
@@ -36,6 +44,14 @@ impl Default for PlatformerMotion {
             pending_force_acceleration: 0.0,
             slope_engaged: false,
             slope_ascending: false,
+            slope_contact_active: false,
+            slope_angle_radians: 0.0,
+            slope_contact_a: false,
+            slope_contact_b: false,
+            slope_cap_exempt: false,
+            terminal_boost: 0.0,
+            terminal_boost_active: false,
+            slope_boosted: false,
         }
     }
 }
@@ -122,6 +138,37 @@ impl PlatformerMotion {
         self.slope_ascending = ascending;
     }
 
+    /// Supplies the previous collision tick's slope-contact state in the original's
+    /// contact-flag form. Direction-0 floor slopes use contact flag B; horizontally
+    /// mirrored orientations use flag A. The angle persists across brief contact loss,
+    /// matching the executable's slope-angle field.
+    pub fn set_slope_contact_geometry(
+        &mut self,
+        active: bool,
+        angle_radians: f64,
+        contact_a: bool,
+        contact_b: bool,
+        cap_exempt: bool,
+    ) {
+        self.slope_contact_active = active;
+        if angle_radians != 0.0 {
+            self.slope_angle_radians = angle_radians;
+        }
+        self.slope_contact_a = contact_a;
+        self.slope_contact_b = contact_b;
+        self.slope_cap_exempt = cap_exempt;
+    }
+
+    /// Implements the original slope-exit handoff: a positive terminal boost accumulator
+    /// is consumed and converted into the persistent low-friction slope-boost state.
+    pub fn release_slope_contact(&mut self) {
+        if self.terminal_boost > 0.0 {
+            self.slope_boosted = true;
+        }
+        self.terminal_boost = 0.0;
+        self.terminal_boost_active = false;
+    }
+
     pub fn step(
         &mut self,
         state: &mut PlayerState,
@@ -132,6 +179,8 @@ impl PlatformerMotion {
         let dt_frames = dt_seconds * 60.0;
         self.update_input(input);
         if state.dashing {
+            // The original friction accumulator continues throughout dashing. Ordinary
+            // post-dash sliding bypasses it, while Stop Slide exposes the accumulated ramp.
             self.friction_elapsed_frames += dt_frames;
             // Platformer dash force is displacement force rather than ordinary input
             // velocity. Central movement applies it at the same 0.9 multiplier as
@@ -142,107 +191,184 @@ impl PlatformerMotion {
             state.x += self.x_velocity_per_frame * dt_frames * 0.9;
             return;
         }
+
+        // Exact horizontal controller transcribed from the 2.2091 x64 binary
+        // (PlayerObject horizontal update, RVA 0x4e8310). The executable passes a
+        // speed-scaled timestep into acceleration/friction while position integration
+        // continues to use the unscaled fixed-step frame count.
+        let base_terminal_per_frame = speed_units_per_second / 60.0;
+        // The executable's horizontal update receives a fixed 0.9-scaled frame step.
+        // Speed portals change the terminal cap but not input acceleration or friction cadence.
+        let dt_scaled = dt_frames * 0.9;
+        let pre_tick_velocity = self.x_velocity_per_frame;
+        let left_held = input.move_left_held;
+        let right_held = input.move_right_held;
+
         let force_acceleration = self.pending_force_acceleration;
         self.pending_force_acceleration = 0.0;
         self.x_velocity_per_frame += force_acceleration * dt_frames;
-        if self.direction == 0 {
-            // Empirical x64 2.2 flat-ground friction ramp: effective per-frame coefficient
-            // starts at 0.18 and grows by 0.162 per 60 Hz frame up to 0.9. Ice instead uses
-            // the constant low coefficient produced by the original ice/sliding multiplier path.
-            let coefficient = if self.sliding {
-                // Force-block sliding uses the original's fixed 0.045 per 240 Hz physics step.
-                // `dt_frames` is 0.25 at the canonical fixed rate.
-                0.18
-            } else if self.on_ice {
-                0.027
-            } else {
-                (0.18 + 0.162 * self.friction_elapsed_frames).min(0.9)
-            };
-            self.friction_elapsed_frames += dt_frames;
-            if self.sliding {
-                self.x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
-                if self.x_velocity_per_frame.abs() < 0.5 {
-                    self.sliding = false;
-                }
-            } else {
-                self.x_velocity_per_frame *= 1.0 - coefficient * dt_frames;
+
+        // Terminal horizontal speed. On slope contact the original multiplies the cap by
+        // cos(player slope rotation); this is why entering a steep slope first bleeds speed
+        // even before the slope force itself is applied. Swing is excluded in the binary.
+        let mut terminal = base_terminal_per_frame;
+        if self.slope_contact_active
+            && !self.slope_cap_exempt
+            && state.mode != crate::GameMode::Swing
+        {
+            terminal *= self.slope_angle_radians.cos();
+        }
+
+        // Slope terminal boost accumulator. The negative vertical-memory term in the
+        // original uses a state field not yet mapped; zero preserves the neutral factor.
+        let boost_candidate =
+            (self.slope_contact_a && left_held) || (self.slope_contact_b && right_held);
+        let boost_candidate = boost_candidate
+            && self.x_velocity_per_frame.abs() >= terminal * 0.949_999_988
+            && self.slope_contact_active;
+        if self.terminal_boost_active || boost_candidate {
+            let boost_factor = 1.0;
+            if boost_candidate {
+                self.terminal_boost += dt_scaled * 0.25 * boost_factor;
             }
-            if self.x_velocity_per_frame.abs() < 0.01 {
-                self.x_velocity_per_frame = 0.0;
-                self.sliding = false;
+            terminal += self.terminal_boost;
+            self.terminal_boost_active = true;
+        }
+
+        // Input acceleration is dt * 0.5 * surface-scale, amplified by 1.5 when turning
+        // against the current velocity. Ice uses the original 0.2 surface scale.
+        let surface_scale = if self.on_ice { 0.2 } else { 1.0 };
+        let mut acceleration = dt_scaled * 0.5 * surface_scale;
+        if self.direction != 0 {
+            let direction = f64::from(self.direction);
+            if self.x_velocity_per_frame != 0.0 && self.x_velocity_per_frame.signum() != direction {
+                acceleration *= 1.5;
+            }
+        }
+
+        let mut friction_coefficient = if self.direction == 0 {
+            if self.on_ice {
+                0.2
+            } else {
+                let coefficient = (self.friction_elapsed_frames as f32 + 0.2).min(1.0);
+                let rate = match state.mode {
+                    crate::GameMode::Cube => 0.2,
+                    crate::GameMode::Ship | crate::GameMode::Ball | crate::GameMode::Ufo => 0.02,
+                    crate::GameMode::Robot | crate::GameMode::Spider => 0.1,
+                    crate::GameMode::Wave | crate::GameMode::Swing => 0.05,
+                };
+                self.friction_elapsed_frames += dt_scaled * rate;
+                f64::from(coefficient)
             }
         } else {
             self.friction_elapsed_frames = 0.0;
+            0.05
+        };
+
+        if self.direction != 0 {
             let direction = f64::from(self.direction);
-            let opposing = self.x_velocity_per_frame != 0.0
-                && self.x_velocity_per_frame.signum() != direction;
-            let surface_scale = if self.on_ice { 0.2 } else { 1.0 };
-            // An immediate first-tick left input in a freshly started x64 probe receives only
-            // one fifth of ordinary acceleration. This disappears after the player has been
-            // stepped even while idle and is preserved here as an original startup quirk.
-            let startup_scale = if state.tick == 1
-                && self.direction < 0
-                && self.x_velocity_per_frame == 0.0
-            {
-                0.2
+            // Preserve the executable's first-tick left startup quirk exposed by the oracle.
+            if state.tick == 1 && self.direction < 0 && self.x_velocity_per_frame == 0.0 {
+                acceleration *= 0.2;
+            }
+            let inside_terminal = if direction > 0.0 {
+                self.x_velocity_per_frame < terminal
+            } else {
+                self.x_velocity_per_frame > -terminal
+            };
+            if inside_terminal {
+                self.x_velocity_per_frame += direction * acceleration;
+            }
+        }
+
+        // The executable's post-dash/force slide state bypasses the release-friction
+        // ramp: idle sliding uses a constant 0.2 coefficient, while held-input sliding
+        // uses 0.05. Slope contact has its own 0.1 coefficient. Both are suppressed on ice.
+        if !self.on_ice {
+            if self.sliding || self.slope_boosted {
+                friction_coefficient = if self.direction == 0 { 0.2 } else { 0.05 };
+            } else if self.slope_contact_active {
+                friction_coefficient = 0.1;
+            }
+        }
+
+        // Angular slope force. Flags A/B are the executable's two slope-contact sides;
+        // for a direction-0 floor slope contact flag B is set. The force has a small
+        // angle-scaled baseline, a stronger opposing-motion branch, and an input-assisted
+        // branch. This exactly reproduces the formerly empirical 0.16171875 impulse at
+        // 45 degrees with normal-speed held input (1.4375 * 0.1125).
+        let mut execute_slope_force = false;
+        let mut slope_force_sign = 0.0;
+        if self.slope_contact_a {
+            slope_force_sign = -1.0;
+            execute_slope_force = !left_held || (self.slope_contact_b && !right_held);
+        } else if self.slope_contact_b {
+            slope_force_sign = 1.0;
+            execute_slope_force = !right_held;
+        }
+        if execute_slope_force {
+            let angle_degrees = (self.slope_angle_radians * 57.295_780_181_884_766).abs();
+            let angle_factor = (angle_degrees.clamp(40.0, 80.0) - 40.0) / 40.0;
+            let mut slope_force = dt_scaled * 0.5 * (angle_factor * 0.5 + 0.5) * 0.4;
+            if state.mode == crate::GameMode::Ship {
+                slope_force *= 0.699_999_988;
+            }
+            let opposing_contact = (self.slope_contact_a && self.x_velocity_per_frame > 0.0)
+                || (self.slope_contact_b && self.x_velocity_per_frame < 0.0);
+            if opposing_contact {
+                let mut multiplier = angle_factor * 0.699_999_988 + 1.350_000_02;
+                match state.mode {
+                    crate::GameMode::Ship => multiplier -= 0.25,
+                    crate::GameMode::Ball => multiplier -= 0.280_000_001,
+                    crate::GameMode::Spider => multiplier -= 0.2,
+                    _ => {}
+                }
+                if self.on_ice {
+                    multiplier *= 4.0;
+                }
+                if (self.slope_contact_a && !right_held) || (self.slope_contact_b && !left_held) {
+                    multiplier *= 0.800_000_012;
+                }
+                let opposing_force = acceleration * multiplier;
+                if opposing_force.abs() > slope_force.abs() {
+                    slope_force = opposing_force;
+                }
+            } else if (self.slope_contact_a && right_held) || (self.slope_contact_b && left_held) {
+                slope_force += acceleration;
+            }
+            self.x_velocity_per_frame += slope_force_sign * slope_force;
+        }
+
+        // Proportional friction is unconditional with no directional input. While input is
+        // held it acts only as terminal-overshoot correction after the slope force has been
+        // applied, which explains the alternating one-write/two-write oracle pattern.
+        let apply_friction = self.direction == 0
+            || self.sliding
+            || self.slope_boosted
+            || self.x_velocity_per_frame.abs() > terminal;
+        if apply_friction {
+            let friction_scale = if self.on_ice || self.slope_boosted {
+                0.150_000_006
             } else {
                 1.0
             };
-            let acceleration =
-                (if opposing { 0.675 } else { 0.45 }) * surface_scale * startup_scale;
-            let terminal = speed_units_per_second / 60.0;
-            let signed_terminal = direction * terminal;
-            let before_terminal = if direction > 0.0 {
-                self.x_velocity_per_frame < signed_terminal
-            } else {
-                self.x_velocity_per_frame > signed_terminal
-            };
-            if before_terminal {
-                self.x_velocity_per_frame += direction * acceleration * dt_frames;
-            }
-            let overshot_terminal = if direction > 0.0 {
-                self.x_velocity_per_frame > signed_terminal
-            } else {
-                self.x_velocity_per_frame < signed_terminal
-            };
-            if overshot_terminal && !self.slope_engaged && !self.sliding {
-                // The original does not hard-clamp at terminal speed. It applies a small
-                // held-input friction coefficient after overshoot, producing the observed
-                // bounded oscillation around the speed-table value. Platformer slope drag
-                // replaces this terminal correction while slope collision remains engaged.
-                self.x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
-            }
-            if self.sliding {
-                // Force sliding remains active while a direction is held. Input acceleration
-                // still appears only before terminal speed, while this friction is continuous;
-                // together they produce the original's alternating convergence near terminal.
-                self.x_velocity_per_frame *= 1.0 - 0.045 * dt_frames;
-                if self.x_velocity_per_frame.abs() < 0.5 {
-                    self.sliding = false;
-                }
-            }
-        }
-        if self.slope_engaged && self.slope_ascending && self.x_velocity_per_frame != 0.0 {
-            // Constant-magnitude horizontal drag pinned from oracle ascent probes:
-            // exactly 0.647 units/60Hz-frame opposing motion, independent of velocity,
-            // slope ratio and input state. With input held this nets the observed
-            // 0.197/frame magnitude loss against the 0.45/frame input acceleration.
-            // Descending traversal does not exhibit this drag in the oracle.
-            let drag = 0.647 * dt_frames;
-            if self.x_velocity_per_frame.abs() <= drag {
+            self.x_velocity_per_frame -=
+                self.x_velocity_per_frame * friction_coefficient * dt_scaled * friction_scale;
+            let sign_crossed = (pre_tick_velocity > 0.0 && self.x_velocity_per_frame < 0.0)
+                || (pre_tick_velocity < 0.0 && self.x_velocity_per_frame > 0.0);
+            if self.x_velocity_per_frame.abs() < 0.009_999_999_78 || sign_crossed {
                 self.x_velocity_per_frame = 0.0;
-            } else {
-                self.x_velocity_per_frame -= self.x_velocity_per_frame.signum() * drag;
+                self.sliding = false;
             }
         }
-        if self.slope_engaged && !self.slope_ascending {
-            self.x_velocity_per_frame *= 0.998_312_5;
+        if self.sliding && self.x_velocity_per_frame.abs() < 0.5 {
+            self.sliding = false;
         }
+
         state.velocity_x = self.x_velocity_per_frame * 60.0;
         state.x += self.x_velocity_per_frame * dt_frames;
     }
 }
-
 
 #[cfg(test)]
 mod tests {
