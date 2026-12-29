@@ -19,7 +19,7 @@ Implemented and test-covered:
 - First oracle-validated cube kernel for flat ground, unrotated rectangular solids and breakable-brick static contact (including permissive block edges, inverted underside landing and orientation-specific edge input timing) and rectangular spike hazards. Collision Block type39 is oracle-validated as nonphysical trigger-reference geometry rather than solid collision.
 - Embedded collision metadata for 2170 object IDs, with a repeatable extraction script.
 - End-to-end `gdrt simulate` command that imports supported collision geometry from parsed GMDs.
-- Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers and mode-specific input-consumption behavior, and oracle-validated ship/UFO/wave/swing flying-ring activation, including boundary-inclusive edge contact, exact positive first-contact scale boundaries, quarter-rotated axis swapping, independent horizontal scale boundaries, wave-specific scale boundaries and ship/swing non-uniform vertical hitbox scaling.
+- Oracle-validated jump rings for all six ordinary impulse types at normal and mini cube scale, plus robot/ball/spider cross-mode coefficients, mini scaling, scale-dependent floor centers, exact fresh-prior-contact/pre-movement activation ordering and mode-specific input-consumption behavior, and oracle-validated ship/UFO/wave/swing flying-ring activation, including boundary-inclusive edge contact, exact positive first-contact scale boundaries, quarter-rotated axis swapping, independent horizontal scale boundaries, wave-specific scale boundaries and ship/swing non-uniform vertical hitbox scaling.
 - First horizontal follow-camera approximation for the reference viewport.
 - Oracle-validated normal movement for all 2.2 game modes in empty floor/ceiling bounds.
 - Modular dispatcher kernel with imported mode/speed portals and an oracle-exact cube-to-ship transition probe.
@@ -81,7 +81,7 @@ Not implemented / not canonical yet:
 Latest verification after non-uniform flying-ring oracle work:
 
 - `cargo clippy --workspace --all-targets -- -D warnings`: passing.
-- `cargo test --workspace --no-fail-fast`: passing, including 266 `gd_sim` tests.
+- `cargo test --workspace --no-fail-fast`: passing, including 267 `gd_sim` tests.
 - Current release benchmark snapshot is recorded in `PERFORMANCE.md`: 5.27M ticks/s on 115 objects and about 2.62-2.66M ticks/s on 52k-79k-object local fixtures. These numbers include the expanded portal/pad/ring/spider/teleport dispatch checks and are not directly comparable with the earliest collision-only baseline.
 - Local external fixture ingestion: 115, 7,609, 52,529 and 79,199 objects across four user-supplied GMDs.
 

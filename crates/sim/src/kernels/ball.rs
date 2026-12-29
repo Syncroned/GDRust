@@ -13,6 +13,7 @@ pub struct BallKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     pub press_consumed: bool,
+    previous_jump_held: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
 }
@@ -32,6 +33,7 @@ impl BallKernel {
             floor_center_y: 105.0,
             ceiling_center_y: 315.0,
             press_consumed: false,
+            previous_jump_held: false,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
         }
@@ -56,6 +58,7 @@ impl PhysicsKernel for BallKernel {
         }
 
         let buffered_press = input.jump_held && !self.press_consumed;
+        let fresh_press = input.jump_held && !self.previous_jump_held;
         if buffered_press && state.on_ground {
             state.upside_down = !state.upside_down;
             let flip_velocity = if state.scale == 1.0 {
@@ -68,6 +71,12 @@ impl PhysicsKernel for BallKernel {
             } else {
                 -flip_velocity
             };
+            if fresh_press && state.scale == 1.0 {
+                // A fresh pushButton flip happens before central movement, so the same
+                // tick still integrates gravity in the newly flipped direction. A delayed
+                // buffered flip is already inside that movement pass and skips it once.
+                state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
+            }
             state.on_ground = false;
             self.press_consumed = true;
         } else {
@@ -77,6 +86,7 @@ impl PhysicsKernel for BallKernel {
         if !input.jump_held {
             self.press_consumed = false;
         }
+        self.previous_jump_held = input.jump_held;
 
         if self.platformer_motion.enabled {
             self.platformer_motion

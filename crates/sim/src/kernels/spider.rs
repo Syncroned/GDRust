@@ -12,6 +12,7 @@ pub struct SpiderKernel {
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
     press_consumed: bool,
+    previous_jump_held: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
     pub spider_pads: CollisionList<OrientedCollisionObject>,
@@ -32,6 +33,7 @@ impl SpiderKernel {
             floor_center_y: 103.5,
             ceiling_center_y: 346.5,
             press_consumed: false,
+            previous_jump_held: false,
             solids: CollisionList::default(),
             hazards: CollisionList::default(),
             spider_pads: CollisionList::default(),
@@ -58,6 +60,7 @@ impl PhysicsKernel for SpiderKernel {
         }
 
         let buffered_press = input.jump_held && !self.press_consumed;
+        let fresh_press = input.jump_held && !self.previous_jump_held;
         let teleport_floor_y = self.floor_center_y - 13.5 * (1.0 - state.scale);
         let teleport_ceiling_y = self.ceiling_center_y + 13.5 * (1.0 - state.scale);
         let teleport_up_velocity = if state.scale == 1.0 { 1.0 } else { 1.129 };
@@ -72,6 +75,11 @@ impl PhysicsKernel for SpiderKernel {
                 state.y = teleport_floor_y;
                 state.velocity_y = teleport_down_velocity;
             }
+            if fresh_press && state.scale == 1.0 {
+                // Fresh pushButton teleports happen before central movement and therefore
+                // still receive same-tick gravity in the new orientation.
+                state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
+            }
             self.press_consumed = true;
         } else {
             state.velocity_y += if state.upside_down { 0.129 * state.gravity_multiplier } else { -0.129 * state.gravity_multiplier };
@@ -79,6 +87,7 @@ impl PhysicsKernel for SpiderKernel {
         if !input.jump_held {
             self.press_consumed = false;
         }
+        self.previous_jump_held = input.jump_held;
         state.velocity_y = state.velocity_y.clamp(-15.0, 15.0);
 
         if self.platformer_motion.enabled {

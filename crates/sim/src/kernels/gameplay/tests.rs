@@ -1930,6 +1930,78 @@
         );
     }
 
+
+    #[test]
+    fn grounded_ring_contact_order_matches_machine_oracle_traces() {
+        #[derive(Deserialize)]
+        struct ContactOrderTrace {
+            cases: Vec<ContactOrderCase>,
+        }
+        #[derive(Deserialize)]
+        struct ContactOrderCase {
+            mode: String,
+            name: String,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: ContactOrderTrace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/grounded_ring_contact_order.json"
+        ))
+        .unwrap();
+        for case in &oracle.cases {
+            let mode = oracle_mode(&case.mode);
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind: crate::world::RingKind::Yellow,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
+            });
+            let first = &case.samples[0];
+            let mut state = PlayerState {
+                x: first.x,
+                y: first.y,
+                ..PlayerState::default()
+            };
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..37).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected, tolerance) in [
+                    ("x", state.x, sample.x, 0.000_001),
+                    ("y", state.y, sample.y, 0.000_5),
+                    ("vy", state.velocity_y, sample.vy, 0.000_5),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < tolerance,
+                        "{} {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        case.name,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} {} tick {} onGround",
+                    case.mode, case.name, sample.tick
+                );
+            }
+        }
+    }
+
     #[test]
     fn wave_scale_boundary_flying_rings_match_machine_oracle_traces() {
         assert_flying_rings_match_machine_oracle_traces(

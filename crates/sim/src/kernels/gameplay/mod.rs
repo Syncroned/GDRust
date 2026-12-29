@@ -806,6 +806,146 @@ impl GameplayKernel {
         self.noncube_touched_rings[index] = false;
     }
 
+    fn apply_noncube_ring(&mut self, index: usize, state: &mut PlayerState) {
+        let ring = self.cube.rings[index];
+        use crate::world::RingKind;
+        let mini = state.scale != 1.0;
+        let ball = self.active_mode == GameMode::Ball;
+        let spider = self.active_mode == GameMode::Spider;
+        match ring.kind {
+            RingKind::Yellow => {
+                let magnitude = if ball || spider {
+                    if mini { 6.26 } else { 7.826 }
+                } else if mini {
+                    8.05
+                } else {
+                    10.062
+                };
+                state.velocity_y = if state.upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+            }
+            RingKind::Pink => {
+                let magnitude = if ball {
+                    if mini { 4.821 } else { 6.026 }
+                } else if spider {
+                    if mini { 4.508 } else { 5.635 }
+                } else if mini {
+                    6.44
+                } else {
+                    8.05
+                };
+                state.velocity_y = if state.upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+            }
+            RingKind::Gravity => {
+                state.upside_down = !state.upside_down;
+                let magnitude = if ball || spider {
+                    if mini { 2.505 } else { 3.131 }
+                } else if mini {
+                    3.578
+                } else {
+                    4.472
+                };
+                state.velocity_y = if state.upside_down {
+                    magnitude
+                } else {
+                    -magnitude
+                };
+            }
+            RingKind::Green => {
+                state.upside_down = !state.upside_down;
+                let magnitude = if ball || spider {
+                    if mini { 6.26 } else { 7.826 }
+                } else if mini {
+                    8.944
+                } else {
+                    11.18
+                };
+                state.velocity_y = if state.upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+            }
+            RingKind::Black => {
+                let magnitude = if spider { 16.5 } else { 15.0 };
+                state.velocity_y = if state.upside_down {
+                    magnitude
+                } else {
+                    -magnitude
+                };
+            }
+            RingKind::Red => {
+                let magnitude = if ball || spider {
+                    if mini { 8.389 } else { 10.486 }
+                } else if mini {
+                    11.448
+                } else {
+                    14.31
+                };
+                state.velocity_y = if state.upside_down {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+            }
+            RingKind::Dash => state.dashing = true,
+            RingKind::GravityDash => {
+                state.upside_down = !state.upside_down;
+                state.velocity_y *= 0.5;
+                state.dashing = true;
+            }
+        }
+        state.on_ground = false;
+        self.noncube_ring_input_consumed = true;
+        match self.active_mode {
+            GameMode::Robot => self.robot.press_consumed = true,
+            GameMode::Ball => self.ball.press_consumed = true,
+            _ => {}
+        }
+        self.noncube_touched_rings[index] = false;
+    }
+
+    /// Fresh presses fire already-touched ordinary rings before grounded non-cube movement.
+    /// Held-input first contacts still activate in the post-movement collision pass.
+    fn activate_noncube_rings(&mut self, state: &mut PlayerState, input: InputState) {
+        if !matches!(
+            self.active_mode,
+            GameMode::Robot | GameMode::Ball | GameMode::Spider
+        ) || state.dead
+            || self.cube.rings.is_empty()
+        {
+            return;
+        }
+        if self.noncube_touched_rings.len() != self.cube.rings.len() {
+            self.noncube_touched_rings
+                .resize(self.cube.rings.len(), false);
+        }
+        if !input.jump_held || self.previous_jump_held || self.noncube_ring_input_consumed {
+            return;
+        }
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
+        for index in 0..self.cube.rings.len() {
+            let ring = self.cube.rings[index];
+            if matches!(
+                ring.kind,
+                crate::world::RingKind::Dash | crate::world::RingKind::GravityDash
+            ) || !ring_boxes_overlap(outer, ring.collision)
+                || !self.noncube_touched_rings[index]
+            {
+                continue;
+            }
+            self.apply_noncube_ring(index, state);
+            break;
+        }
+    }
+
     /// Ordinary rings remain active for grounded modes. Robot-specific coefficients are
     /// reconstructed from `PlayerObject::ringJump` and validated by second-press airborne
     /// oracle probes where the robot input cannot be consumed by a normal jump.
@@ -847,108 +987,7 @@ impl GameplayKernel {
             {
                 continue;
             }
-            use crate::world::RingKind;
-            let mini = state.scale != 1.0;
-            let ball = self.active_mode == GameMode::Ball;
-            let spider = self.active_mode == GameMode::Spider;
-            match ring.kind {
-                RingKind::Yellow => {
-                    let magnitude = if ball || spider {
-                        if mini { 6.26 } else { 7.826 }
-                    } else if mini {
-                        8.05
-                    } else {
-                        10.062
-                    };
-                    state.velocity_y = if state.upside_down {
-                        -magnitude
-                    } else {
-                        magnitude
-                    };
-                }
-                RingKind::Pink => {
-                    let magnitude = if ball {
-                        if mini { 4.821 } else { 6.026 }
-                    } else if spider {
-                        if mini { 4.508 } else { 5.635 }
-                    } else if mini {
-                        6.44
-                    } else {
-                        8.05
-                    };
-                    state.velocity_y = if state.upside_down {
-                        -magnitude
-                    } else {
-                        magnitude
-                    };
-                }
-                RingKind::Gravity => {
-                    state.upside_down = !state.upside_down;
-                    let magnitude = if ball || spider {
-                        if mini { 2.505 } else { 3.131 }
-                    } else if mini {
-                        3.578
-                    } else {
-                        4.472
-                    };
-                    state.velocity_y = if state.upside_down {
-                        magnitude
-                    } else {
-                        -magnitude
-                    };
-                }
-                RingKind::Green => {
-                    state.upside_down = !state.upside_down;
-                    let magnitude = if ball || spider {
-                        if mini { 6.26 } else { 7.826 }
-                    } else if mini {
-                        8.944
-                    } else {
-                        11.18
-                    };
-                    state.velocity_y = if state.upside_down {
-                        -magnitude
-                    } else {
-                        magnitude
-                    };
-                }
-                RingKind::Black => {
-                    let magnitude = if spider { 16.5 } else { 15.0 };
-                    state.velocity_y = if state.upside_down {
-                        magnitude
-                    } else {
-                        -magnitude
-                    };
-                }
-                RingKind::Red => {
-                    let magnitude = if ball || spider {
-                        if mini { 8.389 } else { 10.486 }
-                    } else if mini {
-                        11.448
-                    } else {
-                        14.31
-                    };
-                    state.velocity_y = if state.upside_down {
-                        -magnitude
-                    } else {
-                        magnitude
-                    };
-                }
-                RingKind::Dash => state.dashing = true,
-                RingKind::GravityDash => {
-                    state.upside_down = !state.upside_down;
-                    state.velocity_y *= 0.5;
-                    state.dashing = true;
-                }
-            }
-            state.on_ground = false;
-            self.noncube_ring_input_consumed = true;
-            match self.active_mode {
-                GameMode::Robot => self.robot.press_consumed = true,
-                GameMode::Ball => self.ball.press_consumed = true,
-                _ => {}
-            }
-            self.noncube_touched_rings[index] = false;
+            self.apply_noncube_ring(index, state);
             break;
         }
     }
@@ -1878,6 +1917,7 @@ impl PhysicsKernel for GameplayKernel {
         self.apply_pending_force(state, dt_seconds);
         self.activate_flying_rings(state, input);
         self.activate_noncube_dash_rings(state, input);
+        self.activate_noncube_rings(state, input);
         self.activate_toggle_orbs(state, input);
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
         if self.platformer_motion.enabled && state.x < -31.0 {

@@ -455,3 +455,10 @@ Camera zoom, offset, rotation and shake triggers already advanced reconstruction
 ## Cube visual rotation speeds
 
 Direct x64 player-memory probes after a normal jump expose the original rotation-speed field as415.3846 degrees/second for normal-size cube and540 degrees/second for mini cube. The value is positive in normal gravity and negative upside down, and did not vary across the five horizontal speed settings in the probe family. This validates the decompiled `runNormalRotation` coefficient path (`180 / 0.43333` normal, `180 / 0.33333` mini) independently of the still-incomplete visual rotation action state machine. Player Control key542 clears this rotation-speed state in the original; GDRust does not yet model the full restart/landing rotation-action lifecycle needed for that trigger effect.
+
+
+## Grounded non-cube ring ordering resolution
+
+The apparent conflict between older ball/robot/spider ring fixtures and newer contact-order probes was a harness artifact, not two different original behaviors. Re-running the same older scenarios with the corrected x64 object-rectangle harness changes activation-tick movement: fresh presses over already-touched rings fire before ball, robot and spider movement, while first-contact fresh presses perform the ordinary mode action. `fixtures/traces/grounded_ring_contact_order.json` validates this exact ordering for all three grounded modes. The older coefficient fixtures were regenerated with the corrected harness and continue to validate the same ring coefficients under their original airborne/second-press scenarios.
+
+These probes also resolve same-tick gravity after fresh grounded ball/spider actions. Normal-size fresh ball flips end at3.483 velocity units/frame rather than the base3.354 impulse, and normal-size fresh spider teleports end at1.129 rather than1.0, because fresh `pushButton` actions occur before central movement gravity integration. Delayed buffered activation and mini-scale activation instead expose the unadjusted base values3.354/2.813 for ball and1.0/1.129 for spider.
