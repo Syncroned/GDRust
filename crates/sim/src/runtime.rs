@@ -86,6 +86,29 @@ impl LevelRuntime {
         if self.trigger_runtime.end_events != 0 {
             self.completed = true;
         }
+        let reset_groups = std::mem::take(&mut self.trigger_runtime.reset_events);
+        for group in reset_groups {
+            let ordinals: Vec<usize> = self
+                .kernel
+                .collectibles
+                .iter()
+                .map(|collectible| collectible.ordinal)
+                .collect();
+            for ordinal in ordinals {
+                let is_target = self
+                    .trigger_runtime
+                    .scene
+                    .objects
+                    .get(ordinal)
+                    .is_some_and(|object| object.groups.contains(&group));
+                if is_target {
+                    if let Some(object) = self.trigger_runtime.scene.objects.get_mut(ordinal) {
+                        object.active = true;
+                    }
+                    self.kernel.reset_collectible(ordinal);
+                }
+            }
+        }
         if self.trigger_runtime.scene_dirty() {
             let candidates = self.trigger_runtime.collision_candidate_ordinals();
             self.kernel.sync_dynamic_collision(
@@ -335,6 +358,30 @@ mod tests {
         }
         assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 1);
         assert!(!runtime.trigger_runtime.scene.objects[0].active);
+    }
+
+    #[test]
+    fn reset_collectible_restores_physical_availability() {
+        let level = parse_level_data("kA6,0;1,1275,2,20,3,15,57,7,80,5;");
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        for _ in 0..12 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert!(!runtime.trigger_runtime.scene.objects[0].active);
+        runtime.trigger_runtime.scene.objects[0].active = true;
+        runtime.kernel.reset_collectible(0);
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.trigger_runtime.items.get(&5).copied().unwrap_or(0), 2);
     }
 
 }

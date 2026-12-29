@@ -145,3 +145,5 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 - Gravity Trigger2066 key148 now drives a per-player gravity multiplier for cube/ship/ball/UFO/robot/spider/swing acceleration; default multiplier1 preserves oracle traces. Player-selector routing and exact terminal/impulse interactions remain reconstruction-only.
 - Type30 collectible objects now import their hitboxes, collide with the mode-specific outer rectangle, destroy their physical collision/scene visibility after first overlap and increment item key80 through the trigger item system. This is decompilation-backed reconstruction; exact pickup effects, unique-coin type31 behavior, checkpoint persistence and oracle validation remain open.
+
+Reset trigger3618 has a foundational collectable-reset coupling: grouped collectable physical availability and scene visibility can be restored through the kernel reset path. Exact trigger activation timing, checkpoint reset behavior and noncollectable target semantics are not oracle-validated because machine-translated `gdsim.js` skips trigger type20 objects.

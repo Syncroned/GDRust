@@ -700,6 +700,17 @@ impl GameplayKernel {
         }
     }
 
+    pub fn reset_collectible(&mut self, ordinal: usize) {
+        if let Some(index) = self
+            .collectibles
+            .iter()
+            .position(|collectible| collectible.ordinal == ordinal)
+            && index < self.collectible_collected.len()
+        {
+            self.collectible_collected[index] = false;
+        }
+    }
+
     fn collide_collectibles(&mut self, state: &PlayerState) {
         if state.dead || self.collectibles.is_empty() {
             return;
