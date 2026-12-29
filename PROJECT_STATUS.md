@@ -8,7 +8,7 @@ The repository contains the initial Rust workspace for a Geometry Dash 2.2-first
 
 Implemented and test-covered:
 
-- Workspace structure with independent `gd_level`, `gd_sim`, `gd_testkit`, `gd_render`, and `gdrt` crates.
+- Workspace structure with independent `gd_level`, `gd_sim`, `gd_testkit`, `gd_render`, and `gdrt` crates; the application CLI now isolates the large level-compositing pipeline in `render_level.rs` rather than keeping it embedded in `main.rs`.
 - Initial `.gmd`, `.gdlvl`, `.gmd2` and compressed `.lvl` container detection/ingestion.
 - GD shortened plist tag parsing (`<k>`, `<s>`, `<i>`, `<d>`, `<t/>`, `<f/>`) plus standard plist tags.
 - Metadata storage that preserves entry order, scalar lexical text and unknown keys.
