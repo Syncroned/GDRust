@@ -4695,3 +4695,82 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             }
         }
     }
+
+
+    #[test]
+    fn wave_non_gravity_ring_impulses_are_overwritten_like_machine_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            ring: String,
+            #[serde(rename = "ringX")]
+            ring_x: Option<f64>,
+            #[serde(rename = "ringY")]
+            ring_y: Option<f64>,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/wave_ring_velocity_overwrite.json"
+        ))
+        .unwrap();
+        let mut implementation = std::collections::HashMap::new();
+        for case in &oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            if let (Some(x), Some(y)) = (case.ring_x, case.ring_y) {
+                let kind = match case.ring.as_str() {
+                    "black" => crate::world::RingKind::Black,
+                    "red" => crate::world::RingKind::Red,
+                    "yellow" => crate::world::RingKind::Yellow,
+                    "green" => crate::world::RingKind::Green,
+                    _ => unreachable!(),
+                };
+                kernel.cube.rings.push(crate::world::JumpRing {
+                    kind,
+                    collision: SolidBox::from_level_center(x, y, 36.0, 36.0),
+                    ..crate::world::JumpRing::default()
+                });
+            }
+            let mut state = PlayerState {
+                y: 165.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, GameMode::Wave);
+            let mut rows = Vec::new();
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..38).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_5,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                rows.push((state.x, state.y, state.velocity_y));
+            }
+            implementation.insert(case.ring.clone(), rows);
+        }
+        for ring in ["yellow", "black", "red"] {
+            assert_eq!(implementation[ring], implementation["baseline"], "{ring}");
+        }
+        assert_ne!(implementation["green"], implementation["baseline"]);
+    }
