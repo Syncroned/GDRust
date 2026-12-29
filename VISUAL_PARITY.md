@@ -25,7 +25,7 @@ Implemented:
 
 Not implemented / incomplete:
 
-- Generated `_glow_` atlas frames are absent from the currently available comparison assets, so additive glow support is structurally implemented but not yet validated visually.
+- The user-supplied 2.2091 `GJ_GameSheetGlow` atlas is now loaded, so exact stock additive glow frames render for objects such as spikes and block outlines. Runtime-synthesized glow remains only a fallback for frames absent from that atlas; exact legacy-asset coverage and glow filtering validation are still open.
 - Exact color-channel inheritance, trigger-driven player-color override edge cases, lightness adjustment, copy-channel pulse interactions and exact area-tint ordering.
 - Generated object glow, child-object hierarchies, animations and editor-specific decorations.
 - Validation of the newly ported executable batch-depth ordering across main/detail sprites, blend states and player depth; remaining ordering gaps include generated children and effects outside the static object batches.

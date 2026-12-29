@@ -321,6 +321,7 @@ impl SpriteLibrary {
             "GJ_GameSheet03-hd",
             "GJ_GameSheet04-hd",
             "GJ_GameSheetEditor-hd",
+            "GJ_GameSheetGlow-hd",
             "player_01-hd",
             "ship_01-hd",
             "player_ball_01-hd",
