@@ -319,6 +319,24 @@ impl GameplayKernel {
                     self.cube.slopes.push_dynamic(slope);
                     self.secondary_cube.slopes.push_dynamic(slope);
                 }
+                DynamicCollisionShape::TeleportPortal {
+                    target_x,
+                    target_y,
+                    preserve_entry_offset,
+                    keep_x,
+                    keep_y,
+                    gravity_mode,
+                    orb,
+                } => self.teleport_portals.push(TeleportPortal {
+                    collision,
+                    target_x,
+                    target_y,
+                    preserve_entry_offset,
+                    keep_x,
+                    keep_y,
+                    gravity_mode,
+                    orb,
+                }),
                 DynamicCollisionShape::ToggleOrb {
                     target_group,
                     activate_group,

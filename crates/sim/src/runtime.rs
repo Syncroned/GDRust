@@ -341,6 +341,37 @@ mod tests {
     }
 
     #[test]
+    fn moving_grouped_teleport_updates_gameplay_interaction_geometry() {
+        let level = parse_level_data(
+            "kA6,0;1,2902,2,100,3,15,57,7,51,8;1,914,2,300,3,150,57,8;1,901,2,-10,3,0,51,7,28,100;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.dynamic_bindings.len(), 1);
+        assert!(collision.teleport_portals.is_empty());
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals = collision.teleport_portals.clone();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState::default(),
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        assert_eq!(runtime.kernel.teleport_portals.len(), 1);
+        let before = runtime.kernel.teleport_portals[0].collision;
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.kernel.teleport_portals.len(), 1);
+        let portal = runtime.kernel.teleport_portals[0];
+        assert!((portal.collision.left - before.left - 100.0).abs() < 0.0001);
+        assert_eq!(portal.target_x, Some(300.0));
+        assert_eq!(portal.target_y, Some(240.0));
+        for _ in 0..160 {
+            runtime.step(InputState::default(), 1.0 / 240.0);
+        }
+        assert!(runtime.player.x >= 300.0, "player state {:?}", runtime.player);
+        assert!((runtime.player.y - 240.0).abs() < 30.0);
+    }
+
+    #[test]
     fn removing_checkpoint_makes_respawn_restart_attempt() {
         let mut runtime = runtime();
         runtime.step(InputState::default(), 1.0 / 240.0);

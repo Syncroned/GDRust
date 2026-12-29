@@ -82,6 +82,15 @@ pub enum DynamicCollisionShape {
         target_group: i32,
         activate_group: bool,
     },
+    TeleportPortal {
+        target_x: Option<f64>,
+        target_y: Option<f64>,
+        preserve_entry_offset: bool,
+        keep_x: bool,
+        keep_y: bool,
+        gravity_mode: u8,
+        orb: bool,
+    },
     Collectible { item_id: i32 },
     DualPortal { exit: bool },
     MirrorPortal { mirrored: bool },
@@ -178,6 +187,59 @@ fn object_group_list_contains(value: Option<&str>, wanted: i32) -> bool {
     value.is_some_and(|text| {
         text.split('.')
             .any(|part| part.trim().parse::<i32>() == Ok(wanted))
+    })
+}
+
+type TeleportTargetProperties = (Option<f64>, Option<f64>, bool, bool, bool, u8);
+
+fn teleport_target_properties(
+    level: &LevelData,
+    object: &gd_level::LevelObject,
+    id: i32,
+    level_y: f64,
+) -> Option<TeleportTargetProperties> {
+    let bool_property = |key: &str| object.get(key) == Some("1");
+    let number_property = |key: &str| {
+        object
+            .get(key)
+            .and_then(|value| value.parse::<f64>().ok())
+            .unwrap_or(0.0)
+    };
+    let group_id = number_property("51") as i32;
+    let has_group = |candidate: &gd_level::LevelObject, wanted: i32| {
+        ["57", "64", "67"]
+            .iter()
+            .any(|key| object_group_list_contains(candidate.get(key), wanted))
+    };
+    let member = (group_id != 0)
+        .then(|| {
+            level.objects.iter().find(|candidate| {
+                candidate.ordinal != object.ordinal && has_group(candidate, group_id)
+            })
+        })
+        .flatten();
+    let own_y = level_y + 90.0;
+    let (target_x, target_y) = if id == 747 || group_id == 0 {
+        // Linked teleport portals synthesize their paired exit object when the original
+        // level loader instantiates them. Its height derives only from property 54.
+        (None, Some(own_y + number_property("54")))
+    } else if let Some(member) = member {
+        (
+            member.x().map(f64::from),
+            member.y().map(|y| f64::from(y) + 90.0),
+        )
+    } else {
+        (None, None)
+    };
+    (target_x.is_some() || target_y.is_some()).then(|| {
+        (
+            target_x,
+            target_y,
+            bool_property("351"),
+            bool_property("352"),
+            bool_property("353"),
+            number_property("354") as u8,
+        )
     })
 }
 
@@ -375,6 +437,25 @@ impl StaticLevelCollision {
                             .unwrap_or(0)
                     },
                 })
+            } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
+                teleport_target_properties(level, object, id, f64::from(level_y)).map(
+                    |(
+                        target_x,
+                        target_y,
+                        preserve_entry_offset,
+                        keep_x,
+                        keep_y,
+                        gravity_mode,
+                    )| DynamicCollisionShape::TeleportPortal {
+                        target_x,
+                        target_y,
+                        preserve_entry_offset,
+                        keep_x,
+                        keep_y,
+                        gravity_mode,
+                        orb: hitbox.object_type == 46,
+                    },
+                )
             } else if hitbox.object_type == 36 {
                 Some(DynamicCollisionShape::ToggleOrb {
                     target_group: object
@@ -563,54 +644,30 @@ impl StaticLevelCollision {
                 }
                 out.stats.imported_toggle_orbs += 1;
             } else if hitbox.object_type == 28 || hitbox.object_type == 46 {
-                let bool_property = |key: &str| object.get(key) == Some("1");
-                let number_property = |key: &str| {
-                    object
-                        .get(key)
-                        .and_then(|value| value.parse::<f64>().ok())
-                        .unwrap_or(0.0)
-                };
-                let group_id = number_property("51") as i32;
-                let has_group = |candidate: &gd_level::LevelObject, wanted: i32| {
-                    ["57", "64", "67"]
-                        .iter()
-                        .any(|key| object_group_list_contains(candidate.get(key), wanted))
-                };
-                let member = (group_id != 0)
-                    .then(|| {
-                        level.objects.iter().find(|candidate| {
-                            candidate.ordinal != object.ordinal && has_group(candidate, group_id)
-                        })
-                    })
-                    .flatten();
-                let own_y = f64::from(level_y) + 90.0;
-                let (target_x, target_y) = if id == 747 || group_id == 0 {
-                    // Linked teleport portals synthesize their paired exit object when the
-                    // original level loader instantiates them. Its position is derived only
-                    // from property 54; editor group membership is for the unlinked portals.
-                    (None, Some(own_y + number_property("54")))
-                } else if let Some(member) = member {
-                    (
-                        member.x().map(f64::from),
-                        member.y().map(|y| f64::from(y) + 90.0),
-                    )
-                } else {
-                    (None, None)
-                };
-                if target_x.is_none() && target_y.is_none() {
-                    out.stats.unsupported_objects += 1;
-                    continue;
-                }
-                out.teleport_portals.push(TeleportPortal {
-                    collision: collision_box,
+                let Some((
                     target_x,
                     target_y,
-                    preserve_entry_offset: bool_property("351"),
-                    keep_x: bool_property("352"),
-                    keep_y: bool_property("353"),
-                    gravity_mode: number_property("354") as u8,
-                    orb: hitbox.object_type == 46,
-                });
+                    preserve_entry_offset,
+                    keep_x,
+                    keep_y,
+                    gravity_mode,
+                )) = teleport_target_properties(level, object, id, f64::from(level_y))
+                else {
+                    out.stats.unsupported_objects += 1;
+                    continue;
+                };
+                if !dynamic_collision {
+                    out.teleport_portals.push(TeleportPortal {
+                        collision: collision_box,
+                        target_x,
+                        target_y,
+                        preserve_entry_offset,
+                        keep_x,
+                        keep_y,
+                        gravity_mode,
+                        orb: hitbox.object_type == 46,
+                    });
+                }
                 out.stats.imported_teleport_portals += 1;
             } else if id == 1829 {
                 if !dynamic_collision {
