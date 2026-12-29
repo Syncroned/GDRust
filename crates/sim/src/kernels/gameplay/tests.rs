@@ -2138,6 +2138,72 @@
     }
 
     #[test]
+    fn ship_slope_thrust_mid_traversal_matches_oracle() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u32,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+            dead: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/ship_slope_thrust70.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.set_start_mode(&mut PlayerState::default(), GameMode::Ship);
+        kernel.cube.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            let jump_held = state.tick + 1 >= 70;
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x {} vs {}",
+                sample.tick,
+                state.x,
+                sample.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y {} vs {}",
+                sample.tick,
+                state.y,
+                sample.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_2,
+                "tick {} vy {} vs {}",
+                sample.tick,
+                state.velocity_y,
+                sample.vy
+            );
+            assert_eq!(state.on_ground, sample.on_ground, "tick {} ground", sample.tick);
+            assert_eq!(state.dead, sample.dead, "tick {} dead", sample.tick);
+        }
+    }
+
+    #[test]
     fn ship_scaled_descending_slopes_match_oracle_trace_windows() {
         #[derive(serde::Deserialize)]
         struct Trace {

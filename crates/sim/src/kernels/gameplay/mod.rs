@@ -1151,11 +1151,16 @@ impl GameplayKernel {
         // edge line beyond the object's rectangular end. Keep a wide broad-phase query while
         // engaged; contact remains limited by the slope/floor endpoint rules below.
         let line_extension = if was_on_slope { 200.0 } else { 0.0 };
+        // Engaged contacts also persist vertically without a hard vertical limit: a
+        // thrusting ship rising far above the slope crest keeps the ground flag set in the
+        // oracle for the entire horizontal engagement window, so vertical bbox separation
+        // alone must not end contact once a slope descent is engaged.
+        let vertical_extension = if was_on_slope { 200.0 } else { 0.0 };
         let slope_contact_outer = crate::world::SolidBox {
             left: outer.left - 0.001 - line_extension,
             right: outer.right + 0.001 + line_extension,
-            bottom: outer.bottom - 0.001,
-            top: outer.top + 0.001,
+            bottom: outer.bottom - 0.001 - vertical_extension,
+            top: outer.top + 0.001 + vertical_extension,
             breakable: false,
             ice: false,
         };
@@ -1238,6 +1243,14 @@ impl GameplayKernel {
                         1
                     };
                 }
+            } else if was_on_slope && vy_local > 0.0 {
+                // Thrust-driven departure in the oracle: vertical velocity keeps
+                // accumulating and position integrates freely, but the ground flag stays
+                // set while the slope engagement persists. Neither the snap nor the
+                // stationary-target separation cadence applies.
+                state.on_ground = true;
+                contacted = true;
+                self.noncube_last_slope_target = target_world;
             } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
                 let speed = match self.active_mode {
                     GameMode::Ship => self.ship.speed_units_per_second,
