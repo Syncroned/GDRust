@@ -151,6 +151,10 @@ fn collide_teleport_portals_for_mode(
             continue;
         }
         if portal.orb {
+            if active_mode == GameMode::Wave && !context.pre_movement {
+                context.touched[index] = true;
+                continue;
+            }
             let can_activate = context.input_held && !*context.input_consumed;
             let ordering_matches = if context.pre_movement {
                 context.fresh_press && context.touched[index]
