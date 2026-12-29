@@ -1172,7 +1172,7 @@ impl GameplayKernel {
             let ceiling = slope.ceiling();
             if ceiling != state.upside_down {
                 // Orientation-mismatched solid-triangle contact is fatal in the oracle.
-                if !state.dead && slope.solid_overlaps(outer) {
+                if !state.dead && state.on_ground && slope.solid_overlaps(outer) {
                     state.dead = true;
                 }
                 continue;
@@ -1243,11 +1243,11 @@ impl GameplayKernel {
                         1
                     };
                 }
-            } else if was_on_slope && vy_local > 0.0 {
-                // Thrust-driven departure in the oracle: vertical velocity keeps
+            } else if was_on_slope && vy_local > 0.0 && self.active_mode == GameMode::Ship {
+                // Ship thrust-driven departure in the oracle: vertical velocity keeps
                 // accumulating and position integrates freely, but the ground flag stays
-                // set while the slope engagement persists. Neither the snap nor the
-                // stationary-target separation cadence applies.
+                // set while the slope engagement persists. Discrete jump/flip/toggle
+                // actions in the other modes break contact immediately instead.
                 state.on_ground = true;
                 contacted = true;
                 self.noncube_last_slope_target = target_world;

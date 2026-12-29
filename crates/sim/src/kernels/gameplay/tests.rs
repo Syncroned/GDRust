@@ -2138,6 +2138,80 @@
     }
 
     #[test]
+    fn noncube_slope_input70_matches_oracle() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u32,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+            dead: bool,
+        }
+        for (mode, fixture) in [
+            (GameMode::Ball, include_str!("../../../../../fixtures/traces/ball_slope_input70.json")),
+            (GameMode::Ufo, include_str!("../../../../../fixtures/traces/ufo_slope_input70.json")),
+            (GameMode::Robot, include_str!("../../../../../fixtures/traces/robot_slope_input70.json")),
+            // Spider and swing input-on-slope traces depend on the unresolved
+            // inverted-contact slope physics: the oracle swing survives inverted
+            // contact and keeps interacting with the surface (velocity zeroing),
+            // which contradicts the fatal byte-inverted cube matrix. Documented in
+            // RESEARCH.md; pending the strip-port investigation.
+        ] {
+            let oracle: Trace = serde_json::from_str(fixture).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.slopes.push(crate::world::SlopeObject {
+                bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+                direction: 0,
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                let jump_held = (70..74).contains(&(state.tick + 1));
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held,
+                        ..InputState::default()
+                    },
+                    1.0 / 240.0,
+                );
+                assert!(
+                    (state.x - sample.x).abs() < 0.000_2,
+                    "{mode:?} tick {} x {} vs {}",
+                    sample.tick,
+                    state.x,
+                    sample.x
+                );
+                assert!(
+                    (state.y - sample.y).abs() < 0.000_2,
+                    "{mode:?} tick {} y {} vs {}",
+                    sample.tick,
+                    state.y,
+                    sample.y
+                );
+                assert!(
+                    (state.velocity_y - sample.vy).abs() < 0.000_2,
+                    "{mode:?} tick {} vy {} vs {}",
+                    sample.tick,
+                    state.velocity_y,
+                    sample.vy
+                );
+                assert_eq!(state.on_ground, sample.on_ground, "{mode:?} tick {} ground", sample.tick);
+                assert_eq!(state.dead, sample.dead, "{mode:?} tick {} dead", sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn ship_slope_thrust_mid_traversal_matches_oracle() {
         #[derive(serde::Deserialize)]
         struct Trace {
