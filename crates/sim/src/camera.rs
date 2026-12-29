@@ -29,6 +29,10 @@ impl Default for FollowCamera {
 
 impl FollowCamera {
     pub fn update(&self, state: &PlayerState, camera: &mut CameraState) {
+        self.update_with_dt(state, camera, 1.0 / 240.0);
+    }
+
+    pub fn update_with_dt(&self, state: &PlayerState, camera: &mut CameraState, dt_seconds: f32) {
         camera.x = (state.x as f32 + self.player_lead) - self.viewport_width * 0.5;
 
         let player_y = state.y as f32;
@@ -37,20 +41,33 @@ impl FollowCamera {
         let deadzone_half_height = half_height - (self.padding.clamp(0.0, 1.0) * (half_height - 32.0) + 30.0);
         let upper_deadzone = half_height + deadzone_half_height;
         let lower_deadzone = half_height - deadzone_half_height;
-        if vertical_offset > upper_deadzone {
-            camera.y = player_y - upper_deadzone;
+        let target_y = if vertical_offset > upper_deadzone {
+            Some(player_y - upper_deadzone)
         } else if matches!(
             state.mode,
             GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Spider | GameMode::Swing
         ) && vertical_offset < lower_deadzone
         {
-            camera.y = player_y - lower_deadzone;
+            Some(player_y - lower_deadzone)
         } else if matches!(state.mode, GameMode::Cube | GameMode::Ball | GameMode::Robot)
             && state.on_ground
             && !state.upside_down
         {
-            camera.y = self.ground_y;
+            Some(self.ground_y)
+        } else {
+            None
+        };
+        if let Some(target_y) = target_y {
+            if camera.teleport_ease > 0.0 {
+                // The original sets vertical camera easing coefficient 30 for 0.5 seconds.
+                // At the canonical 240 Hz step this moves one 120th of the remaining error.
+                let progress = (dt_seconds * 2.0).clamp(0.0, 1.0);
+                camera.y += (target_y - camera.y) * progress;
+            } else {
+                camera.y = target_y;
+            }
         }
+        camera.teleport_ease = (camera.teleport_ease - dt_seconds).max(0.0);
         camera.zoom = 1.0;
     }
 }
@@ -89,6 +106,23 @@ mod tests {
             &mut camera,
         );
         assert!((camera.y - 20.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn smooth_teleport_ease_interpolates_vertical_snap_for_half_second() {
+        let mut camera = CameraState {
+            teleport_ease: 0.5,
+            ..CameraState::default()
+        };
+        FollowCamera::default().update(
+            &PlayerState {
+                y: 1000.0,
+                ..PlayerState::default()
+            },
+            &mut camera,
+        );
+        assert!((camera.y - 41.158333).abs() < 0.001);
+        assert!((camera.teleport_ease - (0.5 - 1.0 / 240.0)).abs() < 0.000001);
     }
 
     #[test]

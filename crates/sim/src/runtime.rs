@@ -104,11 +104,14 @@ impl LevelRuntime {
                 self.trigger_runtime.add_item(item, 1);
             }
         }
+        if self.kernel.teleport_camera_ease {
+            self.camera.teleport_ease = 0.5;
+        }
         FollowCamera {
             padding: self.trigger_runtime.camera_mode_padding as f32,
             ..FollowCamera::default()
         }
-        .update(&self.player, &mut self.camera);
+        .update_with_dt(&self.player, &mut self.camera, scaled_dt as f32);
         let camera_zoom = f64::from(self.camera.zoom).max(0.05);
         self.trigger_runtime.set_camera(
             f64::from(self.camera.x) + 569.6 / (2.0 * camera_zoom),
@@ -167,6 +170,9 @@ impl LevelRuntime {
             }
         }
         for event in self.trigger_runtime.teleport_events.drain(..) {
+            if event.smooth_camera_ease {
+                self.camera.teleport_ease = 0.5;
+            }
             self.kernel.apply_teleport(
                 &mut self.player,
                 crate::level::TeleportCommand {
@@ -722,6 +728,24 @@ mod tests {
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.x, 300.0);
         assert_eq!(runtime.player.y, 240.0);
+    }
+
+    #[test]
+    fn smooth_teleport_trigger_arms_half_second_camera_ease() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,1,2,300,3,150,57,7;1,3022,2,-10,3,15,51,7,55,1;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                x: 0.0,
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.camera.teleport_ease, 0.5);
     }
 
     #[test]

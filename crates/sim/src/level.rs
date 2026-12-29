@@ -90,6 +90,7 @@ pub enum DynamicCollisionShape {
         keep_x: bool,
         keep_y: bool,
         gravity_mode: u8,
+        smooth_camera_ease: bool,
         orb: bool,
     },
     Collectible { item_id: i32 },
@@ -149,6 +150,7 @@ pub struct TeleportPortal {
     pub keep_y: bool,
     /// 0 preserves gravity, 1 forces normal, 2 forces inverted, 3 toggles it.
     pub gravity_mode: u8,
+    pub smooth_camera_ease: bool,
     pub orb: bool,
 }
 
@@ -204,6 +206,7 @@ struct ResolvedTeleportTarget {
     keep_x: bool,
     keep_y: bool,
     gravity_mode: u8,
+    smooth_camera_ease: bool,
 }
 
 fn teleport_target_properties(
@@ -258,6 +261,7 @@ fn teleport_target_properties(
             keep_x: bool_property("352"),
             keep_y: bool_property("353"),
             gravity_mode: number_property("354") as u8,
+            smooth_camera_ease: bool_property("55"),
         }
     })
 }
@@ -466,6 +470,7 @@ impl StaticLevelCollision {
                         keep_x: target.keep_x,
                         keep_y: target.keep_y,
                         gravity_mode: target.gravity_mode,
+                        smooth_camera_ease: target.smooth_camera_ease,
                         orb: hitbox.object_type == 46,
                     },
                 )
@@ -673,6 +678,7 @@ impl StaticLevelCollision {
                         keep_x: target.keep_x,
                         keep_y: target.keep_y,
                         gravity_mode: target.gravity_mode,
+                        smooth_camera_ease: target.smooth_camera_ease,
                         orb: hitbox.object_type == 46,
                     });
                 }

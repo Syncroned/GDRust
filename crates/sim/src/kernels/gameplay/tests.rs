@@ -1675,6 +1675,15 @@
     }
 
     #[test]
+    fn teleport_smooth_camera_property_is_imported() {
+        let level = gd_level::parse_level_data(
+            "kA6,0;1,2902,2,0,3,15,51,7,55,1;1,1,2,100,3,100,57,7;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert!(collision.teleport_portals[0].smooth_camera_ease);
+    }
+
+    #[test]
     fn teleport_portal_moves_player_and_latches_overlap() {
         let mut kernel = GameplayKernel::normal_speed();
         kernel.teleport_portals.push(crate::level::TeleportPortal {
@@ -1686,6 +1695,7 @@
             keep_x: false,
             keep_y: false,
             gravity_mode: 1,
+            smooth_camera_ease: false,
             orb: false,
         });
         let mut state = PlayerState {
@@ -1717,6 +1727,7 @@
             keep_x: false,
             keep_y: false,
             gravity_mode: 0,
+            smooth_camera_ease: false,
             orb: false,
         });
         let mut state = PlayerState {
@@ -1748,6 +1759,7 @@
             keep_x: false,
             keep_y: false,
             gravity_mode: 0,
+            smooth_camera_ease: false,
             orb: true,
         });
         let mut state = PlayerState {

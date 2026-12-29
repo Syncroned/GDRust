@@ -576,7 +576,7 @@ fn main() -> Result<()> {
                     padding: trigger_runtime.camera_mode_padding as f32,
                     ..follow_camera
                 }
-                .update(&player_state, &mut camera);
+                .update_with_dt(&player_state, &mut camera, 1.0 / 240.0);
                 trigger_runtime.advance_with_player_input(
                     player_state.x,
                     player_state.y,

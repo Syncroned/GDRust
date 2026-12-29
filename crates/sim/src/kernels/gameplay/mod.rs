@@ -51,6 +51,7 @@ pub struct GameplayKernel {
     pub toggle_orb_activations: Vec<(i32, bool)>,
     pub collectibles: Vec<Collectible>,
     pub collectible_activations: Vec<(usize, i32)>,
+    pub teleport_camera_ease: bool,
     pub dual_portals: Vec<DualPortal>,
     pub mirror_portals: Vec<MirrorPortal>,
     pub dynamic_bindings: Vec<DynamicCollisionBinding>,
@@ -95,12 +96,13 @@ fn collide_teleport_portals_for_mode(
     teleport_latches: &mut Vec<bool>,
     fresh_press: bool,
     teleport_rand_state: &mut u32,
-) -> bool {
+) -> (bool, bool) {
     if teleport_latches.len() != teleport_portals.len() {
         teleport_latches.resize(teleport_portals.len(), false);
     }
     let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, active_mode);
     let mut activated = false;
+    let mut camera_ease = false;
     for index in 0..teleport_portals.len() {
         let portal = &teleport_portals[index];
         let overlapping = boxes_overlap(outer, portal.collision);
@@ -168,8 +170,9 @@ fn collide_teleport_portals_for_mode(
         }
         teleport_latches[index] = true;
         activated = true;
+        camera_ease |= portal.smooth_camera_ease;
     }
-    activated
+    (activated, camera_ease)
 }
 
 impl GameplayKernel {
@@ -193,6 +196,7 @@ impl GameplayKernel {
             toggle_orb_activations: Vec::new(),
             collectibles: Vec::new(),
             collectible_activations: Vec::new(),
+            teleport_camera_ease: false,
             dual_portals: Vec::new(),
             mirror_portals: Vec::new(),
             dynamic_bindings: Vec::new(),
@@ -349,6 +353,7 @@ impl GameplayKernel {
                     keep_x,
                     keep_y,
                     gravity_mode,
+                    smooth_camera_ease,
                     orb,
                 } => {
                     let target_candidates = if target_group == 0 {
@@ -375,6 +380,7 @@ impl GameplayKernel {
                         keep_x,
                         keep_y,
                         gravity_mode,
+                        smooth_camera_ease,
                         orb,
                     });
                 }
@@ -958,7 +964,7 @@ impl GameplayKernel {
             return;
         }
         let fresh_press = input.jump_held && !self.previous_jump_held;
-        let activated = collide_teleport_portals_for_mode(
+        let (activated, camera_ease) = collide_teleport_portals_for_mode(
             state,
             self.active_mode,
             &self.teleport_portals,
@@ -966,6 +972,7 @@ impl GameplayKernel {
             fresh_press,
             &mut self.teleport_rand_state,
         );
+        self.teleport_camera_ease |= camera_ease;
         if activated && self.active_mode == GameMode::Cube {
             if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
                 let dt_frames = dt_seconds * 60.0;
@@ -990,7 +997,7 @@ impl GameplayKernel {
         }
         let secondary_held = input.jump_held || input.player2_jump_held;
         let fresh_press = secondary_held && !self.previous_jump_held;
-        let activated = collide_teleport_portals_for_mode(
+        let (activated, camera_ease) = collide_teleport_portals_for_mode(
             state,
             self.secondary_active_mode,
             &self.teleport_portals,
@@ -998,6 +1005,7 @@ impl GameplayKernel {
             fresh_press,
             &mut self.teleport_rand_state,
         );
+        self.teleport_camera_ease |= camera_ease;
         if activated && self.secondary_active_mode == GameMode::Cube {
             if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
                 let dt_frames = dt_seconds * 60.0;
@@ -1215,6 +1223,7 @@ impl PhysicsKernel for GameplayKernel {
         state.dual_active = state.dual_player.is_some();
         self.toggle_orb_activations.clear();
         self.collectible_activations.clear();
+        self.teleport_camera_ease = false;
         self.pre_mode_upside_down = state.upside_down;
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
 

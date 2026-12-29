@@ -191,6 +191,8 @@ pub struct CameraState {
     pub y: f32,
     pub zoom: f32,
     pub rotation: f32,
+    /// Remaining 2.2 smooth-teleport camera easing time in simulation seconds.
+    pub teleport_ease: f32,
 }
 
 impl Default for CameraState {
@@ -200,6 +202,7 @@ impl Default for CameraState {
             y: 35.0,
             zoom: 1.0,
             rotation: 0.0,
+            teleport_ease: 0.0,
         }
     }
 }

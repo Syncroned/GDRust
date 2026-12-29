@@ -178,6 +178,7 @@ pub struct TeleportEvent {
     pub keep_x: bool,
     pub keep_y: bool,
     pub gravity_mode: u8,
+    pub smooth_camera_ease: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1400,6 +1401,7 @@ impl TriggerRuntime {
                     keep_x: trigger.teleport_keep_x,
                     keep_y: trigger.teleport_keep_y,
                     gravity_mode: trigger.teleport_gravity_mode,
+                    smooth_camera_ease: trigger.teleport_smooth_camera_ease,
                 });
             }
             TriggerKind::CameraRotate => {
