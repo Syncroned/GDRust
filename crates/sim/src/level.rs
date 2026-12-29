@@ -194,17 +194,7 @@ impl StaticLevelCollision {
                 out.stats.unknown_objects += 1;
                 continue;
             };
-            let synthetic_2064: Option<crate::objectdb::ObjectHitbox> =
-                (id == 2064).then_some(crate::objectdb::ObjectHitbox {
-                    object_type: 28,
-                    multiplier_x: 1.0,
-                    multiplier_y: 1.0,
-                    base_width: 25.0,
-                    base_height: 30.0,
-                    radius: 0.0,
-                    radius_share: 0.0,
-                });
-            let Some(hitbox) = object_hitbox(id).or(synthetic_2064) else {
+            let Some(hitbox) = object_hitbox(id) else {
                 out.stats.unknown_objects += 1;
                 continue;
             };
@@ -664,7 +654,7 @@ mod tests {
 
     #[test]
     fn resolves_grouped_teleport_targets() {
-        let level = parse_level_data("kS38,1;1,2064,2,100,3,15,51,7;1,1,2,300,3,200,57,7;");
+        let level = parse_level_data("kS38,1;1,2902,2,100,3,15,51,7;1,914,2,300,3,200,57,7;");
         let collision = StaticLevelCollision::from_level(&level);
         assert_eq!(collision.stats.imported_teleport_portals, 1);
         assert_eq!(collision.teleport_portals[0].target_y, Some(290.0));
