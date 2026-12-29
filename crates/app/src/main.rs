@@ -1,5 +1,7 @@
+mod play;
 mod player_icon;
 mod render_level;
+use play::{PlayRequest, play_command};
 use render_level::{RenderLevelRequest, render_level_command};
 
 use std::path::PathBuf;
@@ -71,6 +73,14 @@ enum Command {
         /// Hold primary input during the optional pre-render simulation.
         #[arg(long)]
         hold: bool,
+    },
+    /// Play a level interactively in a window (space/click jump, arrows platformer, R retry).
+    Play {
+        path: PathBuf,
+        #[arg(long)]
+        assets: PathBuf,
+        #[arg(long)]
+        objects: PathBuf,
     },
     /// Exercise the headless wgpu capture path and write a PNG.
     RenderProbe {
@@ -405,6 +415,15 @@ fn main() -> Result<()> {
                 ticks,
                 hold,
             })?,
+        Command::Play {
+            path,
+            assets,
+            objects,
+        } => play_command(PlayRequest {
+            path,
+            assets,
+            objects,
+        })?,
         Command::RenderProbe {
             output,
             width,

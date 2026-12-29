@@ -13,3 +13,6 @@ gd_level.workspace = true
 gd_render.workspace = true
 gd_sim.workspace = true
 serde_json.workspace = true
+winit.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
