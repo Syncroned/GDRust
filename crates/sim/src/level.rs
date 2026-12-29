@@ -94,6 +94,16 @@ pub enum DynamicCollisionShape {
         smooth_camera_ease: bool,
         orb: bool,
     },
+    ForceObject {
+        radius: f64,
+        rotation_degrees: f64,
+        force: f64,
+        min_force: f64,
+        max_force: f64,
+        relative: bool,
+        use_range: bool,
+        force_id: i32,
+    },
     Collectible { item_id: i32 },
     DualPortal { exit: bool },
     MirrorPortal { mirrored: bool },
@@ -397,13 +407,13 @@ impl StaticLevelCollision {
                 SolidBox::from_level_center(f64::from(x), f64::from(level_y), width, height)
                     .with_breakable(hitbox.object_type == 21)
                     .with_ice(ice);
-            if hitbox.object_type == 40 {
-                let numeric = |key: &str| {
-                    object
-                        .get(key)
-                        .and_then(|value| value.parse::<f64>().ok())
-                        .unwrap_or(0.0)
-                };
+            let force_numeric = |key: &str| {
+                object
+                    .get(key)
+                    .and_then(|value| value.parse::<f64>().ok())
+                    .unwrap_or(0.0)
+            };
+            if hitbox.object_type == 40 && !object_has_groups(object) {
                 out.force_objects.push(ForceObject {
                     collision: collision_box,
                     radius: if hitbox.radius != 0.0 {
@@ -412,15 +422,30 @@ impl StaticLevelCollision {
                         0.0
                     },
                     rotation_degrees: rotation,
-                    force: numeric("149"),
-                    min_force: numeric("526"),
-                    max_force: numeric("527"),
+                    force: force_numeric("149"),
+                    min_force: force_numeric("526"),
+                    max_force: force_numeric("527"),
                     relative: object.get("528") == Some("1"),
                     use_range: object.get("529") == Some("1"),
-                    force_id: numeric("530") as i32,
+                    force_id: force_numeric("530") as i32,
                 });
             }
-            let dynamic_collision_shape = if hitbox.object_type == 0
+            let dynamic_collision_shape = if hitbox.object_type == 40 {
+                Some(DynamicCollisionShape::ForceObject {
+                    radius: if hitbox.radius != 0.0 {
+                        hitbox.radius
+                    } else {
+                        0.0
+                    },
+                    rotation_degrees: rotation,
+                    force: force_numeric("149"),
+                    min_force: force_numeric("526"),
+                    max_force: force_numeric("527"),
+                    relative: object.get("528") == Some("1"),
+                    use_range: object.get("529") == Some("1"),
+                    force_id: force_numeric("530") as i32,
+                })
+            } else if hitbox.object_type == 0
                 || hitbox.object_type == 21
             {
                 Some(DynamicCollisionShape::Solid {

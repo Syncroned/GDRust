@@ -2697,3 +2697,41 @@ fn platformer_force_block_range_matches_x64_trace() {
         );
     }
 }
+
+#[test]
+fn dynamic_force_objects_track_move_scale_rotation_and_toggle() {
+    let level = gd_level::parse_level_data(
+        "kA6,0;1,3645,2,100,3,15,57,7,149,10,530,3;",
+    );
+    let collision = crate::StaticLevelCollision::from_level(&level);
+    assert!(collision.force_objects.is_empty());
+    assert_eq!(collision.dynamic_bindings.len(), 1);
+    let mut scene = crate::TriggerScene::from_level(&level);
+    let mut kernel = GameplayKernel::normal_speed();
+    kernel.force_objects = collision.force_objects.clone();
+    kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+    kernel.sync_dynamic_collision(&scene, 0.0, None);
+    assert_eq!(kernel.force_objects.len(), 1);
+    assert_eq!(kernel.force_objects[0].force, 10.0);
+    assert_eq!(kernel.force_objects[0].force_id, 3);
+
+    scene.objects[0].move_offset = [50.0, 10.0];
+    scene.objects[0].scale_multiplier = [2.0, 2.0];
+    kernel.sync_dynamic_collision(&scene, 0.0, None);
+    assert_eq!(kernel.force_objects.len(), 1);
+    let force = kernel.force_objects[0];
+    assert!((force.collision.right - force.collision.left - 60.0).abs() < 0.000_001);
+    assert!((force.radius - 30.0).abs() < 0.000_001);
+    let center_x = (force.collision.left + force.collision.right) * 0.5;
+    let center_y = (force.collision.bottom + force.collision.top) * 0.5;
+    assert!((center_x - 200.0).abs() < 0.000_001, "center_x {center_x}");
+    assert!((center_y - 125.0).abs() < 0.000_001, "center_y {center_y}");
+
+    scene.objects[0].rotation_offset = 30.0;
+    kernel.sync_dynamic_collision(&scene, 0.0, None);
+    assert!((kernel.force_objects[0].rotation_degrees - 30.0).abs() < 0.000_001);
+
+    scene.objects[0].active = false;
+    kernel.sync_dynamic_collision(&scene, 0.0, None);
+    assert!(kernel.force_objects.is_empty());
+}

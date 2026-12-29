@@ -22,6 +22,7 @@ struct DynamicInteractionBaseline {
     collectibles: usize,
     dual_portals: usize,
     mirror_portals: usize,
+    force_objects: usize,
     pads: usize,
     rings: usize,
 }
@@ -340,6 +341,7 @@ impl GameplayKernel {
             collectibles: self.collectibles.len(),
             dual_portals: self.dual_portals.len(),
             mirror_portals: self.mirror_portals.len(),
+            force_objects: self.force_objects.len(),
             pads: self.cube.pads.len(),
             rings: self.cube.rings.len(),
         });
@@ -354,6 +356,7 @@ impl GameplayKernel {
         self.collectible_collected.truncate(baseline.collectibles);
         self.dual_portals.truncate(baseline.dual_portals);
         self.mirror_portals.truncate(baseline.mirror_portals);
+        self.force_objects.truncate(baseline.force_objects);
         self.cube.pads.truncate(baseline.pads);
         self.cube.rings.truncate(baseline.rings);
         self.dash_stops.clear_dynamic();
@@ -367,7 +370,7 @@ impl GameplayKernel {
         let mut template_hazards = CollisionList::default();
         for binding in &self.dynamic_bindings {
             let refresh = candidates.is_none_or(|set| set.binary_search(&binding.ordinal).is_ok());
-            let Some(([x, level_y], [scale_x, scale_y], _rotation)) =
+            let Some(([x, level_y], [scale_x, scale_y], rotation)) =
                 crate::dynamic_collision::cached_transformed_binding(
                     binding,
                     scene,
@@ -385,8 +388,8 @@ impl GameplayKernel {
             );
             let mut width = binding.width * scale_x.abs();
             let mut height = binding.height * scale_y.abs();
-            let quarter_turns = (_rotation / 90.0).round() as i64;
-            let quarter_rotation = (_rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
+            let quarter_turns = (rotation / 90.0).round() as i64;
+            let quarter_rotation = (rotation - quarter_turns as f64 * 90.0).abs() < 0.000_001;
             if quarter_rotation && quarter_turns.rem_euclid(2) == 1 {
                 std::mem::swap(&mut width, &mut height);
             }
@@ -512,6 +515,28 @@ impl GameplayKernel {
                     target_group,
                     activate_group,
                 }),
+                DynamicCollisionShape::ForceObject {
+                    radius,
+                    rotation_degrees,
+                    force,
+                    min_force,
+                    max_force,
+                    relative,
+                    use_range,
+                    force_id,
+                } => {
+                    self.force_objects.push(ForceObject {
+                        collision: SolidBox::from_level_center(x, level_y, width, height),
+                        radius: radius * scale_x.abs().max(scale_y.abs()),
+                        rotation_degrees: rotation_degrees + rotation,
+                        force,
+                        min_force,
+                        max_force,
+                        relative,
+                        use_range,
+                        force_id,
+                    });
+                }
                 DynamicCollisionShape::Collectible { item_id } => {
                     self.collectibles.push(Collectible {
                         collision,
