@@ -22,6 +22,7 @@ pub struct LevelRuntime {
     previous_jump_held: bool,
     death_elapsed: f64,
     release_jump_next_tick: bool,
+    release_player2_jump_next_tick: bool,
 }
 
 impl LevelRuntime {
@@ -47,6 +48,7 @@ impl LevelRuntime {
             previous_jump_held: false,
             death_elapsed: 0.0,
             release_jump_next_tick: false,
+            release_player2_jump_next_tick: false,
         }
     }
 
@@ -69,6 +71,10 @@ impl LevelRuntime {
         if self.release_jump_next_tick {
             effective_input.jump_held = false;
             self.release_jump_next_tick = false;
+        }
+        if self.release_player2_jump_next_tick {
+            effective_input.player2_jump_held = false;
+            self.release_player2_jump_next_tick = false;
         }
         let was_alive = !self.player.dead;
         self.kernel.step(&mut self.player, effective_input, scaled_dt);
@@ -138,10 +144,13 @@ impl LevelRuntime {
         for time_mod in self.trigger_runtime.time_warp_events.drain(..) {
             self.time_warp = time_mod;
         }
-        for (release_jump, _release_platformer, _stop_rotation, _player_command) in
-            self.trigger_runtime.player_control_events.drain(..)
-        {
-            self.release_jump_next_tick |= release_jump;
+        for event in self.trigger_runtime.player_control_events.drain(..) {
+            if event.affect_primary {
+                self.release_jump_next_tick |= event.release_jump;
+            }
+            if event.affect_secondary {
+                self.release_player2_jump_next_tick |= event.release_jump;
+            }
         }
         for event in self.trigger_runtime.teleport_events.drain(..) {
             self.kernel.apply_teleport(
@@ -417,6 +426,30 @@ mod tests {
         );
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.gravity_multiplier, 0.5);
+    }
+
+    #[test]
+    fn player_control_jump_release_uses_original_player_selectors() {
+        for (properties, primary, secondary) in [
+            ("", true, true),
+            (",200,1", false, true),
+            (",138,1", false, false),
+        ] {
+            let scene = TriggerScene::from_level(&parse_level_data(&format!(
+                "kA6,0;1,1932,2,-10,3,0,540,1{properties};"
+            )));
+            let mut runtime = LevelRuntime::new(
+                PlayerState {
+                    y: 105.0,
+                    ..PlayerState::default()
+                },
+                GameplayKernel::normal_speed(),
+                TriggerRuntime::new(scene),
+            );
+            runtime.step(InputState::default(), 1.0 / 240.0);
+            assert_eq!(runtime.release_jump_next_tick, primary);
+            assert_eq!(runtime.release_player2_jump_next_tick, secondary);
+        }
     }
 
     #[test]

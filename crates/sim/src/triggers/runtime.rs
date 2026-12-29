@@ -205,6 +205,16 @@ struct CameraShake {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlayerControlEvent {
+    pub release_jump: bool,
+    pub release_platformer: bool,
+    pub stop_rotation: bool,
+    pub player_command: bool,
+    pub affect_primary: bool,
+    pub affect_secondary: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GravityEvent {
     pub multiplier: f64,
     pub affect_primary: bool,
@@ -239,7 +249,7 @@ pub struct TriggerRuntime {
     pub end_events: usize,
     pub reset_events: Vec<i32>,
     pub time_warp_events: Vec<f64>,
-    pub player_control_events: Vec<(bool, bool, bool, bool)>,
+    pub player_control_events: Vec<PlayerControlEvent>,
     pub teleport_events: Vec<TeleportEvent>,
     pub pulses: Vec<PulseEffect>,
     pub areas: Vec<AreaEffect>,
@@ -1326,12 +1336,14 @@ impl TriggerRuntime {
                 self.player_visible = true;
             }
             TriggerKind::PlayerControl => {
-                self.player_control_events.push((
-                    trigger.release_jump,
-                    trigger.release_platformer,
-                    trigger.stop_rotation,
-                    trigger.player_command,
-                ));
+                self.player_control_events.push(PlayerControlEvent {
+                    release_jump: trigger.release_jump,
+                    release_platformer: trigger.release_platformer,
+                    stop_rotation: trigger.stop_rotation,
+                    player_command: trigger.player_command,
+                    affect_primary: !trigger.control_player1_key && !trigger.control_player2_key,
+                    affect_secondary: !trigger.control_player1_key,
+                });
             }
             TriggerKind::Teleport => {
                 let target = self
