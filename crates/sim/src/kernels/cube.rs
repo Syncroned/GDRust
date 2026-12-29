@@ -31,7 +31,7 @@ pub struct CubeKernel {
     pad_latches: Vec<bool>,
     previous_jump_held: bool,
     previous_scale: f64,
-    ring_input_consumed: bool,
+    pub(crate) ring_input_consumed: bool,
     dash_input_consumed: bool,
     black_ring_clamp_grace: bool,
     on_slope: bool,

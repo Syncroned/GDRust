@@ -78,8 +78,12 @@ pub struct GameplayKernel {
     pub secondary_spider: SpiderKernel,
     pub secondary_swing: SwingKernel,
     teleport_latches: Vec<bool>,
+    teleport_touched: Vec<bool>,
+    teleport_input_consumed: bool,
     teleport_rand_state: u32,
     secondary_teleport_latches: Vec<bool>,
+    secondary_teleport_touched: Vec<bool>,
+    secondary_teleport_input_consumed: bool,
     toggle_orb_latches: Vec<bool>,
     collectible_collected: Vec<bool>,
     toggle_orb_input_consumed: bool,
@@ -109,28 +113,59 @@ impl Default for GameplayKernel {
     }
 }
 
+struct TeleportCollisionContext<'a> {
+    latches: &'a mut Vec<bool>,
+    touched: &'a mut Vec<bool>,
+    input_consumed: &'a mut bool,
+    input_held: bool,
+    fresh_press: bool,
+    pre_movement: bool,
+    ordinary_action_available: bool,
+}
+
 fn collide_teleport_portals_for_mode(
     state: &mut PlayerState,
     active_mode: GameMode,
     teleport_portals: &[crate::level::TeleportPortal],
-    teleport_latches: &mut Vec<bool>,
-    fresh_press: bool,
+    context: &mut TeleportCollisionContext<'_>,
     teleport_rand_state: &mut u32,
-) -> (bool, bool) {
-    if teleport_latches.len() != teleport_portals.len() {
-        teleport_latches.resize(teleport_portals.len(), false);
+) -> (bool, bool, bool) {
+    if context.latches.len() != teleport_portals.len() {
+        context.latches.resize(teleport_portals.len(), false);
     }
-    let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, active_mode);
+    if context.touched.len() != teleport_portals.len() {
+        context.touched.resize(teleport_portals.len(), false);
+    }
     let mut activated = false;
+    let mut activated_orb = false;
     let mut camera_ease = false;
     for index in 0..teleport_portals.len() {
         let portal = &teleport_portals[index];
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, active_mode);
         let overlapping = boxes_overlap(outer, portal.collision);
         if !overlapping {
-            teleport_latches[index] = false;
+            context.latches[index] = false;
+            if !context.pre_movement {
+                context.touched[index] = false;
+            }
             continue;
         }
-        if teleport_latches[index] || (portal.orb && !fresh_press) {
+        if portal.orb {
+            let can_activate = context.input_held && !*context.input_consumed;
+            let ordering_matches = if context.pre_movement {
+                context.fresh_press && context.touched[index]
+            } else if context.fresh_press {
+                !context.touched[index] && !context.ordinary_action_available
+            } else {
+                !context.touched[index]
+            };
+            if !can_activate || !ordering_matches {
+                if !context.pre_movement {
+                    context.touched[index] = true;
+                }
+                continue;
+            }
+        } else if context.pre_movement || context.latches[index] {
             continue;
         }
         let center_x = (portal.collision.left + portal.collision.right) * 0.5;
@@ -188,11 +223,17 @@ fn collide_teleport_portals_for_mode(
         if active_mode != GameMode::Cube {
             state.on_ground = false;
         }
-        teleport_latches[index] = true;
+        if portal.orb {
+            context.touched[index] = false;
+            *context.input_consumed = true;
+            activated_orb = true;
+        } else {
+            context.latches[index] = true;
+        }
         activated = true;
         camera_ease |= portal.smooth_camera_ease;
     }
-    (activated, camera_ease)
+    (activated, camera_ease, activated_orb)
 }
 
 impl GameplayKernel {
@@ -234,10 +275,14 @@ impl GameplayKernel {
             secondary_spider: SpiderKernel::normal_speed(),
             secondary_swing: SwingKernel::normal_speed(),
             teleport_latches: Vec::new(),
+            teleport_touched: Vec::new(),
+            teleport_input_consumed: false,
             // The original layer constructor consumes 2000 values from the initially
             // zeroed MSVC-style global rand state before gameplay target selection.
             teleport_rand_state: crate::teleport_rand::initial_teleport_rand_state(),
             secondary_teleport_latches: Vec::new(),
+            secondary_teleport_touched: Vec::new(),
+            secondary_teleport_input_consumed: false,
             toggle_orb_latches: Vec::new(),
             collectible_collected: Vec::new(),
             toggle_orb_input_consumed: false,
@@ -1395,23 +1440,86 @@ impl GameplayKernel {
         }
     }
 
-    /// Teleport portal/orb behavior reconstructed from `teleportPlayer` and the
-    /// group-target resolution rules documented in GDPlayer. This is not yet
-    /// executable-oracle validated because the object-spec harness does not build
-    /// linked teleport marker objects.
-    fn collide_teleport_portals(&mut self, state: &mut PlayerState, input: InputState, dt_seconds: f64) {
+    fn consume_ring_input_for_mode(&mut self, mode: GameMode) {
+        self.teleport_input_consumed = true;
+        match mode {
+            GameMode::Cube => {
+                self.cube.ring_input_consumed = true;
+                self.cube.consume_fresh_jump_press();
+            }
+            GameMode::Ufo => self.ufo.ring_input_consumed = true,
+            GameMode::Swing => self.swing.ring_input_consumed = true,
+            GameMode::Robot => self.robot.press_consumed = true,
+            GameMode::Ball => self.ball.press_consumed = true,
+            GameMode::Spider => self.spider.press_consumed = true,
+            GameMode::Ship | GameMode::Wave => {}
+        }
+    }
+
+    /// Teleport orbs share the touched-ring input path: a fresh press can fire
+    /// contact registered on an earlier update before player movement.
+    fn activate_teleport_orbs(&mut self, state: &mut PlayerState, input: InputState) {
         if state.dead || self.teleport_portals.is_empty() {
             return;
         }
         let fresh_press = input.jump_held && !self.previous_jump_held;
-        let (activated, camera_ease) = collide_teleport_portals_for_mode(
+        let mut context = TeleportCollisionContext {
+            latches: &mut self.teleport_latches,
+            touched: &mut self.teleport_touched,
+            input_consumed: &mut self.teleport_input_consumed,
+            input_held: input.jump_held,
+            fresh_press,
+            pre_movement: true,
+            ordinary_action_available: false,
+        };
+        let (activated, camera_ease, activated_orb) = collide_teleport_portals_for_mode(
             state,
             self.active_mode,
             &self.teleport_portals,
-            &mut self.teleport_latches,
-            fresh_press,
+            &mut context,
             &mut self.teleport_rand_state,
         );
+        if activated_orb {
+            self.consume_ring_input_for_mode(self.active_mode);
+        }
+        self.teleport_camera_ease |= camera_ease;
+        if activated && self.active_mode == GameMode::Cube {
+            self.cube.force_airborne(state);
+        }
+    }
+
+    /// Post-movement teleport collision and first-contact orb activation. Portal
+    /// target resolution follows `teleportPlayer` and the GDPlayer group rules.
+    fn collide_teleport_portals(
+        &mut self,
+        state: &mut PlayerState,
+        input: InputState,
+        dt_seconds: f64,
+        ordinary_action_available: bool,
+    ) {
+        if state.dead || self.teleport_portals.is_empty() {
+            return;
+        }
+        let fresh_press = input.jump_held && !self.previous_jump_held;
+        let mut context = TeleportCollisionContext {
+            latches: &mut self.teleport_latches,
+            touched: &mut self.teleport_touched,
+            input_consumed: &mut self.teleport_input_consumed,
+            input_held: input.jump_held,
+            fresh_press,
+            pre_movement: false,
+            ordinary_action_available,
+        };
+        let (activated, camera_ease, activated_orb) = collide_teleport_portals_for_mode(
+            state,
+            self.active_mode,
+            &self.teleport_portals,
+            &mut context,
+            &mut self.teleport_rand_state,
+        );
+        if activated_orb {
+            self.consume_ring_input_for_mode(self.active_mode);
+        }
         self.teleport_camera_ease |= camera_ease;
         if activated && self.active_mode == GameMode::Cube {
             if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
@@ -1437,14 +1545,25 @@ impl GameplayKernel {
         }
         let secondary_held = input.jump_held || input.player2_jump_held;
         let fresh_press = secondary_held && !self.previous_jump_held;
-        let (activated, camera_ease) = collide_teleport_portals_for_mode(
+        let mut context = TeleportCollisionContext {
+            latches: &mut self.secondary_teleport_latches,
+            touched: &mut self.secondary_teleport_touched,
+            input_consumed: &mut self.secondary_teleport_input_consumed,
+            input_held: secondary_held,
+            fresh_press,
+            pre_movement: false,
+            ordinary_action_available: false,
+        };
+        let (activated, camera_ease, activated_orb) = collide_teleport_portals_for_mode(
             state,
             self.secondary_active_mode,
             &self.teleport_portals,
-            &mut self.secondary_teleport_latches,
-            fresh_press,
+            &mut context,
             &mut self.teleport_rand_state,
         );
+        if activated_orb {
+            self.secondary_teleport_input_consumed = true;
+        }
         self.teleport_camera_ease |= camera_ease;
         if activated && self.secondary_active_mode == GameMode::Cube {
             if state.dual_active && state.upside_down && state.on_ground && state.velocity_y == 0.0 {
@@ -1816,12 +1935,21 @@ impl PhysicsKernel for GameplayKernel {
         self.toggle_orb_activations.clear();
         self.collectible_activations.clear();
         self.teleport_camera_ease = false;
+        if !input.jump_held {
+            self.teleport_input_consumed = false;
+        }
+        if !input.jump_held && !input.player2_jump_held {
+            self.secondary_teleport_input_consumed = false;
+        }
         self.pre_mode_upside_down = state.upside_down;
         self.apply_pending_force(state, dt_seconds);
         self.activate_flying_rings(state, input);
         self.activate_noncube_dash_rings(state, input);
         self.activate_noncube_rings(state, input);
         self.activate_toggle_orbs(state, input);
+        self.activate_teleport_orbs(state, input);
+        let teleport_ordinary_action_available =
+            self.active_mode == GameMode::Cube && state.on_ground;
         self.step_mode_movement(self.active_mode, state, input, dt_seconds);
         if self.platformer_motion.enabled && state.x < -31.0 {
             state.dead = true;
@@ -1833,7 +1961,12 @@ impl PhysicsKernel for GameplayKernel {
         self.collide_noncube_pads(state);
         self.collide_toggle_orbs(state, input);
         self.collide_collectibles(state);
-        self.collide_teleport_portals(state, input, dt_seconds);
+        self.collide_teleport_portals(
+            state,
+            input,
+            dt_seconds,
+            teleport_ordinary_action_available,
+        );
         self.collide_force_objects(state);
         let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
         let mut speed_portal_x = f64::NEG_INFINITY;

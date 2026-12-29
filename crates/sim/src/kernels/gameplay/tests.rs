@@ -2367,7 +2367,10 @@
             },
             1.0 / 240.0,
         );
-        assert_eq!(state.y, 205.0);
+        // Teleport activation does not suppress the ordinary grounded cube jump;
+        // it consumes the fresh-press bit, so the jump uses the already-held 11.18 impulse.
+        assert!((state.y - 207.515_502_929_687_5).abs() < 0.000_01);
+        assert!((state.velocity_y - 11.18).abs() < 0.000_01);
     }
     #[test]
     fn matches_inverse_spider_pad_teleport_oracle() {
@@ -4024,4 +4027,191 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
         assert!(kernel.secondary_ship.red_ring_boosted);
         kernel.handle_player_command_543(false, true);
         assert!(!kernel.secondary_ship.red_ring_boosted);
+    }
+
+    #[test]
+    fn matches_crossmode_teleport_orb_precontact_oracle() {
+        #[derive(Deserialize)]
+        struct TeleportTrace {
+            cases: Vec<TeleportCase>,
+        }
+        #[derive(Deserialize)]
+        struct TeleportCase {
+            mode: String,
+            #[serde(rename = "orbX")]
+            orb_x: f64,
+            #[serde(rename = "orbY")]
+            orb_y: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: TeleportTrace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/teleport_orb_crossmode_pre.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.teleport_portals.push(crate::level::TeleportPortal {
+                collision: SolidBox::from_level_center(case.orb_x, case.orb_y, 36.0, 36.0),
+                target_x: Some(300.0),
+                target_y: Some(240.0),
+                target_candidates: Vec::new(),
+                preserve_entry_offset: false,
+                keep_x: false,
+                keep_y: false,
+                gravity_mode: 0,
+                smooth_camera_ease: false,
+                orb: true,
+            });
+            let mut state = PlayerState {
+                y: 165.0,
+                ..PlayerState::default()
+            };
+            let mode = oracle_mode(&case.mode);
+            kernel.set_start_mode(&mut state, mode);
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (30..33).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} tick {} ground",
+                    case.mode, sample.tick
+                );
+            }
+        }
+    }
+
+
+    #[test]
+    fn matches_teleport_orb_grounded_first_contact_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            samples: Vec<OracleSample>,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/cube_teleport_orb_first_contact.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals.push(crate::level::TeleportPortal {
+            collision: SolidBox::from_level_center(71.0, 15.0, 36.0, 36.0),
+            target_x: Some(300.0),
+            target_y: Some(240.0),
+            target_candidates: Vec::new(),
+            preserve_entry_offset: false,
+            keep_x: false,
+            keep_y: false,
+            gravity_mode: 0,
+            smooth_camera_ease: false,
+            orb: true,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (30..33).contains(&sample.tick)
+                        || (40..43).contains(&sample.tick),
+                    player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+        }
+    }
+
+
+    #[test]
+    fn matches_teleport_orb_grounded_precontact_oracle() {
+        #[derive(Deserialize)]
+        struct Trace {
+            samples: Vec<OracleSample>,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/cube_teleport_orb_grounded.json"
+        ))
+        .unwrap();
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals.push(crate::level::TeleportPortal {
+            collision: SolidBox::from_level_center(10.0, 15.0, 36.0, 36.0),
+            target_x: Some(300.0),
+            target_y: Some(240.0),
+            target_candidates: Vec::new(),
+            preserve_entry_offset: false,
+            keep_x: false,
+            keep_y: false,
+            gravity_mode: 0,
+            smooth_camera_ease: false,
+            orb: true,
+        });
+        let mut state = PlayerState {
+            y: 105.0,
+            ..PlayerState::default()
+        };
+        for sample in oracle.samples.iter().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held: (10..13).contains(&sample.tick),
+                    player2_jump_held: false,
+                    move_left_held: false,
+                    move_right_held: false,
+                },
+                1.0 / 240.0,
+            );
+            for (field, actual, expected) in [
+                ("x", state.x, sample.x),
+                ("y", state.y, sample.y),
+                ("vy", state.velocity_y, sample.vy),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "tick {} {}: actual {:?}, oracle {:?}",
+                    sample.tick,
+                    field,
+                    actual,
+                    expected
+                );
+            }
+        }
     }

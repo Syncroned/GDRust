@@ -11,7 +11,7 @@ pub struct SpiderKernel {
     pub platformer_motion: PlatformerMotion,
     pub floor_center_y: f64,
     pub ceiling_center_y: f64,
-    press_consumed: bool,
+    pub(crate) press_consumed: bool,
     previous_jump_held: bool,
     pub solids: CollisionList,
     pub hazards: CollisionList<HazardObject>,
