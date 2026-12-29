@@ -63,12 +63,13 @@ impl PhysicsKernel for ShipKernel {
         if grounded_press_reset {
             state.velocity_y = 0.0;
         }
-        let (thrust_low, thrust_high, base_gravity_high, mut base_gravity_low) = if state.scale == 1.0 {
+        let (thrust_low, thrust_high, mut base_gravity_high, mut base_gravity_low) = if state.scale == 1.0 {
             (0.108, 0.086, 0.103, 0.069)
         } else {
             (0.127, 0.101, 0.122, 0.081)
         };
         if self.platformer_motion.enabled && state.scale == 1.0 {
+            base_gravity_high = 0.083;
             base_gravity_low = 0.055;
         }
         let gravity_high = base_gravity_high * state.gravity_multiplier;

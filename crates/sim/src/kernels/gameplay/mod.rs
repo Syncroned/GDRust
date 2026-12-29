@@ -96,6 +96,7 @@ pub struct GameplayKernel {
     dynamic_candidate_marks: Vec<u32>,
     dynamic_candidate_generation: u32,
     noncube_ring_input_consumed: bool,
+    platformer_vehicle_ground_latch: bool,
     noncube_touched_rings: Vec<bool>,
     noncube_on_slope: bool,
     noncube_last_slope_target: f64,
@@ -299,6 +300,7 @@ impl GameplayKernel {
             dynamic_candidate_marks: Vec::new(),
             dynamic_candidate_generation: 0,
             noncube_ring_input_consumed: false,
+            platformer_vehicle_ground_latch: false,
             noncube_touched_rings: Vec::new(),
             noncube_on_slope: false,
             noncube_last_slope_target: 0.0,
@@ -1287,6 +1289,11 @@ impl GameplayKernel {
             }
             RingKind::Dash => {
                 if self.platformer_motion.enabled {
+                    if matches!(self.active_mode, GameMode::Ship | GameMode::Ufo)
+                        && state.on_ground
+                    {
+                        self.platformer_vehicle_ground_latch = true;
+                    }
                     Self::start_noncube_platformer_dash(state, ring);
                     self.platformer_motion.reset_friction_timing();
                     self.platformer_motion.start_slide();
@@ -1300,6 +1307,11 @@ impl GameplayKernel {
             RingKind::GravityDash => {
                 state.upside_down = !state.upside_down;
                 if self.platformer_motion.enabled {
+                    if matches!(self.active_mode, GameMode::Ship | GameMode::Ufo)
+                        && state.on_ground
+                    {
+                        self.platformer_vehicle_ground_latch = true;
+                    }
                     state.velocity_y *= 0.5;
                     Self::start_noncube_platformer_dash(state, ring);
                     self.platformer_motion.reset_friction_timing();
@@ -1749,6 +1761,12 @@ impl GameplayKernel {
                 state.y = state.y.clamp(90.0 + radius, 360.0 + radius);
                 state.velocity_y = 0.0;
             }
+        }
+        if self.platformer_motion.enabled
+            && matches!(mode, GameMode::Ship | GameMode::Ufo)
+            && self.platformer_vehicle_ground_latch
+        {
+            state.on_ground = true;
         }
     }
 

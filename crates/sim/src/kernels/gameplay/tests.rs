@@ -4422,3 +4422,82 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             }
         }
     }
+
+
+    #[test]
+    fn rotated_platformer_dash_modes_match_machine_oracle_traces() {
+        #[derive(Deserialize)]
+        struct Trace {
+            cases: Vec<Case>,
+        }
+        #[derive(Deserialize)]
+        struct Case {
+            mode: String,
+            samples: Vec<Sample>,
+        }
+        #[derive(Deserialize)]
+        struct Sample {
+            tick: u64,
+            x: f64,
+            y: f64,
+            vy: f64,
+            vx: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+        }
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/platformer_dash_modes_rotated.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_platformer(true);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind: crate::world::RingKind::Dash,
+                collision: SolidBox::from_level_center(0.0, 15.0, 36.0, 36.0),
+                rotation_degrees: -45.0,
+                ..crate::world::JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, oracle_mode(&case.mode));
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (20..60).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                if sample.tick < 20 {
+                    continue;
+                }
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                    ("vx", state.velocity_x / 60.0, sample.vx),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_5,
+                        "{} tick {} {}: actual {:?}, oracle {:?}",
+                        case.mode,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.on_ground, sample.on_ground,
+                    "{} tick {} ground",
+                    case.mode, sample.tick
+                );
+            }
+        }
+    }
