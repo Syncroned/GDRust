@@ -407,3 +407,8 @@ LevelRuntime practice snapshots now store the persistent Time Warp multiplier be
 ## Time Warp bounds
 
 Decompiled `GJBaseGameLayer::updateTimeWarp(float)` clamps the persistent multiplier into the inclusive range0.1–2.0 before storing it. Values at exactly1.0 additionally route through a virtual reset path associated with audio/time state. GDRust now clamps key120 values on every Time Warp event; the audio reset path remains outside the represented runtime.
+
+
+## Platformer end-time reset
+
+`PlayLayer::playPlatformerEndAnimationToPos` calls the Time Warp update path with1.0 before locking players and starting end actions. GDRust therefore resets the persistent time multiplier when an End Trigger begins either instant completion or the one-second pull. The same decompiled path also stops camera-offset tweens while preserving their current values; that camera-tween detail is not yet represented.

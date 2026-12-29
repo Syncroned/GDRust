@@ -236,6 +236,7 @@ impl LevelRuntime {
         }
         let end_events = std::mem::take(&mut self.trigger_runtime.end_events);
         for event in end_events {
+            self.time_warp = 1.0;
             if event.spawn_group > 0 {
                 self.trigger_runtime.spawn_group(event.spawn_group);
             }
@@ -654,6 +655,25 @@ mod tests {
         let x = runtime.player.x;
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert_eq!(runtime.player.x, x);
+    }
+
+    #[test]
+    fn end_trigger_resets_time_warp_before_completion_animation() {
+        let scene = TriggerScene::from_level(&parse_level_data(
+            "kA6,0;1,3600,2,-10,3,0;",
+        ));
+        let mut runtime = LevelRuntime::new(
+            PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            },
+            GameplayKernel::normal_speed(),
+            TriggerRuntime::new(scene),
+        );
+        runtime.time_warp = 0.5;
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.time_warp, 1.0);
+        assert!(!runtime.completed);
     }
 
     #[test]
