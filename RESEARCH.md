@@ -652,3 +652,40 @@ against canonical x64 memory reads:
   intra-tick timing of the +0xB00 read versus the horizontal controller's writes still
   needs pinning; the launch is also conditionally suppressed when |vx| is small compared
   to a cos(angle)-derived threshold.
+
+
+## Harness tanf defect and canonical slope regeneration (x64 2.2091)
+
+The machine-oracle harness implements the `tanf` import as `Math.atan` — a copy-paste
+defect in the translation, same class as the earlier missing `atanf`. The real binary
+calls the genuine `tanf`; patching the canonical harness to `Math.tan` resolved the
+longstanding exit-launch contradiction exactly: the platformer slope-exit launch is
+`|tan(slopeAngle) * horizontal velocity| * 1.1` narrowed through f32 and
+thousandth-quantized, matching both the x64 zword decode and the independent ARM
+decompilation (`fabs(tanf(angle) * hvel) * 1.10000002` inside `boostPlayer`). With the
+defect active the oracle produced angle-scaled (not tangent-scaled) launches.
+
+The correction affects every slope behavior the oracle produces, not just launches:
+canonical regeneration shows materially different engagement timing, snap targets and
+descent trajectories. All legacy slope fixtures (platformer and non-platformer descent)
+were generated with the defect and are noncanonical; their tests are marked ignored
+pending canonical regeneration and revalidation.
+
+Canonical corrected-harness facts established since the fix:
+
+- Fresh uphill platformer contact engages exactly when the snap target reaches the
+  player position (the float_g tolerance vanishes through the slopeUphill XOR chain),
+  gated horizontally by object-rect overlap; whichever gate binds later controls.
+- The snap target line is exactly `ratio*x + intercept` with intercept depending only
+  on the slope ratio, not width. The target exceeds the transcribed
+  `surface + radius/cos(angle)` by a smooth ratio-dependent excess (0.041 at ratio
+  0.25, 0.785 at 0.5, 9.91 at 0.8) whose exact derivation is still open; the engine
+  carries an oracle-pinned interpolation table meanwhile.
+- Slope-contact side flags player+0x9b8/0x9b9 rise together from the second contact
+  tick for every ascending ratio, shallow through steep — not only steep ratios.
+- Horizontal ascent response for sub-40-degree angles is a proportional friction
+  (exactly vx * 0.01125 per tick) with alternating input application, not the steep
+  opposing-force multiplier regime. The input-skip threshold and its angle dependence
+  are still being transcribed.
+- Steep (ratio 1) first contact jumps the player straight to the cap in a single tick
+  and launches immediately after — the pre-slope strip response, still being ported.
