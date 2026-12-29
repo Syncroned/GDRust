@@ -477,10 +477,25 @@ impl GameplayKernel {
             }
         }
         for binding in &self.dynamic_bindings {
-            let refresh = candidates.is_none_or(|_| {
+            let binding_marked = |ordinal| {
                 self.dynamic_candidate_marks
-                    .get(binding.ordinal)
+                    .get(ordinal)
                     .is_some_and(|mark| *mark == generation)
+            };
+            let refresh = candidates.is_none_or(|_| {
+                binding_marked(binding.ordinal)
+                    || match binding.shape {
+                        DynamicCollisionShape::TeleportPortal { target_group, .. } if target_group != 0 => {
+                            scene
+                                .group_objects
+                                .get(&target_group)
+                                .into_iter()
+                                .flatten()
+                                .filter_map(|index| scene.objects.get(*index))
+                                .any(|object| binding_marked(object.ordinal))
+                        }
+                        _ => false,
+                    }
             });
             let Some(([x, level_y], [scale_x, scale_y], rotation)) =
                 crate::dynamic_collision::cached_transformed_binding(

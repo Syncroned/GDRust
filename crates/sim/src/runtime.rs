@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use crate::checkpoint::{PracticeCheckpointStore, SimulationSnapshot};
+use crate::level::DynamicCollisionShape;
 use crate::{
     CameraState, FollowCamera, GameplayKernel, InputState, PhysicsKernel, PlayerState,
     TriggerRuntime,
@@ -46,12 +47,25 @@ impl LevelRuntime {
         mut trigger_runtime: TriggerRuntime,
     ) -> Self {
         let camera = CameraState::default();
-        trigger_runtime.set_collision_relevant_ordinals(
-            kernel
-                .dynamic_bindings
-                .iter()
-                .map(|binding| binding.ordinal),
-        );
+        let mut collision_relevant_ordinals: Vec<usize> = kernel
+            .dynamic_bindings
+            .iter()
+            .map(|binding| binding.ordinal)
+            .collect();
+        for binding in &kernel.dynamic_bindings {
+            if let DynamicCollisionShape::TeleportPortal { target_group, .. } = binding.shape
+                && target_group != 0
+                && let Some(indices) = trigger_runtime.scene.group_objects.get(&target_group)
+            {
+                collision_relevant_ordinals.extend(
+                    indices
+                        .iter()
+                        .filter_map(|index| trigger_runtime.scene.objects.get(*index))
+                        .map(|object| object.ordinal),
+                );
+            }
+        }
+        trigger_runtime.set_collision_relevant_ordinals(collision_relevant_ordinals);
         kernel.sync_dynamic_collision(&trigger_runtime.scene, player.x, None);
         let initial_snapshot =
             SimulationSnapshot::capture_with_triggers(&player, &kernel, &camera, &trigger_runtime);
@@ -1116,5 +1130,27 @@ mod tests {
         runtime.step(InputState::default(), 1.0 / 240.0);
         assert!(runtime.camera.x >= 100.0);
     }
+
+
+    #[test]
+    fn moving_grouped_teleport_target_updates_destination_without_moving_portal() {
+        let level = parse_level_data(
+            "kA6,0;1,2902,2,100,3,15,57,7,51,8;1,914,2,300,3,150,57,8;1,901,2,-10,3,0,51,8,28,50;",
+        );
+        let collision = crate::StaticLevelCollision::from_level(&level);
+        assert_eq!(collision.dynamic_bindings.len(), 1);
+        let mut kernel = GameplayKernel::normal_speed();
+        kernel.teleport_portals = collision.teleport_portals.clone();
+        kernel.dynamic_bindings = collision.dynamic_bindings.clone();
+        let mut runtime = LevelRuntime::new(
+            PlayerState::default(),
+            kernel,
+            TriggerRuntime::new(TriggerScene::from_level(&level)),
+        );
+        assert_eq!(runtime.kernel.teleport_portals[0].target_candidates, vec![[300.0, 240.0]]);
+        runtime.step(InputState::default(), 1.0 / 240.0);
+        assert_eq!(runtime.kernel.teleport_portals[0].target_candidates, vec![[350.0, 240.0]]);
+    }
+
 
 }

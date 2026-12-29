@@ -132,7 +132,7 @@ Mirror-portal activation and deactivation positions are oracle-backed for the fo
 
 - Grouped solid and hazard collision now tracks move/scale/toggle trigger state across all mode kernels. Rotate triggers orbit object centers, but rotated rectangular collision shapes remain approximated as axis-aligned; portals, pads, rings, slopes and other interactions are not yet dynamically synchronized.
 
-- Dynamic grouped collision now additionally rebuilds mode/speed/gravity/size/dual/mirror portals, pads, rings, spider interactions, dash stops, teleport portals/orbs, and unrotated slope rectangles. Teleport targets follow move/scale/rotate transforms of grouped target objects, and multi-target physical portals/orbs use the decompiled original rand sequence; rotated interaction shapes remain unresolved.
+- Dynamic grouped collision now additionally rebuilds mode/speed/gravity/size/dual/mirror portals, pads, rings, spider interactions, dash stops, teleport portals/orbs, and unrotated slope rectangles. Teleport targets follow move/scale/rotate transforms of grouped target objects even when the portal itself is static, and multi-target physical portals/orbs use the decompiled original rand sequence; rotated interaction shapes remain unresolved.
 
 - Oracle-validated rectangular hazard rotation semantics for object1712: 45-degree arbitrary rotation keeps the authored axis-aligned rectangle, while quarter turns transpose collision width/height; all five probes match death tick and position exactly.
 
