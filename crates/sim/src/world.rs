@@ -666,14 +666,27 @@ pub fn ring_jump_magnitude(
         },
         RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
     };
-    if mode == GameMode::Cube && !mini {
+    if matches!(mode, GameMode::Cube | GameMode::Robot) && !mini {
         // The normal-size cube exposes the unmodified type multiplier in the
         // speed-scaled oracle traces. Those impulses are rounded to thousandths.
         let type_factor = match kind {
-            RingKind::Yellow | RingKind::Green => 1.0,
+            RingKind::Yellow => {
+                if mode == GameMode::Robot {
+                    0.9
+                } else {
+                    1.0
+                }
+            }
+            RingKind::Green => 1.0,
             RingKind::Pink => 0.72,
             RingKind::Gravity => 0.4,
-            RingKind::Red => 1.38,
+            RingKind::Red => {
+                if mode == GameMode::Robot {
+                    1.28
+                } else {
+                    1.38
+                }
+            }
             RingKind::Black | RingKind::Dash | RingKind::GravityDash => unreachable!(),
         };
         return ((base_jump_velocity * type_factor) * 1000.0).round() / 1000.0;

@@ -3547,4 +3547,98 @@ fn platformer_dash_rings_match_machine_oracle_traces() {
             );
         }
     }
+
+
 }
+    #[test]
+    fn robot_ring_impulses_scale_with_speed_portal_jump_velocity() {
+        #[derive(Deserialize)]
+        struct SpeedRingTrace {
+            cases: Vec<SpeedRingCase>,
+        }
+        #[derive(Deserialize)]
+        struct SpeedRingCase {
+            ring: u32,
+            speed: f64,
+            #[serde(rename = "ringX")]
+            ring_x: f64,
+            #[serde(rename = "ringY")]
+            ring_y: f64,
+            samples: Vec<OracleSample>,
+        }
+        let oracle: SpeedRingTrace = serde_json::from_str(include_str!(
+            "../../../../../fixtures/traces/robot_ring_speeds.json"
+        ))
+        .unwrap();
+        for case in oracle.cases {
+            let kind = match case.ring {
+                36 => crate::world::RingKind::Yellow,
+                141 => crate::world::RingKind::Pink,
+                84 => crate::world::RingKind::Gravity,
+                1022 => crate::world::RingKind::Green,
+                1330 => crate::world::RingKind::Black,
+                1333 => crate::world::RingKind::Red,
+                other => panic!("unsupported ring id {other}"),
+            };
+            let speed = if case.speed == 0.7 {
+                crate::PlayerSpeed::Slow
+            } else if case.speed == 0.9 {
+                crate::PlayerSpeed::Normal
+            } else if case.speed == 1.1 {
+                crate::PlayerSpeed::Fast
+            } else if case.speed == 1.3 {
+                crate::PlayerSpeed::Faster
+            } else {
+                crate::PlayerSpeed::Fastest
+            };
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_speed(speed);
+            kernel.cube.rings.push(crate::world::JumpRing {
+                kind,
+                collision: SolidBox::from_level_center(case.ring_x, case.ring_y, 36.0, 36.0),
+                ..crate::world::JumpRing::default()
+            });
+            let mut state = PlayerState {
+                y: case.samples.first().map(|sample| sample.y).unwrap_or(105.0),
+                ..PlayerState::default()
+            };
+            kernel.set_start_mode(&mut state, GameMode::Robot);
+            for sample in case.samples.iter().skip(1) {
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: (10..20).contains(&sample.tick)
+                            || (25..42).contains(&sample.tick),
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                if kind == crate::world::RingKind::Black && sample.tick > 30 {
+                    continue;
+                }
+                for (field, actual, expected) in [
+                    ("x", state.x, sample.x),
+                    ("y", state.y, sample.y),
+                    ("vy", state.velocity_y, sample.vy),
+                ] {
+                    assert!(
+                        (actual - expected).abs() < 0.000_01,
+                        "ring {} speed {} tick {} {}: actual {:?}, oracle {:?}",
+                        case.ring,
+                        case.speed,
+                        sample.tick,
+                        field,
+                        actual,
+                        expected
+                    );
+                }
+                assert_eq!(
+                    state.upside_down, sample.upside_down,
+                    "ring {} speed {} tick {} upsideDown",
+                    case.ring, case.speed, sample.tick
+                );
+            }
+        }
+    }
