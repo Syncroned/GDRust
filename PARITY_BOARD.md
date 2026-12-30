@@ -228,3 +228,7 @@ slope behavior validation, ship-section physics, everything.
 
 Until then, treat held-input and single-jump validations (both PASS) as the
 authoritative physics evidence; press-chain comparisons are advisory only.
+
+### Small items log
+
+- Saw/blade continuous spin wiring implemented (texture-name heuristic, object.json parts containing 'blade'/'saw' spin with level time). RATE UNVERIFIED — placeholder 360 deg/s, clearly labeled in code; measure from real-game footage when a saw-bearing level is reachable in the replay harness. Spin direction also unverified.

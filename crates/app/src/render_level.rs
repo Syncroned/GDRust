@@ -744,7 +744,19 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
     });
     let ui_position = ui_layout.positions.get(&object.ordinal).copied();
     let [base_x, base_y] = ui_position.unwrap_or([x, level_y + 90.0]);
+    // Continuous saw/blade spin: visual-only, constant-rate in the original.
+    // UNVERIFIED rate — pending measurement from real-game captures.
+    let saw_spin = if visual
+        .sprites
+        .iter()
+        .any(|part| part.texture_name.contains("blade") || part.texture_name.contains("saw"))
+    {
+        ticks as f32 * 360.0 / 240.0
+    } else {
+        0.0
+    };
     let object_rotation = object.rotation_degrees()
+        + saw_spin
         + scene_object
             .map_or(0.0, |scene_object| scene_object.visual_rotation_offset() as f32);
     let object_flip_x = object.get("4") == Some("1");
