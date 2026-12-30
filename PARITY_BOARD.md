@@ -304,6 +304,12 @@ coyote/entry/release/wide/shallow -- rightward airborne genuinely un-ramped at
 level start; t91 match was coincidental). Still open, analysis note in item 4.
 Saw rotation rate measurement blocked: deep3 captures die at 12% before any
 saw -- needs deeper survival chain or injected test level.
+ELEVATED WAVE NOTE: fixtures/traces/wave_slope45_downhill_elevated_canonical.json
+exists but is NOT wired into any test. Airborne diagonal wave dies t17 x84.07
+y102.93 -- crush requires on_ground so current logic cannot fire there;
+airborne slope death needs the general support-snap/inner-overlap resolution.
+Wire it as a test once implemented; derive exact surface geometry from the
+probe generator before fitting.
 
 0. ~~WAVE-SLOPE CRUSH DEATH~~ DONE (2026-12-30 evening): floor-pinned wave
    dies exactly when the slope surface at the outer-box leading edge reaches
