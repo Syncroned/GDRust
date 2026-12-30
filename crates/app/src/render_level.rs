@@ -417,7 +417,7 @@ for tick in 1..=ticks {
             GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
         );
         emitter.active = player_state.on_ground && !player_state.dead && !flying;
-        let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+        let primary = strong_color([0.0, 0.85, 1.0]);
         emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
         let scale = player_state.scale as f32;
         let vertical_offset = (if player_state.upside_down { 13.0 } else { -13.0 }) * scale;
@@ -428,7 +428,7 @@ for tick in 1..=ticks {
         emitter.update(1.0 / 240.0);
     }
     if let (Some(emitters), Some(_)) = (&mut land_particles, square_texture) {
-        let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+        let primary = strong_color([0.0, 0.85, 1.0]);
         let flip = if player_state.upside_down { -1.0 } else { 1.0 };
         let scale = player_state.scale as f32;
         for emitter in emitters.iter_mut() {

@@ -609,7 +609,7 @@ impl PlayApp {
         );
         if let Some(emitter) = self.drag_particles.as_mut() {
             emitter.active = self.player.on_ground && !self.player.dead && !flying;
-            let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+            let primary = strong_color([0.0, 0.85, 1.0]);
             emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
             let scale = self.player.scale as f32;
             let vertical_offset = (if self.player.upside_down { 13.0 } else { -13.0 }) * scale;
@@ -620,7 +620,7 @@ impl PlayApp {
             emitter.update(FIXED_DT as f32);
         }
         if let Some(emitters) = self.land_particles.as_mut() {
-            let primary = strong_color([175.0 / 255.0, 1.0, 0.0]);
+            let primary = strong_color([0.0, 0.85, 1.0]);
             let flip = if self.player.upside_down { -1.0 } else { 1.0 };
             let scale = self.player.scale as f32;
             for emitter in emitters.iter_mut() {
