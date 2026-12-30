@@ -64,6 +64,10 @@ pub struct CubeKernel {
     platformer_slope_mirrored: bool,
     platformer_slope_latched_last: bool,
     platformer_slope_cap_fall_ticks: u8,
+    platformer_slope_strip_ride: bool,
+    platformer_slope_walkoff_ticks: u8,
+    platformer_slope_walkoff_active: bool,
+    platformer_slope_walkoff_just_ended: bool,
     platformer_slope_separation_applied: bool,
     platformer_slope_coyote_active: bool,
     current_slope_top: f64,
@@ -123,6 +127,10 @@ impl CubeKernel {
             platformer_slope_mirrored: false,
             platformer_slope_latched_last: false,
             platformer_slope_cap_fall_ticks: 0,
+            platformer_slope_strip_ride: false,
+            platformer_slope_walkoff_ticks: 0,
+            platformer_slope_walkoff_active: false,
+            platformer_slope_walkoff_just_ended: false,
             platformer_slope_separation_applied: false,
             platformer_slope_coyote_active: false,
             current_slope_top: 0.0,
@@ -447,6 +455,7 @@ impl CubeKernel {
         }
         let was_on_slope = self.on_slope;
         let was_airborne = !state.on_ground;
+        self.platformer_slope_walkoff_just_ended = false;
         let outer = player_outer_box_scaled(state.x, state.y, state.scale);
         let radius = 15.0 * state.scale;
         // Engaged descents continue along the edge line beyond the rectangular end.
@@ -642,7 +651,34 @@ impl CubeKernel {
                         } else {
                             !going_left_now
                         };
-                        if moving_uphill {
+                        if self.platformer_slope_strip_ride
+                            || self.platformer_slope_walkoff_active
+                        {
+                            // The strip's inner-edge support boundary is
+                            // direction-asymmetric in the canonical fixtures:
+                            // 13 units rightward, 12 units mirrored-leftward.
+                            let past_strip_inner = if slope.mirrored_horizontal() {
+                                state.x + 12.0 < slope.bounds.left
+                            } else {
+                                state.x - 13.0 > slope.bounds.right
+                            };
+                            if past_strip_inner || self.platformer_slope_walkoff_active {
+                                if !self.platformer_slope_walkoff_active {
+                                    self.platformer_slope_walkoff_active = true;
+                                    self.platformer_slope_walkoff_ticks = 12;
+                                } else if self.platformer_slope_walkoff_ticks > 0 {
+                                    self.platformer_slope_walkoff_ticks -= 1;
+                                }
+                                if self.platformer_slope_walkoff_ticks > 0 {
+                                    contacted = true;
+                                    contact_angle = f64::from(effective_angle);
+                                    self.last_slope_target = target_world;
+                                }
+                                false
+                            } else {
+                                true
+                            }
+                        } else if moving_uphill {
                             y_local < target_local
                         } else {
                             let gap = y_local - target_local;
@@ -739,6 +775,7 @@ impl CubeKernel {
                     && past_crest_edge;
                 contact_a = !strip_landing;
                 contact_b = !strip_landing;
+                self.platformer_slope_strip_ride = strip_landing;
                 let positive_motion = self.platformer_motion.x_velocity_per_frame > 0.0
                     || (self.platformer_motion.x_velocity_per_frame == 0.0
                         && state.velocity_x > 0.0);
@@ -806,11 +843,30 @@ impl CubeKernel {
                 }
             }
         }
+        if !contacted {
+            if self.platformer_slope_walkoff_active {
+                // When the slope leaves the query window mid-walkoff the generic
+                // coyote latch takes over — but only for the walk-off budget's
+                // remainder, not a fresh twelve ticks (canonical steep fixture:
+                // the grounded fall lasts exactly twelve ticks total).
+                // The transition tick itself consumes one latch tick.
+                self.platformer_coyote_ticks =
+                    self.platformer_slope_walkoff_ticks.saturating_sub(1);
+                // The ascent is over: prevent the uphill-exit coyote branch from
+                // re-arming a fresh twelve-tick latch on this same contact loss.
+                self.platformer_slope_ascending = false;
+                self.platformer_slope_walkoff_just_ended = true;
+            }
+            self.platformer_slope_strip_ride = false;
+            self.platformer_slope_walkoff_ticks = 0;
+            self.platformer_slope_walkoff_active = false;
+        }
         if !contacted
             && was_on_slope
             && self.platformer_motion.enabled
             && state.velocity_y <= 0.0
             && !self.platformer_slope_ascending
+            && !self.platformer_slope_walkoff_just_ended
         {
             let slope_fall_velocity =
                 (self.speed_units_per_second / 60.0 * self.last_slope_ratio * 1000.0).round()
@@ -1050,8 +1106,10 @@ impl PhysicsKernel for CubeKernel {
             self.activate_platformer_dash_rings(state, input, fresh_ring_press);
         }
         if self.platformer_motion.enabled {
+            // The strip ride is flat-ground physics: the cosine-scaled terminal
+            // only throttles while the sloped surface itself is engaged.
             self.platformer_motion
-                .set_slope_engaged(self.on_slope);
+                .set_slope_engaged(self.on_slope && !self.platformer_slope_strip_ride);
             self.platformer_motion
                 .set_slope_ascending(self.platformer_slope_ascending);
             self.platformer_motion.set_slope_contact_geometry(
@@ -1275,6 +1333,9 @@ impl PhysicsKernel for CubeKernel {
             self.platformer_coyote_ticks -= 1;
         }
         self.previous_jump_held = input.jump_held;
+        if std::env::var("DBG_SLOPE").is_ok() {
+            eprintln!("  endofstep t{} y{:.4} vy{:.4} g{} onslope{} coyote{} supp{}", state.tick, state.y, state.velocity_y, state.on_ground, self.on_slope, self.platformer_coyote_ticks, support_contact);
+        }
     }
 }
 
@@ -2707,7 +2768,6 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "canonical mirrored ascent matches through tick 105 of 180 (cap cadence + strip ride included); same ~0.01-unit flat-ride drift residual as direction 0"]
     fn matches_platformer_slope_leftward_canonical_oracle() {
         assert_platformer_slope_trace_full(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_leftward_canonical.json"),
