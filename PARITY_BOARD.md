@@ -377,6 +377,22 @@ SESSION HANDOFF 2 (2026-12-30 late night, deep-visual comparison):
   exactly-matched x when alignment is certain.
 - x9000 frame actual position x~7893 (calibrated), not 9000.
 
+SESSION HANDOFF 3 (2026-12-30 late night tail):
+- x7800 investigation INCONCLUSIVE, open questions for next segment:
+  (a) sim renders black void + white-edged platforms + magenta portal arc at
+  camera-x 7800 while aligned real frame (chain-time calibrated) shows red
+  mosaic + yellow decorations + NO portal — suspicious x misalignment OR real
+  rendering gap. Portal id 13 at x7995 should be visible in real if aligned;
+  it is not — resolve alignment first (use the portal as the anchor object!).
+  (b) high-air square decorations densely fill x7305-7995 (123x id5, 38x id2)
+  yet appear nowhere in sim render at matched x — if alignment resolves, this
+  is the #1 verified visual gap: decoration sprites either not rendering or
+  rendered invisible. Their channel: default_primary 1004 — check how 1004
+  resolves in legacy levels (kS31-37 are all white in SM header, so 1004
+  white should render WHITE — but nothing visible).
+- camera.y now pinned to 0 in composition captures (committed) — output
+  identical to before at x7800, so black there is NOT subterranean sink.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
