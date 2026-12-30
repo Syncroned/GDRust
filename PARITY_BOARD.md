@@ -360,6 +360,23 @@ SESSION HANDOFF (2026-12-30 late night, deep-capture segment):
 - replay_mem_sync respawn detection FIXED (maxx state tracking) — chain
   reproduction now reliable, validated x9416 three times.
 
+SESSION HANDOFF 2 (2026-12-30 late night, deep-visual comparison):
+- FRAME-ALIGNMENT CALIBRATION SOLVED for deepcap8.mkv: death flash at video
+  t49.467 = chain t30.12 => chain_t = video_t - 19.35. Wall-clock/ffmpeg
+  startup alignment is unreliable; use content anchors (death flash).
+- COMPARISON VERDICTS x4500 (violet): block grid walls, spike rows, thin
+  platforms, palette — ALL MATCH essentially exactly. Strong validation.
+- x7800 ANOMALY (UNRESOLVED): sim renders large BLACK regions with white
+  outlined structures where real shows continuous red/pink mosaic bg.
+  Sim bg mosaic missing entirely in this region. Investigate: bg texture
+  tiling in x7305-8000, color triggers in ship corridor, camera-y framing.
+- Decoration geometry RESOLVED: high-air id2/id5 decor squares cluster only
+  x7305-7995 in SM (ship corridor) — earlier 'missing yellow decorations'
+  comparison was misaligned positions, not necessarily a gap. The yellow
+  channel tint in red zone remains unverified either way — compare at
+  exactly-matched x when alignment is certain.
+- x9000 frame actual position x~7893 (calibrated), not 9000.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
