@@ -56,6 +56,8 @@ pub struct CubeKernel {
     slope_cap_cooldown: u8,
     platformer_slope_engaged: bool,
     platformer_slope_ascending: bool,
+    classic_slope_ascending: bool,
+    classic_slope_contact_ticks: u32,
     platformer_slope_contact_active: bool,
     platformer_slope_angle_radians: f64,
     platformer_slope_contact_a: bool,
@@ -119,6 +121,8 @@ impl CubeKernel {
             slope_cap_cooldown: 0,
             platformer_slope_engaged: false,
             platformer_slope_ascending: false,
+            classic_slope_ascending: false,
+            classic_slope_contact_ticks: 0,
             platformer_slope_contact_active: false,
             platformer_slope_angle_radians: 0.0,
             platformer_slope_contact_a: false,
@@ -617,6 +621,36 @@ impl CubeKernel {
             if cap_suppressed {
                 self.slope_cap_cooldown -= 1;
             }
+            if !self.platformer_motion.enabled
+                && self.classic_slope_ascending
+                && capped_target
+                && stationary_target
+            {
+                // Classic crest launch, from the x64 slope-exit branch:
+                // |slopeVelocity| * max(0.4, timeSinceSlopeStart * 10) where
+                // m_slopeVelocity = min(1.12 / slopeAngleRadians, 1.54) * slopeYVelocity
+                // and slopeYVelocity is horizontal surface speed times slope ratio in
+                // sixty-fps arcade units. Fires on the first stationary capped tick:
+                // position integrates the pre-launch fall this tick, the written
+                // velocity applies from the next. Canonical validation: a 45-degree
+                // normal-speed climb launches at exactly 7.405 on tick 47.
+                let angle = f64::from(effective_angle).abs();
+                if angle > 0.0 {
+                    let slope_y_velocity = self.speed_units_per_second / 60.0
+                        * f64::from(ratio);
+                    let velocity_factor = (1.12 / angle).min(1.54);
+                    let seconds = f64::from(self.classic_slope_contact_ticks) / 240.0;
+                    let time_factor = (seconds * 10.0).min(1.0).max(0.4);
+                    // The original's velocity setter thousandth-quantizes.
+                    let launch = (slope_y_velocity * velocity_factor * time_factor * 1000.0)
+                        .round()
+                        / 1000.0;
+                    state.velocity_y = if state.upside_down { -launch } else { launch };
+                    state.on_ground = false;
+                }
+                self.classic_slope_ascending = false;
+                continue;
+            }
             let step_down_gap = y_local - target_local;
             let floor_center = if ceiling {
                 // Upside-down endpoint transfer hands control to the playfield ceiling
@@ -728,11 +762,21 @@ impl CubeKernel {
             } else if can_snap {
                 // Ascent is velocity-direction-relative surface climbing: the snap
                 // target rises while the player remains horizontally engaged.
-                if self.platformer_slope_engaged && was_on_slope {
+                if self.platformer_motion.enabled
+                    && self.platformer_slope_engaged
+                    && was_on_slope
+                {
                     if target_world > self.last_slope_target + 0.000_001 {
                         self.platformer_slope_ascending = true;
                     } else if target_world < self.last_slope_target - 0.000_001 {
                         self.platformer_slope_ascending = false;
+                    }
+                }
+                if !self.platformer_motion.enabled && was_on_slope {
+                    if target_world > self.last_slope_target + 0.000_001 {
+                        self.classic_slope_ascending = true;
+                    } else if target_world < self.last_slope_target - 0.000_001 {
+                        self.classic_slope_ascending = false;
                     }
                 }
                 if self.platformer_motion.enabled
@@ -843,6 +887,10 @@ impl CubeKernel {
                 }
             }
         }
+        if contacted && !self.platformer_motion.enabled {
+            self.classic_slope_contact_ticks =
+                self.classic_slope_contact_ticks.saturating_add(1);
+        }
         if !contacted {
             if self.platformer_slope_walkoff_active {
                 // When the slope leaves the query window mid-walkoff the generic
@@ -860,6 +908,9 @@ impl CubeKernel {
             self.platformer_slope_strip_ride = false;
             self.platformer_slope_walkoff_ticks = 0;
             self.platformer_slope_walkoff_active = false;
+        }
+        if !contacted && !self.platformer_motion.enabled {
+            self.classic_slope_contact_ticks = 0;
         }
         if !contacted
             && was_on_slope
@@ -879,6 +930,7 @@ impl CubeKernel {
         }
         if !contacted
             && was_on_slope
+            && self.platformer_motion.enabled
             && self.platformer_slope_ascending
             && !self.platformer_slope_coyote_active
         {
@@ -1333,9 +1385,6 @@ impl PhysicsKernel for CubeKernel {
             self.platformer_coyote_ticks -= 1;
         }
         self.previous_jump_held = input.jump_held;
-        if std::env::var("DBG_SLOPE").is_ok() {
-            eprintln!("  endofstep t{} y{:.4} vy{:.4} g{} onslope{} coyote{} supp{}", state.tick, state.y, state.velocity_y, state.on_ground, self.on_slope, self.platformer_coyote_ticks, support_contact);
-        }
     }
 }
 
@@ -2724,8 +2773,54 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    
-    #[ignore = "canonical steep matches through tick 105 of 180 including the full cap microfall cadence and crest strip ride; residual is a 0.01-unit horizontal drift in the flat-ride regime"]
+    fn matches_classic_slope_upslope_canonical_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/classic_cube_slope_upslope_canonical.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for (index, sample) in oracle.samples.iter().enumerate().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            assert!(
+                (state.x - sample.x).abs() < 0.000_001,
+                "tick {} x expected {} got {}",
+                index,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                index,
+                sample.y,
+                state.y
+            );
+            assert!(
+                (state.velocity_y - sample.vy).abs() < 0.000_001,
+                "tick {} vy expected {} got {}",
+                index,
+                sample.vy,
+                state.velocity_y
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                index
+            );
+        }
+    }
+
+    #[test]
     fn matches_platformer_slope_entry_oracle() {
         assert_platformer_slope_trace(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_canonical.json"),
