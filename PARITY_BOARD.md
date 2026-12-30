@@ -492,6 +492,21 @@ SESSION HANDOFF 9 (context exhausted):
   textures. ALSO: earlier texture analysis mistakenly sampled
   block005_slope_square_05 (name collision) — ignore those results.
 
+SESSION HANDOFF 10 (final):
+- GREEN-DOT IDENTITY CONFIRMED: right-side green dots position-match the id5
+  decoration grid (vertical spacing ~30 matches y225/255 grid; x8039 cluster
+  consistent). They ARE square_05 decorations. Since the square_05 texture is
+  inherently black-rgb/soft-alpha, multiplicative coloring cannot produce
+  bright green — the mechanism must be the ADDITIVE GLOW LAYER: base texture
+  dark + additive channel-colored glow = bright green appearance. THE GAP:
+  decoration additive glow missing/mistinted in our renderer. ACTIONABLE:
+  check generated-glow wiring for decoration objects (GJ_GameSheetGlow-hd
+  entries for square_05) — verify (a) whether the glow sprite exists and is
+  loaded, (b) whether decorations get their glow sprite rendered at all,
+  (c) what channel tints the glow (should resolve green in corridor).
+  Note the green measured (79,149,33) is muted — consistent with additive
+  glow over dark-purple bg, not full bright green.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
