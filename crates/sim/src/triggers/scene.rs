@@ -399,6 +399,7 @@ fn trigger_kind(id: i32) -> Option<TriggerKind> {
         2067 => Some(TriggerKind::Scale),
         1007 => Some(TriggerKind::Alpha),
         899 => Some(TriggerKind::Color),
+        29 | 30 | 31 | 32 => Some(TriggerKind::Color),
         1006 => Some(TriggerKind::Pulse),
         3006 => Some(TriggerKind::AreaMove),
         3007 => Some(TriggerKind::AreaRotate),
@@ -706,9 +707,18 @@ impl TriggerScene {
                     ],
                     scale_center_group: numeric_property(object, "71").unwrap_or(0.0) as i32,
                     opacity: numeric_property(object, "35").unwrap_or(1.0),
-                    color_channel: numeric_property(object, "23")
-                        .unwrap_or(1.0)
-                        .max(1.0) as i32,
+                    color_channel: match id {
+                        // Legacy color triggers (ids 29-32) target fixed channels
+                        // instead of carrying a channel property: background,
+                        // ground, line and object color respectively.
+                        29 => 1000,
+                        30 => 1001,
+                        31 => 1002,
+                        32 => 1004,
+                        _ => numeric_property(object, "23")
+                            .unwrap_or(1.0)
+                            .max(1.0) as i32,
+                    },
                     color_rgb: [
                         numeric_property(object, "7").unwrap_or(255.0) / 255.0,
                         numeric_property(object, "8").unwrap_or(255.0) / 255.0,
@@ -719,7 +729,8 @@ impl TriggerScene {
                     } else {
                         1.0
                     },
-                    color_blend: bool_property(object, "17"),
+                    color_blend: bool_property(object, "17")
+                        || (matches!(id, 29 | 30 | 31 | 32) && bool_property(object, "11")),
                     color_copy_id: numeric_property(object, "50").unwrap_or(0.0) as i32,
                     color_copy_opacity: bool_property(object, "60"),
                     color_hsv: object.get("49").and_then(HsvAdjust::parse),
