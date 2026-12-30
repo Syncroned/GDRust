@@ -92,6 +92,19 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         default_primary_channel: 0,
         default_secondary_channel: -1,
     });
+    // Validated against live 2.2091 Stereo Madness captures: object 17 renders as the
+    // circular rod-ball face texture (white circle with two eye cutouts), not the bare
+    // rod_03 strip the GDPlayer reference table claims. Positions of id-17 objects in the
+    // ship corridor match the visible face positions exactly.
+    visuals.insert(17, ObjectVisuals {
+        texture_name: "rod_ball_03_001.png".to_string(),
+        color_channel: Some("base".to_string()),
+        sprites: vec![sprite("rod_ball_03_001.png", "base", 30.0, 30.0)],
+        default_z_layer: 1,
+        default_z_order: -6,
+        default_primary_channel: 1004,
+        default_secondary_channel: -1,
+    });
 }
 
 fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVisuals>, String> {

@@ -561,6 +561,26 @@ SESSION HANDOFF 13 (smiley mystery SOLVED):
   the renderer maps object-id to texture (object.json path) and add the
   correction — check for an overrides mechanism or patch the pipeline.
 
+SESSION HANDOFF 14 (id17 implementation state):
+- OVERRIDE IMPLEMENTED in crates/render/src/assets.rs
+  apply_2_2_supplemental_visuals: id17 now renders rod_ball_03_001.png as a
+  single 30x30 base sprite. VERIFIED: the face shape renders (white circle
+  with eye cutouts visible in sim output). IN PROGRESS — two defects:
+  (1) SIZE: real faces are ~6-8 units diameter (12-16 strict-green px at
+  5.33px/unit, plus antialiased edges), my render is 30 units — 4x too big.
+  object.json's original id17 dims were w5.5 h12.5 — the real object is
+  likely a thin rod 12.5 long with a ~5.5-6 diameter ball END, i.e. a
+  COMPOSITE: rod_03 strip + rod_ball at one end. Rotated 90deg in SM.
+  Implement the composite: rod part (thin, dark, barely visible against
+  dark corridor bg) + ball face at end sized ~5.5-6 units. Compare against
+  /tmp/real_portal.png and /tmp/greendots_closeup.png iteratively.
+  (2) COLOR: faces render green (79,149,33) in real even though every SM
+  legacy channel is white. UNRESOLVED — no channel explanation exists.
+  Investigate the 2.2091 binary's object-17 default colorization — it may
+  have a hardcoded/intrinsic color or copy-color behavior (pcopy). The
+  green is constant-ish yellowgreen — compare with player-color green and
+  the gd default object-green 0,255,0-ish.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
