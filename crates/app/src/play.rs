@@ -284,6 +284,7 @@ impl PlayApp {
             .and_then(|value| value.parse::<u32>().ok())
             .unwrap_or(1);
         let bitmap_font = gd_render::font::BitmapFont::load(&self.assets_dir, font_id).ok();
+        let ui_layout = gd_sim::ui::compute_ui_layout(&resources.package.level);
         for (object_index, object) in resources.package.level.objects.iter().enumerate() {
             let Some(id) = object.id() else { continue };
             if id == 914 {
@@ -445,6 +446,12 @@ impl PlayApp {
                     + local_center_y * -y_axis_angle.sin();
                 let rotated_center_y = local_center_x * x_axis_angle.sin()
                     + local_center_y * y_axis_angle.cos();
+                let ui_position = ui_layout.positions.get(&object.ordinal).copied();
+                let depth = if ui_position.is_some() { 10_000 } else { depth };
+                let [base_cx, base_cy] = match ui_position {
+                    Some([ux, uy]) => [ux + rotated_center_x, uy + rotated_center_y],
+                    None => [x + rotated_center_x, y + 90.0 + rotated_center_y],
+                };
                 statics.push(StaticSprite {
                     object_index,
                     role: part.role.clone(),
@@ -457,8 +464,8 @@ impl PlayApp {
                     depth,
                     instance: SpriteInstance {
                         texture,
-                        center_x: x + rotated_center_x,
-                        center_y: y + 90.0 + rotated_center_y,
+                        center_x: base_cx,
+                        center_y: base_cy,
                         width: frame_width * scale_x_key.abs() * part.sx.abs(),
                         height: frame_height * scale_y_key.abs() * part.sy.abs(),
                         rotation_degrees: rotation + part.rot,
@@ -466,7 +473,7 @@ impl PlayApp {
                         flip_x: composed_flip_x,
                         flip_y: composed_flip_y,
                         tint: [1.0, 1.0, 1.0, 1.0],
-                        screen_space: false,
+                        screen_space: ui_position.is_some(),
                         additive,
                     },
                 });
@@ -913,6 +920,12 @@ impl PlayApp {
                         &color_channels,
                     );
                     instance.tint[3] *= dynamic_opacity;
+                }
+                if crate::render_level::GAMEPLAY_INVISIBLE_OBJECT_IDS.contains(&sprite.object_id) {
+                    instance.tint[3] *= crate::render_level::invisible_object_opacity(
+                        instance.center_x,
+                        self.player.x as f32,
+                    );
                 }
                 instances.push(instance);
             }

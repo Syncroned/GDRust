@@ -23,7 +23,7 @@ use super::{
 };
 
 
-const GAMEPLAY_INVISIBLE_OBJECT_IDS: &[i32] = &[
+pub(crate) const GAMEPLAY_INVISIBLE_OBJECT_IDS: &[i32] = &[
     144, 145, 146, 147, 204, 205, 206, 459, 673, 674, 740, 741, 742, 1340, 1341, 1342,
     1343, 1344, 1345, 1755, 1813, 1816, 1829, 1859, 2866, 3643,
 ];
@@ -250,7 +250,7 @@ pub(crate) fn part_tint(
     rgba
 }
 
-fn invisible_object_opacity(center_x: f32, player_x: f32) -> f32 {
+pub(crate) fn invisible_object_opacity(center_x: f32, player_x: f32) -> f32 {
     let proximity = (1.0 - (center_x - player_x).abs() / 120.0).clamp(0.0, 1.0);
     0.05 + 0.9 * proximity
 }
