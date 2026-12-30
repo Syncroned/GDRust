@@ -54,18 +54,17 @@ def resolve_addrs(pid):
     for _ in range(7):
         time.sleep(0.45)
         snaps.append(snapshot(pid, regs))
-    ysets = []
-    for snap in snaps:
-        s = set()
+    # candidates: y exactly ~105 in the FIRST snapshot only (spawn/death pauses
+    # guarantee a grounded moment); intersecting later snapshots would drop the
+    # real position whenever the player is airborne during one.
+    s0 = set()
+    for snap in snaps[:3]:
         for start, buf in snap:
             n = len(buf)//4*4
             arr = np.frombuffer(buf[:n], dtype=np.float32)
             for i in np.nonzero((arr > 104.9) & (arr < 105.1))[0]:
-                s.add(start + i*4)
-        ysets.append(s)
-    # intersect only the first 3 snapshots: candidates airborne in later
-    # snapshots would drop out, biasing toward non-player lookalike values
-    common = set.intersection(*ysets[:3])
+                s0.add(start + i*4)
+    common = s0
     def val_at(snap, addr):
         for start, buf in snap:
             if start <= addr < start + len(buf):
@@ -73,7 +72,7 @@ def resolve_addrs(pid):
                 if off + 4 <= len(buf):
                     return np.frombuffer(buf[off:off+4], dtype=np.float32)[0]
         return None
-    best = None
+    candidates = []
     for ya in common:
         xa = ya - 4
         vs = [val_at(snaps[k], xa) for k in range(8)]
@@ -81,15 +80,29 @@ def resolve_addrs(pid):
         if all(1.0 <= v <= 30000 for v in vs):
             inc = sum(1 for a,b in zip(vs,vs[1:]) if b > a + 50)
             rst = sum(1 for a,b in zip(vs,vs[1:]) if b < a - 50)
-            # true gameplay sawtooth: both rising segments and resets must appear
             if inc >= 2 and rst >= 1:
-                score = inc + rst
-                if best is None or score > best[2]:
-                    best = (xa, ya, score, vs)
-    if best is None:
+                candidates.append((xa, ya))
+    if not candidates:
         return None, None
-    print('scan series:', ['%.1f' % v for v in best[3]])
-    return best[0], best[1]
+    # verify by LIVE update rate: physics/node copies change at frame rate while
+    # the player moves; stale mirrors (1Hz) are useless for tick-accurate replay.
+    mem = os.open(f'/proc/{pid}/mem', os.O_RDONLY)
+    def live_rate(xa):
+        vals = []
+        for _ in range(20):
+            try:
+                vals.append(np.frombuffer(os.pread(mem, 4, xa), dtype=np.float32)[0])
+            except OSError:
+                return -1
+            time.sleep(0.025)
+        return len(set(round(v, 2) for v in vals))
+    scored = [(live_rate(xa), xa, ya) for xa, ya in candidates[:8]]
+    os.close(mem)
+    scored.sort(reverse=True)
+    print('live rates:', [(s, hex(x)) for s, x, _ in scored[:4]])
+    if scored[0][0] <= 1:
+        return None, None
+    return scored[0][1], scored[0][2]
 
 def main():
     out_path = '/tmp/real_traj.csv'
