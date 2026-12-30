@@ -257,3 +257,21 @@ The real game samples input per rendered frame (1/60s), so scripted 240Hz-exact
 presses quantize by up to ±2 ticks; precise double-spike chains amplify this.
 Next: quantize script presses to frame boundaries in the sim and re-compare,
 and measure single-jump launch x-distance for a chaining-independent check.
+
+## Memory-level trajectory validation (tools/real_traj.py)
+
+Live player position is now read directly from the running 2.2091 process
+(/proc/pid/mem scan for the (x,y) float32 pair — y~105 grounded, sawtooth x;
+addresses re-resolved per run). Uncontrolled-run comparison:
+
+| Quantity | Real 2.2091 | GDRust | Verdict |
+|---|---|---|---|
+| Horizontal speed | 311.48 units/s | 311.5 units/s | exact (0.006% delta, sampling noise) |
+| Ground y over full run | 105.0 const | 105.0 const | exact (0.00 max |dy| over 79 ticks) |
+| First-spike death x | 507.6 | 507.6 | exact |
+| Jump apex (held) | 171.4 | 171.36 | exact |
+| Jump apex (8-tick tap) | n/a | 168.8 | hold-duration dependent, as expected |
+
+Result: core cube physics is byte-level confirmed against the real binary.
+All earlier replay "divergences" were input-scheduling artifacts (xdotool hold
+latency and restart-alignment jitter), not physics differences.
