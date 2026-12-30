@@ -664,6 +664,12 @@ SESSION HANDOFF 21 (composite scope note):
   legacy header (kS29 presence). Verify with a modern-level capture when
   one exists.
 
+SESSION HANDOFF 22 (eye orientation FIXED):
+- keep_upright flag added to ObjectSprite: sprite orbits its object but
+  keeps texel orientation upright. id17 ball-cap now renders horizontal
+  eyes matching the real capture exactly. Wired in both render_level.rs and
+  play.rs instance paths. Decoration micro-delta closed.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of

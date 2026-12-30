@@ -841,7 +841,11 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                 center_y: base_y + dynamic_position[1] + rotated_center_y,
                 width: frame_width * object_scale_x.abs() * part.sx.abs(),
                 height: frame_height * object_scale_y.abs() * part.sy.abs(),
-                rotation_degrees: object_rotation + part.rot,
+                rotation_degrees: if part.keep_upright {
+                    part.rot
+                } else {
+                    object_rotation + part.rot
+                },
                 rotation_delta_degrees: object.rotation_delta_degrees(),
                 flip_x: composed_flip_x,
                 flip_y: composed_flip_y,

@@ -46,6 +46,10 @@ pub struct ObjectSprite {
     pub flip_y: bool,
     #[serde(default)]
     pub off: [f32; 2],
+    /// The sprite orbits its object but keeps its texel orientation upright
+    /// (e.g. pin face-caps stay upright while the rod rotates).
+    #[serde(default)]
+    pub keep_upright: bool,
 }
 
 fn one() -> f32 {
@@ -82,6 +86,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         flip_x: false,
         flip_y: false,
         off: [0.0, 0.0],
+        keep_upright: false,
     };
     visuals.entry(2063).or_insert_with(|| ObjectVisuals {
         texture_name: "checkpoint_01_001.png".to_string(),
@@ -108,6 +113,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
     ball.sy = 5.5 / 30.0;
     // Ball cap at the rod tip: the object center sits mid-rod, so the ball center
     // offsets half the rod length upward before object rotation applies.
+    ball.keep_upright = true;
     ball.y = 12.5 * 0.5 - 5.5 * 0.5;
     ball.x = -5.5 * 0.5;
     rod.x = -5.5 * 0.5;
@@ -135,6 +141,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         let mut ball = sprite(ball_tex, "base", rod_w, rod_w);
         ball.sx = rod_w / 30.0;
         ball.sy = rod_w / 30.0;
+        ball.keep_upright = true;
         ball.y = rod_h * 0.5 - rod_w * 0.5;
         ball.x = -rod_w * 0.5;
         rod.x = -rod_w * 0.5;
@@ -205,6 +212,7 @@ fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVi
                         .and_then(serde_json::Value::as_bool)
                         .unwrap_or(false),
                     off: [0.0, 0.0],
+                    keep_upright: false,
                 })
             })
             .collect();
@@ -296,6 +304,7 @@ pub fn supplement_missing_visuals(
                 flip_x: false,
                 flip_y: false,
                 off: [0.0, 0.0],
+                keep_upright: false,
             }],
             default_z_layer: 5,
             default_z_order: 0,

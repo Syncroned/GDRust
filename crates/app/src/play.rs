@@ -614,7 +614,11 @@ impl PlayApp {
                         center_y: base_cy,
                         width: frame_width * scale_x_key.abs() * part.sx.abs(),
                         height: frame_height * scale_y_key.abs() * part.sy.abs(),
-                        rotation_degrees: rotation + part.rot,
+                        rotation_degrees: if part.keep_upright {
+                            part.rot
+                        } else {
+                            rotation + part.rot
+                        },
                         rotation_delta_degrees: rotation_delta,
                         flip_x: composed_flip_x,
                         flip_y: composed_flip_y,
