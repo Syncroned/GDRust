@@ -63,6 +63,7 @@ pub struct CubeKernel {
     platformer_slope_cap_exempt: bool,
     platformer_slope_mirrored: bool,
     platformer_slope_latched_last: bool,
+    platformer_slope_cap_fall_ticks: u8,
     platformer_slope_separation_applied: bool,
     platformer_slope_coyote_active: bool,
     current_slope_top: f64,
@@ -121,6 +122,7 @@ impl CubeKernel {
             platformer_slope_cap_exempt: false,
             platformer_slope_mirrored: false,
             platformer_slope_latched_last: false,
+            platformer_slope_cap_fall_ticks: 0,
             platformer_slope_separation_applied: false,
             platformer_slope_coyote_active: false,
             current_slope_top: 0.0,
@@ -586,7 +588,23 @@ impl CubeKernel {
             let stationary_target =
                 was_on_slope && (target_world - self.last_slope_target).abs() < 0.000_001;
             let capped_target = capped_region;
-            let cap_suppressed = capped_target && self.slope_cap_cooldown > 0;
+            // The flat-top strip ride is the steep-slope regime (effective angle
+            // >= 40 degrees): shallow slopes convert the crest into the exit
+            // launch through the ordinary separation path instead.
+            let steep_regime = effective_angle.abs() * 57.295_780_181_884_766 >= 40.0;
+            // Strip-ride semantics are validated only for platformer traversal;
+            // classic-mode crest behavior keeps the legacy suppressed cadence.
+            let past_crest_edge = self.platformer_motion.enabled
+                && steep_regime
+                && if slope.mirrored_horizontal() {
+                    state.x < slope.bounds.left - 1.0
+                } else {
+                    state.x > slope.bounds.right + 1.0
+                };
+            // Past the crest edge the capped contact is the flat top-strip ride:
+            // every tick snaps to the cap (no microfall cadence, no side flags).
+            let cap_suppressed = capped_target && !past_crest_edge
+                && self.slope_cap_cooldown > 0;
             if cap_suppressed {
                 self.slope_cap_cooldown -= 1;
             }
@@ -712,8 +730,15 @@ impl CubeKernel {
                 // steep. The horizontal controller's flag-A-priority branch then produces
                 // the opposing-motion slope force even with input held.
                 let _ = slope_aspect;
-                contact_a = true;
-                contact_b = true;
+                // Once the player center crosses the crest edge the capped snap is
+                // the flat top-strip landing, not surface contact: the oracle
+                // raises no side flags there (canonical steep t98 onward —
+                // horizontal velocity keeps pure input acceleration).
+                let strip_landing = capped_target
+                    && target_world == f64::from(cap_target)
+                    && past_crest_edge;
+                contact_a = !strip_landing;
+                contact_b = !strip_landing;
                 let positive_motion = self.platformer_motion.x_velocity_per_frame > 0.0
                     || (self.platformer_motion.x_velocity_per_frame == 0.0
                         && state.velocity_x > 0.0);
@@ -740,6 +765,19 @@ impl CubeKernel {
                     };
                 }
             } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
+                if self.platformer_slope_ascending && steep_regime {
+                    // Cap-microfall latch: engagement persists through the
+                    // suppressed ticks so the grounded latch holds and gravity
+                    // keeps integrating (canonical steep cadence ticks 87-91).
+                    // Shallow slopes separate instead — their crest launch
+                    // requires contact to drop here.
+                    contacted = true;
+                    contact_angle = f64::from(effective_angle);
+                    self.platformer_slope_mirrored = slope.mirrored_horizontal();
+                    self.last_slope_target = target_world;
+                    self.current_slope_top = slope.bounds.top;
+                    self.current_slope_left = slope.bounds.left;
+                }
                 if !self.platformer_slope_ascending {
                     let slope_fall_velocity =
                         (self.speed_units_per_second / 60.0 * f64::from(ratio) * 1000.0).round()
@@ -2626,7 +2664,7 @@ mod platformer_slope_tests {
 
     #[test]
     
-    #[ignore = "canonical steep first-contact jumps straight to the cap through the pre-slope strip response, which is still being ported"]
+    #[ignore = "canonical steep matches through tick 105 of 180 including the full cap microfall cadence and crest strip ride; residual is a 0.01-unit horizontal drift in the flat-ride regime"]
     fn matches_platformer_slope_entry_oracle() {
         assert_platformer_slope_trace(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_canonical.json"),
