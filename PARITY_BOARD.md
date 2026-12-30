@@ -462,6 +462,20 @@ SESSION HANDOFF 7 (final for segment):
   (the blend flag in object_depths keys off the channel's blend bit — check
   whether legacy channels default blend=true for decoration channels).
 
+SESSION HANDOFF 8 (context end):
+- DECORATION TEXTURE IS BRIGHT: square_05 in GJ_GameSheet-uhd.png at 4x plist
+  coords is near-white (rgb ~191, alpha coverage 0.84). Yet the isolated
+  declegacy test renders the decorations DARK NAVY against the blue bg. The
+  renderer therefore darkens/misreads them despite white channel 1004. THE
+  GAP IS IN THE RENDERER's decoration path, not culling/z-order/channel-data.
+  Real game renders them green-bright (channel-driven). NEXT: trace one
+  decoration sprite through the sprite pipeline — check which sheet/rect the
+  renderer resolves for square_05 (base vs hd vs uhd mismatch — the base
+  sheet at unscaled coords is BLACK, suggesting the renderer may load the
+  wrong-resolution sheet/plist pair for these textures), verify the sampled
+  texture region, and check whether the detail/base role split drops the
+  bright parts of the texture.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
