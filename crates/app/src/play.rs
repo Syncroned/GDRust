@@ -95,6 +95,8 @@ struct PlayApp {
     start_params: StartParams,
     drag_particles: Option<ParticleEmitter>,
     land_particles: Option<[ParticleEmitter; 2]>,
+    ship_drag_particles: Option<ParticleEmitter>,
+    explode_particles: Option<ParticleEmitter>,
     land_particle_index: usize,
     previous_on_ground: Option<bool>,
     square_texture: Option<SpriteTextureId>,
@@ -312,6 +314,12 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
                 ParticleEmitter::new(spec, 0x4744_4c41_4e45_u64),
             ]
         });
+    let ship_drag_particles = load_particle_spec(assets.join("shipDragEffect.plist"))
+        .ok()
+        .map(|spec| ParticleEmitter::new(spec, 0x4744_5348_4950_u64));
+    let explode_particles = load_particle_spec(assets.join("explodeEffect.plist"))
+        .ok()
+        .map(|spec| ParticleEmitter::new(spec, 0x4744_4558_504c_u64));
 
     let bg_rgb = channel_rgb(&package, "kA6", [0.04, 0.16, 0.63]);
     let ground_rgb = channel_rgb(&package, "kA7", [0.05, 0.20, 0.75]);
@@ -363,6 +371,8 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         start_params,
         drag_particles,
         land_particles,
+        ship_drag_particles,
+        explode_particles,
         land_particle_index: 0,
         previous_on_ground: None,
         square_texture: None,
@@ -741,6 +751,30 @@ impl PlayApp {
             );
             emitter.update(FIXED_DT as f32);
         }
+        if let Some(emitter) = self.ship_drag_particles.as_mut() {
+            // Ship/UFO/Swing flight trail: continuous emission at the vehicle center,
+            // active exactly while airborne-mode piloting (the original keys it on
+            // the vehicle modes regardless of ground contact).
+            emitter.active = matches!(
+                self.player.mode,
+                gd_sim::GameMode::Ship | gd_sim::GameMode::Ufo | gd_sim::GameMode::Swing
+            ) && !self.player.dead;
+            let primary = strong_color([0.0, 0.85, 1.0]);
+            emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
+            let scale = self.player.scale as f32;
+            emitter.set_position(
+                self.player.x as f32 - 12.0 * scale,
+                self.player.y as f32,
+            );
+            emitter.update(FIXED_DT as f32);
+        }
+        if let Some(emitter) = self.explode_particles.as_mut() {
+            if self.player.dead && !self.was_dead {
+                emitter.set_position(self.player.x as f32, self.player.y as f32);
+                emitter.reset_system();
+            }
+            emitter.update(FIXED_DT as f32);
+        }
         if let Some(emitters) = self.land_particles.as_mut() {
             let primary = strong_color([0.0, 0.85, 1.0]);
             let flip = if self.player.upside_down { -1.0 } else { 1.0 };
@@ -845,6 +879,12 @@ impl PlayApp {
         self.sim_camera = gd_sim::CameraState::default();
         self.camera = FollowCamera::default();
         if let Some(emitter) = self.drag_particles.as_mut() {
+            emitter.clear();
+        }
+        if let Some(emitter) = self.ship_drag_particles.as_mut() {
+            emitter.clear();
+        }
+        if let Some(emitter) = self.explode_particles.as_mut() {
             emitter.clear();
         }
         if let Some(emitters) = self.land_particles.as_mut() {
@@ -1109,6 +1149,8 @@ impl PlayApp {
                 .drag_particles
                 .iter()
                 .flat_map(|emitter| emitter.visuals())
+                .chain(self.ship_drag_particles.iter().flat_map(|emitter| emitter.visuals()))
+                .chain(self.explode_particles.iter().flat_map(|emitter| emitter.visuals()))
                 .chain(
                     self.land_particles
                         .iter()
