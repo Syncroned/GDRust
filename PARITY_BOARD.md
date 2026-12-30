@@ -159,6 +159,31 @@ MEANWHILE: slope physics validation continues via oracle+decompilation, which
 is proven exact-2.2091 binary code — the injection harness is a nicety, not a
 necessity, for the critical path.
 
+
+### SLOPE STATE CORRECTION (2026-12-30 late segment) — board was stale
+Canonical slope validation is MUCH further along than the queue implied:
+PASSING now (cargo test -p gd_sim canonical): matches_classic_slope45_downhill,
+classic_slope_upslope, classic_slope_rollercoaster, classic_slope45_downhill_jump,
+platformer_slope_left_wall, platformer_slope_leftward — all canonical oracle-exact.
+Remaining precise residuals:
+1. noncube_unrotated_ascending_slopes (IGNORED test): all 7 modes climb one tick
+   slow at apex cap — Ship tick46 sim y=134.6189 vs oracle 135 while x matches
+   exactly (x asserted first, passed). Diagnosis direction: snap-target/crest-cap
+   timing for non-cube modes; the crest cap at exactly 135 in oracle vs sim still
+   climbing at 134.62 suggests sim snap engages one tick later OR crest detection
+   uses a different reference. Launch velocities already validated exact
+   (cube/robot/spider 7.405; ship/ball/ufo/swing 5.554 = 0.75x factor, implemented).
+2. Legacy ignored tests with harness-defect fixtures (matches_slope45_downhill_core,
+   steep_wide_slope_scaled, wide_slope_downhill_contact, platformer legacy leftward
+   x3, ceiling_slope) — canonical replacements mostly EXIST and PASS now; legacy
+   ignored tests can likely be DELETED after audit (check each has a canonical
+   equivalent before deleting).
+3. Remaining strip-port items in RESEARCH.md (side strips partially validated by
+   platformer_slope_left_wall passing; below-floor handoff, mirrored first-contact)
+   — re-audit against current passing state before diving in.
+4. matches_platformer_slope_jump_oracle: residual 0.005-unit flat-ride horizontal
+   drift at input-transition tick.
+
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
 1. ~~DEEP-LEVEL CAPTURE MINING~~ DONE-ish: fullscreen scripted runs captured
