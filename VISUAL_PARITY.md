@@ -212,3 +212,15 @@ Lossless x11grab captures of live 2.2091 Stereo Madness gameplay show:
 Reference capture: real gameplay pause-resume frame showed correct expected
 spike glow bloom, player icon green/yellow two-layer composition, particle
 trail — all matching renderer features already implemented.
+
+## Legacy color key-4 lead (2026-12-30)
+
+gdplayer-source docs_ref/color-string.md: color property key 4 is **PlayerColor** —
+when set, the channel copies one of the player's icon colors instead of the static
+rgb. SM's kS29 has 4_0. If 0 is a valid player-color index (not "none"), the bg would
+copy player col1/col2 — explaining the R==G measurements (icon colors are usually
+saturated single-hue). Alternatively 2.2 may treat absent kS38 differently for
+official levels. Both hypotheses testable by reading the binary parse path or by
+checking the player's configured colors in the cracked build (no save file persists,
+so colors would be defaults: col1 green-ish, col2 cyan — green has g>r, so col1 copy
+does NOT explain r=g; the mechanism remains open).
