@@ -136,6 +136,7 @@ fn channel_rgb(package: &LevelPackage, key: &str, fallback: [f32; 3]) -> [f32; 3
 
 pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
     let PlayRequest { path, assets, objects } = request;
+    let boot = std::time::Instant::now();
 
     let package = LevelPackage::open(&path)
         .with_context(|| format!("failed to load {}", path.display()))?;
@@ -174,6 +175,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
 
     let animations = gd_render::assets::load_object_animations(objects.with_file_name("animations.json"))
         .unwrap_or_default();
+    eprintln!("[play] load+assets {:?}", boot.elapsed());
     let collision = StaticLevelCollision::from_level(&package.level);
     let trigger_scene = TriggerScene::from_level(&package.level);
     let mut kernel = GameplayKernel::normal_speed();
@@ -271,6 +273,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
 
 impl PlayApp {
     fn compose_statics(&mut self) {
+        let compose_start = std::time::Instant::now();
         let Some(resources) = self.resources.take() else {
             return;
         };
@@ -480,6 +483,7 @@ impl PlayApp {
             }
         }
         statics.sort_by_key(|sprite| (sprite.depth, sprite.z_order, sprite.ordinal));
+        eprintln!("[play] compose_statics {:?} ({} sprites)", compose_start.elapsed(), statics.len());
         self.statics = statics;
 
         // Environment textures.

@@ -191,3 +191,24 @@ correctly from kS29). The gap is not a uniform scalar per channel, so either the
 multiply happens in a different gamma space in cocos2d or the bg sprite uses
 additional brightening. Suspect sRGB/linear multiply mismatch in the wgpu pipeline.
 Needs a controlled experiment: single-color test level in the real game vs rendered.
+
+## Lossless real-game color measurements (2026-12-30, decisive capture)
+
+IMPORTANT: earlier video-frame comparisons were corrupted by x264 chroma loss.
+Lossless x11grab captures of live 2.2091 Stereo Madness gameplay show:
+- Background dominant flat fills: (32,32,150), (34,34,161), (36,36,172) — R==G
+  EXACTLY in every sample. Brightest gridline pixels (44,44,209).
+- Ground dominant: (46,46,215) bright rows, (9,13,158)/(11,16,198) darker rows —
+  again R==G in the bright rows.
+- But legacy kS29 parses to rgb(40,62,255) and kS30 to rgb(0,19,200) — R!=G in
+  both. The real rendered colors are therefore NOT the parsed legacy values:
+  either the legacy key semantics differ from the assumed 1/2/3=rgb, or the game
+  re-encodes/overrides these channels. Inferred effective bg tint from texel-215
+  flat fill: ~(38,38,178). Unresolved — next step is reading the kS29 parse path
+  in the binary (string at file offset 0x788b20, single xref; kS38 at 0x78896c).
+- Texture pipeline confirmed byte-space correct: textures Rgba8Unorm + non-sRGB
+  surface = cocos2d multiply semantics exactly. Only the tint VALUE is wrong.
+
+Reference capture: real gameplay pause-resume frame showed correct expected
+spike glow bloom, player icon green/yellow two-layer composition, particle
+trail — all matching renderer features already implemented.
