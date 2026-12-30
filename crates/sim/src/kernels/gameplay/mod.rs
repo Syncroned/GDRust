@@ -1209,6 +1209,29 @@ impl GameplayKernel {
                 }
                 continue;
             }
+            // Airborne solid-triangle death (canonical elevated-arrival analysis,
+            // quantization-exact for cube t15 / wave t17): an airborne player dies the
+            // first tick the inner box leading bottom corner enters the slope's solid
+            // triangle. Grounded riders never overlap the solid — the support snap keeps
+            // the inner box on the surface — so the test is airborne-only. Evaluated for
+            // the movement-direction leading corner in the world frame.
+            if !state.dead && !state.on_ground {
+                let inner = crate::world::player_mode_inner_box_scaled(
+                    state.x, state.y, state.scale, self.active_mode,
+                );
+                let corner_box = crate::world::SolidBox {
+                    left: inner.right - 0.000_5,
+                    right: inner.right + 0.000_5,
+                    bottom: inner.bottom - 0.000_5,
+                    top: inner.bottom + 0.000_5,
+                    breakable: false,
+                    ice: false,
+                };
+                if slope.solid_overlaps(corner_box) {
+                    state.dead = true;
+                    break;
+                }
+            }
             let mirror_y = slope.bounds.top + slope.bounds.bottom;
             let y_local = if ceiling { mirror_y - state.y } else { state.y };
             let vy_local = if ceiling { -state.velocity_y } else { state.velocity_y };
