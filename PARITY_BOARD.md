@@ -211,6 +211,21 @@ Remaining precise residuals:
    outer (5). The descent suite must stay green (it regresses with inner).
    NEXT: read the x64 wave-slope solid collision hitbox setup — likely a
    wave-specific solid hitbox distinct from both inner and outer.
+   CONSTRAINTS pinned from three canonical fixtures (all wave, all 45deg):
+   - downhill floor-ride death t62 x80.492 y100: EXACTLY consistent with
+     outer half-width 5 right-edge contact at the triangle left edge x85
+     (previous tick x79.194+5=84.194 < 85 no contact — quantization-exact).
+   - uphill floor-ride death t30 x88.947 y100: NOT first-contact — outer
+     edge-contact would fire at t27 x85. The wave penetrates ~4 units deep
+     before dying, consistent with pushout-then-crush mechanics (slope
+     pushes up, floor pushes down, death when squeeze deepens), NOT a simple
+     hitbox overlap. Inner-box (half 1.5) overlap would fire even later
+     (~t33) — no single box explains it.
+   - elevated downhill diagonal death t17 x84.07 y102.93 (airborne).
+   CONCLUSION: wave-slope death needs the original's solid collision
+   resolution order (pushout vs inner-hitbox kill) — read x64 wave/solid
+   collision path. Sim currently kills at first solid-triangle outer contact
+   (t27 uphill) — 3 ticks early, descent suite green.
    SUPERSEDED PLAN:
    descent cadence — reverted). REMAINING DEBUG PLAN: pin when slopeYPos is
    evaluated relative to horizontal integration in the x64 slope collision —
