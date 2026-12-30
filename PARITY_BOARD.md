@@ -249,9 +249,26 @@ Remaining precise residuals:
      (~t33) — no single box explains it.
    - elevated downhill diagonal death t17 x84.07 y102.93 (airborne).
    CONCLUSION: wave-slope death needs the original's solid collision
-   resolution order (pushout vs inner-hitbox kill) — read x64 wave/solid
-   collision path. Sim currently kills at first solid-triangle outer contact
-   (t27 uphill) — 3 ticks early, descent suite green.
+   resolution order (pushout vs inner-hitbox kill). Sim currently kills at
+   first solid-triangle outer contact (t27 uphill) — 3 ticks early, descent
+   suite green.
+   MECHANISM FOUND (static_collision.rs — the oracle-validated rect path):
+   (a) SUPPORT SNAP first: box support_width wide x 30 TALL (wave support is
+   10 wide but still 30 tall!), landing when inner.bottom >= solid.top —
+   this IS the pushout; (b) DEATH second: only when the INNER box (wave 3.0)
+   overlaps. So slope death should mirror: the slope contact first tries the
+   support-snap onto the surface; death only on inner overlap.
+   NUMBERS for the uphill wave (center y100, inner half 1.5, floor ride):
+   inner box spans y 98.5-101.5; inner-overlap death would fire at x~92 —
+   too LATE vs oracle x88.947. Support-snap landing never visibly engages
+   (oracle y pinned at 100 through t20-29 — floor snap wins first). At the
+   oracle death x88.947: triangle surface at the inner right edge ~98.9 vs
+   inner bottom 98.5 — the landing condition inner.bottom >= surface FAILS
+   there for the first time. STRONG HYPOTHESIS: wave dies exactly when the
+   slope surface at the contact point rises above inner.bottom while the
+   floor pin prevents the snap-up — the crush condition. Implement: slope
+   contact while floor-grounded + landing rejected => dead. Verify t30
+   exactly, then check descent t62 stays green.
    SUPERSEDED PLAN:
    descent cadence — reverted). REMAINING DEBUG PLAN: pin when slopeYPos is
    evaluated relative to horizontal integration in the x64 slope collision —
