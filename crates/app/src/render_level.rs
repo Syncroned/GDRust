@@ -1076,6 +1076,25 @@ if let Some(texture) = square_texture {
     }
 }
 if let Some(active) = &explosion {
+    let bubble_opacity = gd_render::explosion::bubble_opacity(active.age_seconds);
+    if bubble_opacity > 0.0 {
+        let radius = gd_render::explosion::bubble_radius(active.age_seconds);
+        let texture = renderer.upload_sprite(&gd_render::explosion::bubble_texture(128));
+        instances.push(SpriteInstance {
+            texture,
+            center_x: active.origin_x,
+            center_y: active.origin_y,
+            width: radius * 2.0,
+            height: radius * 2.0,
+            rotation_degrees: 0.0,
+            rotation_delta_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint: [1.0, 1.0, 1.0, bubble_opacity],
+            screen_space: false,
+            additive: true,
+        });
+    }
     let opacity = active.opacity();
     let scale = player_state.scale as f32;
     let primary_frame = library.frame("player_01_001.png");

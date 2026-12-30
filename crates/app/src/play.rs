@@ -100,6 +100,7 @@ struct PlayApp {
     square_texture: Option<SpriteTextureId>,
     explosion: Option<gd_render::explosion::DeathExplosion>,
     explosion_textures: Vec<SpriteTextureId>,
+    bubble_texture: Option<SpriteTextureId>,
     was_dead: bool,
     player: PlayerState,
     camera: FollowCamera,
@@ -232,6 +233,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         icon_textures: std::collections::HashMap::new(),
         explosion: None,
         explosion_textures: Vec::new(),
+        bubble_texture: None,
         was_dead: false,
         texture_cache: std::collections::HashMap::new(),
         animations,
@@ -541,6 +543,11 @@ impl PlayApp {
         // sliced into a 3x3 grid, mirroring the original break-apart pieces.
         for frame_name in ["player_01_001.png", "player_01_2_001.png"] {
             if let Some(frame) = self.library.frame(frame_name) {
+                self.bubble_texture = Some(gpu.sprites.upload_texture(
+                    &gpu.device,
+                    &gpu.queue,
+                    &gd_render::explosion::bubble_texture(128),
+                ));
                 for piece in gd_render::explosion::slice_icon_frame(frame, 3) {
                     self.explosion_textures.push(gpu.sprites.upload_texture(
                         &gpu.device,
@@ -967,6 +974,26 @@ impl PlayApp {
         // Death explosion fragments: grid-sliced icon pieces in flight, tinted by
         // layer and faded over the final third of their lifetime.
         if let Some(explosion) = &self.explosion {
+            let bubble_opacity = gd_render::explosion::bubble_opacity(explosion.age_seconds);
+            if bubble_opacity > 0.0 {
+                if let Some(texture) = self.bubble_texture {
+                    let radius = gd_render::explosion::bubble_radius(explosion.age_seconds);
+                    instances.push(SpriteInstance {
+                        texture,
+                        center_x: explosion.origin_x,
+                        center_y: explosion.origin_y,
+                        width: radius * 2.0,
+                        height: radius * 2.0,
+                        rotation_degrees: 0.0,
+                        rotation_delta_degrees: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        tint: [1.0, 1.0, 1.0, bubble_opacity],
+                        screen_space: false,
+                        additive: true,
+                    });
+                }
+            }
             let opacity = explosion.opacity();
             let scale = self.player.scale as f32;
             for fragment in &explosion.fragments {

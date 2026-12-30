@@ -26,6 +26,8 @@ pub struct ExplosionFragment {
 pub struct DeathExplosion {
     pub fragments: Vec<ExplosionFragment>,
     pub age_seconds: f32,
+    pub origin_x: f32,
+    pub origin_y: f32,
     rng: u64,
 }
 
@@ -65,6 +67,8 @@ impl DeathExplosion {
         Self {
             fragments,
             age_seconds: 0.0,
+            origin_x: x,
+            origin_y: y,
             rng,
         }
     }
@@ -170,4 +174,55 @@ mod tests {
         assert!(x8 > 0.0 && y8 < 0.0);
         assert!((x0 + x8).abs() < 1e-4);
     }
+}
+
+/// Expanding shockwave bubble shown at death: a soft radial-gradient circle that
+/// expands rapidly and fades, tinted with the player primary color. Visual constants
+/// fitted against live 2.2091 death captures; not yet decompilation-validated.
+pub const BUBBLE_LIFETIME: f32 = 0.4;
+pub const BUBBLE_EXPAND_SECONDS: f32 = 0.25;
+pub const BUBBLE_MAX_RADIUS: f32 = 60.0;
+
+/// Bubble radius in world units at the given age.
+pub fn bubble_radius(age_seconds: f32) -> f32 {
+    let t = (age_seconds / BUBBLE_EXPAND_SECONDS).min(1.0);
+    // ease-out expansion
+    let ease = 1.0 - (1.0 - t) * (1.0 - t);
+    BUBBLE_MAX_RADIUS * ease
+}
+
+/// Bubble opacity at the given age.
+pub fn bubble_opacity(age_seconds: f32) -> f32 {
+    if age_seconds >= BUBBLE_LIFETIME {
+        0.0
+    } else {
+        (1.0 - age_seconds / BUBBLE_LIFETIME) * 0.85
+    }
+}
+
+/// Generate a soft radial-gradient circle sprite (white, alpha falls off to the edge).
+pub fn bubble_texture(diameter: u32) -> RgbaImage {
+    let mut image = RgbaImage::new(diameter, diameter);
+    let center = (diameter as f32 - 1.0) / 2.0;
+    for y in 0..diameter {
+        for x in 0..diameter {
+            let dx = x as f32 - center;
+            let dy = y as f32 - center;
+            let dist = (dx * dx + dy * dy).sqrt() / center.max(1.0);
+            let alpha = if dist >= 1.0 {
+                0u8
+            } else {
+                // fitted against live 2.2091 death captures: nearly uniform bright
+                // core out to ~55% radius, then a smooth falloff to the edge
+                let fall = if dist < 0.55 {
+                    1.0
+                } else {
+                    1.0 - (dist - 0.55) / 0.45
+                };
+                (fall * 255.0) as u8
+            };
+            image.put_pixel(x, y, image::Rgba([255, 255, 255, alpha]));
+        }
+    }
+    image
 }
