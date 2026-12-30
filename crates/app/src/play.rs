@@ -104,6 +104,12 @@ struct PlayApp {
     /// Live jump ring/pad activation flashes: (x, y, age_seconds). The original
     /// pulses a quick expanding additive ring at the activation point.
     activation_flashes: Vec<(f32, f32, f32)>,
+    /// Resolved level music file (resources backup mp3) and the playback child.
+    music_path: Option<std::path::PathBuf>,
+    music_child: Option<std::process::Child>,
+    music_booted: bool,
+    /// Level end x used for the top progress bar fill fraction.
+    level_end_x: f32,
     trail_texture: Option<SpriteTextureId>,
     trail_history: Vec<(f32, f32)>,
     tick_count: u64,
@@ -139,6 +145,93 @@ fn channel_rgb(package: &LevelPackage, key: &str, fallback: [f32; 3]) -> [f32; 3
     } else {
         fallback
     }
+}
+
+fn resources_level_name(package: &LevelPackage) -> Option<String> {
+    package.metadata_text("k2").map(str::to_owned)
+}
+
+/// Official soundtrack file names indexed by the custom-level kA8 song id.
+/// Song names are camel-cased level names except for a few irregular files.
+fn official_song_file(song_id: u32) -> Option<&'static str> {
+    Some(match song_id {
+        0 => "StereoMadness.mp3",
+        1 => "BackOnTrack.mp3",
+        2 => "Polargeist.mp3",
+        3 => "DryOut.mp3",
+        4 => "BaseAfterBase.mp3",
+        5 => "CantLetGo.mp3",
+        6 => "Jumper.mp3",
+        7 => "TimeMachine.mp3",
+        8 => "Cycles.mp3",
+        9 => "xStep.mp3",
+        10 => "Clutterfunk.mp3",
+        11 => "TheoryOfEverything.mp3",
+        12 => "Electroman.mp3",
+        13 => "Clubstep.mp3",
+        14 => "Electrodynamix.mp3",
+        15 => "HexagonForce.mp3",
+        16 => "BlastProcessing.mp3",
+        17 => "TheoryOfEverything2.mp3",
+        18 => "GeometricalDominator.mp3",
+        19 => "Deadlocked.mp3",
+        20 => "Fingerdash.mp3",
+        21 => "Dash.mp3",
+        _ => return None,
+    })
+}
+
+fn camelize_level_name(name: &str) -> String {
+    name.split(|c: char| c == '-' || c == ' ' || c == '_')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect()
+}
+
+fn resolve_music_path(
+    assets: &std::path::Path,
+    level_name: Option<&str>,
+    package: &LevelPackage,
+) -> Option<std::path::PathBuf> {
+    // 1. Level-name match (official levels carry their name in metadata k2).
+    if let Some(name) = level_name {
+        let camel = camelize_level_name(name);
+        let candidate = assets.join(format!("{camel}.mp3"));
+        if candidate.exists() {
+            return Some(candidate);
+        }
+    }
+    // 2. Custom-level embedded song id (header kA8); absent means the default
+    //    Stereo Madness only when the level actually uses it — kA8 0 is the default
+    //    value in the header even when unused, so require a nonzero id here.
+    if let Some(id) = header_value(package, "kA8").and_then(|v| v.parse::<u32>().ok()) {
+        if id > 0 {
+            if let Some(file) = official_song_file(id) {
+                let candidate = assets.join(file);
+                if candidate.exists() {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn spawn_music(path: &std::path::Path) -> Option<std::process::Child> {
+    std::process::Command::new("ffplay")
+        .args(["-nodisp", "-autoexit", "-loglevel", "quiet"])
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok()
 }
 
 pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
@@ -223,6 +316,20 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
     let bg_rgb = channel_rgb(&package, "kA6", [0.04, 0.16, 0.63]);
     let ground_rgb = channel_rgb(&package, "kA7", [0.05, 0.20, 0.75]);
 
+    // Music resolution: official levels carry no embedded song id, so the file is
+    // matched by level name (metadata k2) against the resources backup mp3 set.
+    // Custom-level kA8 song indices map onto the same official soundtrack files.
+    let level_name = resources_level_name(&package);
+    let music_path = resolve_music_path(&assets, level_name.as_deref(), &package);
+    // Level end: furthest object x plus the original's end-wall margin.
+    let level_end_x = package
+        .level
+        .objects
+        .iter()
+        .filter_map(|object| object.get("2").and_then(|x| x.parse::<f32>().ok()))
+        .fold(0.0_f32, f32::max)
+        + 200.0;
+
     let event_loop = EventLoop::new().context("failed to create event loop")?;
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = PlayApp {
@@ -241,6 +348,10 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         explosion_textures: Vec::new(),
         bubble_texture: None,
         activation_flashes: Vec::new(),
+        music_child: None,
+        music_booted: false,
+        music_path,
+        level_end_x,
         trail_texture: None,
         trail_history: Vec::new(),
         tick_count: 0,
@@ -725,6 +836,11 @@ impl PlayApp {
         player.upside_down = params.upside_down;
         self.kernel = kernel;
         self.player = player;
+        // The original restarts the song from the beginning on every respawn.
+        if let Some(mut child) = self.music_child.take() {
+            let _ = child.kill();
+        }
+        self.music_child = self.music_path.as_deref().and_then(spawn_music);
         self.trigger_runtime = TriggerRuntime::new(params.trigger_scene.clone());
         self.sim_camera = gd_sim::CameraState::default();
         self.camera = FollowCamera::default();
@@ -743,6 +859,14 @@ impl PlayApp {
     }
 
     fn render_frame(&mut self) {
+        // Music starts with the first presented frame, matching the original's
+        // attempt-start audio sync (asset composition can take seconds beforehand).
+        if self.music_child.is_none() && !self.music_booted {
+            self.music_booted = true;
+            if let Some(path) = self.music_path.clone() {
+                self.music_child = spawn_music(&path);
+            }
+        }
         let (Some(window), Some(gpu)) = (&self.window, &mut self.gpu) else {
             return;
         };
@@ -1046,6 +1170,46 @@ impl PlayApp {
                 }
             }
         }
+        // Progress bar: thin screen-space bar at the top edge mirroring the
+        // original's in-level progress indicator (dark backing, bright fill
+        // proportional to x / level end).
+        if let Some(white) = self.white_texture {
+            let bar_width = view_width_units * 0.45;
+            let bar_height = 3.2_f32;
+            let bar_x = view_width_units * 0.5;
+            let bar_y = view_height_units - 4.5;
+            let fraction = (self.player.x as f32 / self.level_end_x).clamp(0.0, 1.0);
+            instances.push(SpriteInstance {
+                texture: white,
+                center_x: bar_x,
+                center_y: bar_y,
+                width: bar_width,
+                height: bar_height,
+                rotation_degrees: 0.0,
+                rotation_delta_degrees: 0.0,
+                flip_x: false,
+                flip_y: false,
+                tint: [0.0, 0.0, 0.0, 0.55],
+                screen_space: true,
+                additive: false,
+            });
+            if fraction > 0.002 {
+                instances.push(SpriteInstance {
+                    texture: white,
+                    center_x: bar_x - bar_width * 0.5 + bar_width * fraction * 0.5,
+                    center_y: bar_y,
+                    width: bar_width * fraction,
+                    height: bar_height,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: [1.0, 1.0, 1.0, 0.9],
+                    screen_space: true,
+                    additive: false,
+                });
+            }
+        }
         // Jump ring/pad activation flashes: a quick expanding additive ring at the
         // activation point, matching the original's activation pulse visuals.
         if let Some(texture) = self.bubble_texture {
@@ -1191,6 +1355,14 @@ impl PlayApp {
         gpu.queue.submit([encoder.finish()]);
         gpu.queue.present(frame);
         window.request_redraw();
+    }
+}
+
+impl Drop for PlayApp {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.music_child.take() {
+            let _ = child.kill();
+        }
     }
 }
 
