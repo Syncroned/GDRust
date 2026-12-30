@@ -132,25 +132,32 @@ duration does not affect apex (no hold-extension mechanic). Earlier "real taps
 apex 171.4" was an artifact of chained presses landing as held jumps.
 
 
-### Custom-level injection harness (real-binary arbitrary-scenario validation)
-- tools/make_test_level.py: builds crafted level strings (slope descent/ascent
-  corridors, spike row, ship corridor) in the exact game format.
-- tools/inject_levels.py + gdlib crate (~/repos/gdlib): produces a structurally
-  correct CCLocalLevels.dat (binary version 51 = 2.2091 — k50 required or the
-  game blanks the level; LLM_02 is the binary-version INTEGER, LLM_03 the lists).
-- /tmp/gdinject: rust bin using gdlib path dep; reads gmds from /tmp/testgmds,
-  exports dat. Regenerate: python3 tools/make_test_level.py, then the gmd-copy
-  python step (see git history), then cargo run in /tmp/gdinject.
-- BLOCKER: the created-levels screen crashes vanilla 2.2091 under wine 6.0.3
-  (page fault read 0x3da3 at RVA 0x3F549, thread startup — happens even with
-  zero custom levels, so NOT a format problem with the injection). The dat
-  format itself is validated: game boots to menu fine with injected dat.
-  Attempted fix: winehq-staging 12.x install (in progress at time of writing).
-  FALLBACK if wine stays broken: oracle+decompilation validation only.
-- Game launch: /tmp/launch_gd.sh (setsid-detached). UI nav coords (2560x1920
-  fullscreen): notice OK (1280,1360), back arrow (127,122), main-menu editor
-  hammer (1866,906), CREATE button (415,530). xdotool clicks intermittently
-  drop — use mousedown/mouseup with 100ms+ gap, single-step with screenshots.
+### Custom-level injection harness — PARKED, state documented
+Progress: wine upgraded to 12.0-rc3-staging (winehq jammy repo added, i386 arch
+enabled). Under wine12 + fresh prefix /home/ubuntu/.wine12 (launch:
+/tmp/launch_gd12.sh) the My Levels screen NO LONGER CRASHES and the LEVEL EDITOR
+FULLY WORKS (rendering, palette, grid). Confirmed working: menu navigation,
+level creation in-session, editor open/close.
+BLOCKERS found (wine12): (1) the game never persists saves — editor exit and
+clean quit write nothing (no CCGameManager.dat ever appears; one dat write at
+18:38 happened once, mechanism unknown); (2) injected dat levels parse and
+roundtrip correctly through the game's own re-serialization (proven byte-level:
+k4 decrypts to exact original level string) yet DO NOT DISPLAY in My Levels,
+while in-session-created levels display fine — cause unknown, entries are
+already in byte-native format so the issue is elsewhere (envelope/account-init/
+unknown); (3) clipboard object paste into the editor does not work (X11->wine
+clipboard sync or format); xclip is installed for future attempts.
+UI nav coordinates VERIFIED for 2560x1920 fullscreen: notice OK (1280,1360) —
+CLICK-THROUGH TRAP: the same click also triggers the play button beneath;
+navigate back with arrow (127,122) after. Main-menu editor hammer (1866,906),
+CREATE (415,530), NEW button (2396,1766), level-info edit hammer (782,1094),
+editor exit arrow (132,118). Use mousedown/mouseup with 100ms+ gap; single-step.
+THEORY worth testing next: GD may not display file-loaded levels because
+CCGameManager.dat never initializes (no local user) — or the wine file-write
+failure (NtLockFile unimplemented) breaks the save system wholesale.
+MEANWHILE: slope physics validation continues via oracle+decompilation, which
+is proven exact-2.2091 binary code — the injection harness is a nicety, not a
+necessity, for the critical path.
 
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
