@@ -131,6 +131,27 @@ continuously-held-across-landing jumps apex 171.3-171.4 (matches sim already-hel
 duration does not affect apex (no hold-extension mechanic). Earlier "real taps
 apex 171.4" was an artifact of chained presses landing as held jumps.
 
+
+### Custom-level injection harness (real-binary arbitrary-scenario validation)
+- tools/make_test_level.py: builds crafted level strings (slope descent/ascent
+  corridors, spike row, ship corridor) in the exact game format.
+- tools/inject_levels.py + gdlib crate (~/repos/gdlib): produces a structurally
+  correct CCLocalLevels.dat (binary version 51 = 2.2091 — k50 required or the
+  game blanks the level; LLM_02 is the binary-version INTEGER, LLM_03 the lists).
+- /tmp/gdinject: rust bin using gdlib path dep; reads gmds from /tmp/testgmds,
+  exports dat. Regenerate: python3 tools/make_test_level.py, then the gmd-copy
+  python step (see git history), then cargo run in /tmp/gdinject.
+- BLOCKER: the created-levels screen crashes vanilla 2.2091 under wine 6.0.3
+  (page fault read 0x3da3 at RVA 0x3F549, thread startup — happens even with
+  zero custom levels, so NOT a format problem with the injection). The dat
+  format itself is validated: game boots to menu fine with injected dat.
+  Attempted fix: winehq-staging 12.x install (in progress at time of writing).
+  FALLBACK if wine stays broken: oracle+decompilation validation only.
+- Game launch: /tmp/launch_gd.sh (setsid-detached). UI nav coords (2560x1920
+  fullscreen): notice OK (1280,1360), back arrow (127,122), main-menu editor
+  hammer (1866,906), CREATE button (415,530). xdotool clicks intermittently
+  drop — use mousedown/mouseup with 100ms+ gap, single-step with screenshots.
+
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
 1. ~~DEEP-LEVEL CAPTURE MINING~~ DONE-ish: fullscreen scripted runs captured
