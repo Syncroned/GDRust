@@ -112,6 +112,12 @@ struct PlayApp {
     music_booted: bool,
     /// Level end x used for the top progress bar fill fraction.
     level_end_x: f32,
+    /// Attempt counter and the screen-center ATTEMPT flash texture/age. The
+    /// original flashes the attempt number at every respawn for ~1.2 seconds.
+    attempt_number: u32,
+    attempt_texture: Option<SpriteTextureId>,
+    attempt_flash_age: f32,
+    attempt_size: [f32; 2],
     trail_texture: Option<SpriteTextureId>,
     trail_history: Vec<(f32, f32)>,
     tick_count: u64,
@@ -360,6 +366,10 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         music_booted: false,
         music_path,
         level_end_x,
+        attempt_number: 1,
+        attempt_texture: None,
+        attempt_flash_age: 0.0,
+        attempt_size: [120.0, 24.0],
         trail_texture: None,
         trail_history: Vec::new(),
         tick_count: 0,
@@ -715,6 +725,7 @@ impl PlayApp {
             flash.2 += FIXED_DT as f32;
         }
         self.activation_flashes.retain(|flash| flash.2 < 0.3);
+        self.attempt_flash_age += FIXED_DT as f32;
         let padding = self.trigger_runtime.camera_mode_padding as f32;
         let camera = FollowCamera {
             padding,
@@ -896,6 +907,10 @@ impl PlayApp {
         self.dead_timer = 0.0;
         self.was_dead = false;
         self.trail_history.clear();
+        self.activation_flashes.clear();
+        self.attempt_number += 1;
+        self.attempt_flash_age = 0.0;
+        self.attempt_texture = None;
     }
 
     fn render_frame(&mut self) {
@@ -1210,6 +1225,44 @@ impl PlayApp {
                         additive: true,
                     });
                 }
+            }
+        }
+        // Attempt flash: rasterized lazily (the texture upload needs the gpu
+        // handoff point), shown screen-center for 1.2s with a fade-out tail.
+        if self.attempt_texture.is_none() && self.attempt_flash_age < 1.5 {
+            // The original's attempt splash uses the big bold font (font id 0).
+            if let Ok(font) = gd_render::font::BitmapFont::load(&self.assets_dir, 0) {
+                let image = font.rasterize(&format!("ATTEMPT {}", self.attempt_number));
+                let quality = font.quality() as f32;
+                self.attempt_size = [
+                    image.width() as f32 / quality * 0.5,
+                    image.height() as f32 / quality * 0.5,
+                ];
+                self.attempt_texture =
+                    Some(gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &image));
+            }
+        }
+        if self.attempt_flash_age < 1.5 {
+            if let Some(texture) = self.attempt_texture {
+                let alpha = if self.attempt_flash_age < 0.9 {
+                    1.0
+                } else {
+                    (1.5 - self.attempt_flash_age) / 0.6
+                };
+                instances.push(SpriteInstance {
+                    texture,
+                    center_x: view_width_units * 0.5,
+                    center_y: view_height_units * 0.62,
+                    width: self.attempt_size[0],
+                    height: self.attempt_size[1],
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: [1.0, 1.0, 1.0, alpha],
+                    screen_space: true,
+                    additive: false,
+                });
             }
         }
         // Progress bar: thin screen-space bar at the top edge mirroring the
