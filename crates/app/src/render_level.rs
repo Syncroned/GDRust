@@ -366,8 +366,12 @@ player_state.upside_down = header_value(&package, "kA11") == Some("1");
 let mut camera = gd_sim::CameraState::default();
 // Real 2.2091 PC rendering uses a fixed pixel-per-unit scale rather than a
     // fixed visible height: the window shows however much of the world fits.
-    // Measured against the live game at multiple resolutions: ~3.767 px/unit.
-    let logical_view_height = height as f32 / 3.767_f32;
+    // Live-capture calibration against real 2.2091 fullscreen gameplay
+    // (2560x1920): the unrotated cube sprite measures ~158-166px of 1920px
+    // vertical, consistent with the original fixed visible height of 360
+    // world units at any resolution. An earlier fixed-pixels-per-unit
+    // hypothesis was an artifact of a mislabeled capture crop.
+    let logical_view_height = 360.0_f32;
 let logical_view_width = logical_view_height * width as f32 / height as f32;
 let follow_camera = FollowCamera {
     viewport_width: logical_view_width,

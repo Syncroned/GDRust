@@ -302,3 +302,18 @@ v4, death-explosion frame, pause fully dismissed):
   ids): alternate tile rows flip vertically.
 - Remaining bg gaps: exact tile scale, vertical gradient correspondence
   (real shows brighter top region than mine), horizontal parallax factor.
+
+## 2026-12-30 — Capture calibration correction
+
+- The supposedly-resized 1280x720 game window was in fact fullscreen
+  2560x1920 the whole time (wmctrl resize never applied): every capture
+  was a crop of the fullscreen view. This invalidated the fixed
+  pixels-per-unit hypothesis; corrected measurements (unrotated cube
+  ~140px green fill of 1920px vertical -> ~158px sprite -> 5.3 px/unit ->
+  360 world units visible) support the original fixed 360-unit visible
+  height at all resolutions. render-level reverted to 360.
+- Tile-scale sweep against correct fullscreen reference: 600 world units
+  per repeat visually matches the real mosaic scale; smaller sizes produce
+  visible mirrored-gradient banding that the real game does not show
+  (with a 600-unit tile the mirrored row boundary lies outside the
+  360-unit visible height). tile_size = 600 retained.
