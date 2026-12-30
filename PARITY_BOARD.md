@@ -476,6 +476,22 @@ SESSION HANDOFF 8 (context end):
   texture region, and check whether the detail/base role split drops the
   bright parts of the texture.
 
+SESSION HANDOFF 9 (context exhausted):
+- square_05_001 texture VERIFIED black-rgb with soft partial alpha (never
+  exceeds 200, coverage 0.81, exact key in hd plist rect 1493,1753,60x60).
+  Multiplicative channel coloring can NEVER make it bright green — so the
+  real game's bright green ring-dots either (a) are a DIFFERENT object id
+  (position coincidence), or (b) render with a mode that substitutes channel
+  color for the texture rgb using alpha as mask (check how the original
+  handles colorType/detail sprites — the 'colorType' field in object.json
+  sprite parts: base/detail/glow roles — the detail role may use
+  color-replacement semantics), or (c) additive glow layer on top. NEXT:
+  re-scan the corridor frames for which object positions exactly match the
+  green dots (subpixel-align 2-3 dots against candidate object positions),
+  and read how part_tint/detail roles are meant to composite black-alpha
+  textures. ALSO: earlier texture analysis mistakenly sampled
+  block005_slope_square_05 (name collision) — ignore those results.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
