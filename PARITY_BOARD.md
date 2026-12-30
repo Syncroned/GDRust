@@ -297,6 +297,14 @@ Ceiling/rotated validation requires the real-game memory-trace path), matches_pl
 
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
+SESSION HANDOFF (2026-12-30 late-night segment): wave crush death RESOLVED this
+segment -- all 7 noncube ascending slopes oracle-exact, 312 tests green. The
+jump-test 0.005 drift: blanket airborne-ramp fix tried and REVERTED (broke
+coyote/entry/release/wide/shallow -- rightward airborne genuinely un-ramped at
+level start; t91 match was coincidental). Still open, analysis note in item 4.
+Saw rotation rate measurement blocked: deep3 captures die at 12% before any
+saw -- needs deeper survival chain or injected test level.
+
 0. ~~WAVE-SLOPE CRUSH DEATH~~ DONE (2026-12-30 evening): floor-pinned wave
    dies exactly when the slope surface at the outer-box leading edge reaches
    inner.bottom (support-snap landing rejected, floor pin prevents escape).
