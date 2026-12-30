@@ -28,16 +28,23 @@ Push to main directly. Never stop to ask; work nonstop.
   crest strip ride, 12-tick walk-off latch, direction-asymmetric strip inner edge
 - Classic-mode slope ascent + crest launch oracle-exact: min(1.12/angleRad,1.54)
   x slopeYVelocity x timeSinceSlopeStart factor, thousandth-quantized
+- Classic downslope traversal end-to-end exact (top-strip lift, face descent
+  below floor line, floor re-clamp) incl. jump variant; rollercoaster chained
+  slopes exact via single-current-slope registration
+- Platformer wall-pin exact (high side clamps at bbox edge + radius, vx zeroed)
+- Platformer release fixture end-to-end exact via sticky slope-friction memory
+  (coefficient 0.1 persists after leaving the slope)
 - Slope descent all modes; input-on-slope ship/ball/UFO/robot
 - Checkpoints (id2063), death/respawn restoration
 - No-input Back on Track end-to-end vs REAL binary (pad arc, death x=705)
 - Horizontal movement function full x64 transcription
 
 ### PARTIAL
-- Slope collision: canonical platformer fixtures all exact end-to-end now.
-  Residuals: release fixture below-ground-line floor handoff (t177),
-  multi-slope cross-contamination (per-slope history keyed by identity needed —
-  rollercoaster reaches cap 7 ticks early), side strips (wall-pin response).
+- Slope collision: ALL canonical platformer + classic fixtures exact end-to-end
+  (steep/wide/shallow/mirrored/wall-pin/release/downhill/rollercoaster).
+  Residuals: legacy wide-scaled descent fixtures await canonical regeneration,
+  noncube descent canonical regeneration, rotated/ceiling validation blocked
+  on oracle harness.
 - Mismatched-orientation slope contact: fatal implemented, but oracle evidence
   contradictory (swing survives) — airborne players currently exempted.
 - Crest-exit launch timing: formula pinned (|tan(angle)*vx|*1.1 platformer,
