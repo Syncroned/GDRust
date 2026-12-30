@@ -308,8 +308,13 @@ ELEVATED WAVE NOTE: fixtures/traces/wave_slope45_downhill_elevated_canonical.jso
 exists but is NOT wired into any test. Airborne diagonal wave dies t17 x84.07
 y102.93 -- crush requires on_ground so current logic cannot fire there;
 airborne slope death needs the general support-snap/inner-overlap resolution.
-Wire it as a test once implemented; derive exact surface geometry from the
-probe generator before fitting.
+WIRED 2026-12-30 late as noncube_elevated_arrival_slopes_match_canonical_oracle_traces
+(ignored): sim snaps modes onto the slope bbox TOP corner at first bbox overlap
+(ship y135 at t7) while the oracle evaluates the exact surface height at contact x
+(inner bottom 120.07 vs surface <120 -- falls past). Fix = slope support-snap must
+use exact surface height at contact x, not bbox top: part of strip port item 3.
+Airborne death geometry confirmed quantization-exact: death fires first tick the
+inner-box leading corner enters the solid triangle (cube t15, wave t17 verified).
 
 0. ~~WAVE-SLOPE CRUSH DEATH~~ DONE (2026-12-30 evening): floor-pinned wave
    dies exactly when the slope surface at the outer-box leading edge reaches
