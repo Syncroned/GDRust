@@ -596,6 +596,17 @@ SESSION HANDOFF 15 (id17 composite VALIDATED, green parked):
 - NOTE the renderer sprite-size lesson is critical for future multi-part
   objects: display size = texture-frame units x sx, NOT part.w.
 
+SESSION HANDOFF 16:
+- Face-center color measured precisely: rgb(137,255,22) bright saturated
+  yellowish-green (earlier 79,149,33 was antialiased edges). Near the
+  classic GD green. Strong hypothesis: channel 1004 in legacy levels should
+  fall back to the ENGINE DEFAULT object-green rather than kS32-white —
+  i.e. the legacy kS32->1004 mapping may be wrong, OR 2.2091 does not apply
+  kS32 white to channel 1004 at all. Verify in the binary (channel default
+  table) or empirically: check whether OTHER legacy channels that are
+  defined-white in headers render non-white in real captures. If the
+  pattern holds, the fix is a legacy default-color rule.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
