@@ -125,6 +125,31 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         // zone color channels.
         fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
     });
+    // The longer pin decorations (objects 15, 16) are the same composite:
+    // thin rod plus a face-cap at the tip. rod widths: 6.5 and 6.
+    for (id, rod_tex, ball_tex, rod_w, rod_h) in [
+        (15u32, "rod_01_001.png", "rod_ball_01_001.png", 6.5f32, 42.0f32),
+        (16u32, "rod_02_001.png", "rod_ball_02_001.png", 6.0f32, 26.5f32),
+    ] {
+        let mut rod = sprite(rod_tex, "base", rod_w, rod_h);
+        let mut ball = sprite(ball_tex, "base", rod_w, rod_w);
+        ball.sx = rod_w / 30.0;
+        ball.sy = rod_w / 30.0;
+        ball.y = rod_h * 0.5 - rod_w * 0.5;
+        ball.x = -rod_w * 0.5;
+        rod.x = -rod_w * 0.5;
+        rod.y = -rod_h * 0.5;
+        visuals.insert(id, ObjectVisuals {
+            texture_name: ball_tex.to_string(),
+            color_channel: Some("base".to_string()),
+            sprites: vec![ball, rod],
+            default_z_layer: 1,
+            default_z_order: -6,
+            default_primary_channel: 1004,
+            default_secondary_channel: -1,
+            fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
+        });
+    }
 }
 
 fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVisuals>, String> {
