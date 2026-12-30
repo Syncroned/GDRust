@@ -1,0 +1,8 @@
+{
+  "level": "stereo-madness",
+  "note": "Greedy auto-searched press chain surviving to x5906/tick4620 in-engine. Taps are 8-tick holds. Use with: gdrt simulate --presses $(cat | jq -r .presses_csv) or tools/replay_real_game.py for the live binary.",
+  "survives_to_tick": 4620,
+  "survives_to_x": 5906,
+  "presses": [350, 696, 1053, 1140, 1233, 1782, 1879, 2127, 2292, 2463, 2662, 2856, 2942, 3035, 3128, 3220, 3312, 3497, 3685, 4083, 4187, 4438],
+  "presses_csv": "350,696,1053,1140,1233,1782,1879,2127,2292,2463,2662,2856,2942,3035,3128,3220,3312,3497,3685,4083,4187,4438"
+}

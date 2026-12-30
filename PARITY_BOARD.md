@@ -204,3 +204,7 @@ is now validated against the live binary, not just the oracle slice. The
 earlier double-spike divergence is therefore most likely press-alignment noise,
 downgrading the spike-tolerance concern; the memory-scan trajectory infra
 remains the rigorous resolution path.
+
+### Validation assets
+
+- `tools/sm_input_script.json` — 22-press chain surviving to x5906 (tick 4620, ~40% of SM incl. the first ship-portal region) in-engine. Extend deeper with the same greedy search; replay in the real binary once memory-scan trajectory reading lands.
