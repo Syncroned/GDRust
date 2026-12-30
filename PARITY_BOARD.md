@@ -30,8 +30,11 @@ Push to main directly. Never stop to ask; work nonstop.
 - Horizontal movement function full x64 transcription
 
 ### PARTIAL
-- Slope collision: crest/exit oscillation cadence imperfect; top-strip ground
-  behavior transcribed but not integrated. See RESEARCH.md "strip collision" section.
+- Slope collision: crest cap-microfall cadence + post-crest strip ride PORTED
+  and oracle-matched (steep fixture to tick 105/180); velocity-direction-relative
+  slide-back PORTED (release fixture to 176/180); opposing-force now
+  velocity-toward-uphill gated. Residuals: ~0.01-unit flat-ride drift,
+  below-ground-line floor handoff, mirrored-entry first-contact (t47).
 - Mismatched-orientation slope contact: fatal implemented, but oracle evidence
   contradictory (swing survives) — airborne players currently exempted.
 - Crest-exit launch timing: formula pinned (|tan(angle)*vx|*1.1 platformer,
@@ -98,10 +101,12 @@ Push to main directly. Never stop to ask; work nonstop.
    the x1005/x1455 spikes — block edge verification still open but deprioritized.
 2. ~~BUBBLE TIMING~~ DONE: frame-counted real deaths — expansion 0.38s, hold,
    fast collapse, lifetime 0.6s, peak opacity 0.55 translucent. Committed.
-3. SLOPE STRIP PORT (physics critical path): memory-read tracing of x64 slice
-   during oracle ascent; integrate collidedWithSlopeInternal transcription.
-   Full step list in RESEARCH.md. This is the single biggest physics blocker.
-4. Crest-exit launch intra-tick velocity timing, then crest oscillation cadence.
+3. SLOPE STRIP PORT (physics critical path): substantially advanced — the
+   microfall cadence, crest strip ride and slide-back all now oracle-matched
+   (see PHYSICS section). Remaining: side strips (wall-pin response), the
+   ~0.01 flat-ride drift, below-floor handoff, mirrored entry first-contact.
+4. Crest-exit launch intra-tick velocity timing, then the shallow-launch
+   boundary (steep regime >= 40 deg now discriminated).
 5. Animated object frames verification: find levels with animated objects early
    (check animations.json ids vs level object ids), render, compare.
 
