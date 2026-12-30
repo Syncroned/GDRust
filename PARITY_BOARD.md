@@ -507,6 +507,23 @@ SESSION HANDOFF 10 (final):
   Note the green measured (79,149,33) is muted — consistent with additive
   glow over dark-purple bg, not full bright green.
 
+SESSION HANDOFF 11 (context redline):
+- CONTROL TEST DONE: spike_01 extracts correctly (maxalpha 255, rgb 105) with
+  unflipped coords — extraction method correct. square_05 is GENUINELY a
+  black-rgb, faint texture (max alpha 101/255, rgb exactly 0). Therefore:
+  (1) our renderer's dark-navy rendering is EXPLAINED — semi-transparent
+  black over blue bg = dark navy — the renderer is faithful to a multiply
+  pipeline; (2) the real game's green dots PROVE the original does NOT
+  multiply rgb for these sprites — the alpha pattern is the only information
+  in the texture, so the original must REPLACE the rgb with the channel
+  color (alpha-mask semantics) for this sprite class, likely the
+  colorType/detail sprite path, possibly additive. ACTIONABLE IMPLEMENTATION:
+  detect sprites whose texture rgb is uniformly near-black and render them as
+  alpha-masks filled with the resolved channel color (test additive vs
+  normal-over against real captures — the measured muted green (79,149,33)
+  over dark purple bg constrains the blend). Verify visually against
+  real_portal.png.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
