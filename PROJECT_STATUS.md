@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 ## Current state
 
@@ -184,3 +184,21 @@ so the multiply math matches cocos2d byte-space exactly; the bg brightness gap i
 therefore in the effective channel color, not the pipeline — see VISUAL_PARITY.md.
 Known issue: large levels (Rainbow Gun, 79k objects) take >25s to reach the window
 in the player — compose_statics startup cost needs profiling/optimization.
+
+## 2026-12-30 addendum — live-game visual calibration round
+
+- Corrected a session-long measurement error (mislabeled window size) and
+  confirmed the fixed 360-unit visible-height camera against the real
+  fullscreen game: cube measurement gives 5.33 px/unit x 360 = 1920px
+  exactly. Player horizontal screen position matches within 1px of 2560.
+- Death explosion shockwave bubble, motion-streak ribbon and corrected
+  fragment proportions implemented in both renderers, each visually fitted
+  against live 2.2091 captures; interactive player verified live.
+- First live-game physics validation: no-input Back on Track behavior
+  (pad arc over first spikes, death at x=705 spike pair) matches between
+  the real binary and the sim.
+- Static compositing side-by-sides for Stereo Madness and Back on Track
+  now match closely: palette within ~5%, mosaic scale/structure, spike
+  glow, ground composition, cube appearance.
+- Deep-level real captures (past the first no-input death) remain
+  unmined; scripted input timing is the documented approach.
