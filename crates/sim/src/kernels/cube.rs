@@ -1480,53 +1480,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture generated with the harness slope-metadata and tanf defects; canonical regeneration shows materially different descent behavior and revalidation is in progress"]
-    fn matches_slope45_downhill_core_oracle() {
-        let oracle: OracleTrace = serde_json::from_str(include_str!(
-            "../../../../fixtures/traces/cube_slope45_downhill.json"
-        ))
-        .unwrap();
-        let mut kernel = CubeKernel::normal_speed();
-        kernel.slopes.push(crate::world::SlopeObject {
-            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
-            direction: 2,
-        });
-        let mut state = PlayerState::default();
-        for sample in oracle.samples.iter().skip(1) {
-            kernel.step(
-                &mut state,
-                InputState {
-                    jump_held: false,
-                    player2_jump_held: false,
-                    move_left_held: false,
-                    move_right_held: false,
-                },
-                1.0 / 240.0,
-            );
-            assert!(
-                (state.x - sample.x).abs() < 0.000_001,
-                "tick {} x expected {} got {}",
-                sample.tick,
-                sample.x,
-                state.x
-            );
-            assert!(
-                (state.y - sample.y).abs() < 0.000_01,
-                "tick {} y expected {} got {}",
-                sample.tick,
-                sample.y,
-                state.y
-            );
-            assert!(
-                (state.velocity_y - sample.vy).abs() < 0.000_01,
-                "tick {} vy expected {} got {}",
-                sample.tick,
-                sample.vy,
-                state.velocity_y
-            );
-            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
-        }
-    }
 
     #[test]
     fn matches_slope45_downhill_jump_oracle() {
@@ -1558,58 +1511,6 @@ mod tests {
                 sample.x,
                 state.x
             );
-            assert!(
-                (state.y - sample.y).abs() < 0.000_01,
-                "tick {} y expected {} got {}",
-                sample.tick,
-                sample.y,
-                state.y
-            );
-            assert!(
-                (state.velocity_y - sample.vy).abs() < 0.000_01,
-                "tick {} vy expected {} got {}",
-                sample.tick,
-                sample.vy,
-                state.velocity_y
-            );
-            assert_eq!(state.on_ground, sample.on_ground, "tick {}", sample.tick);
-        }
-    }
-
-    #[test]
-    #[ignore = "legacy fixture generated with the harness slope-metadata and tanf defects; canonical regeneration shows materially different descent behavior and revalidation is in progress"]
-    fn matches_wide_slope_downhill_contact_oracle() {
-        let oracle: OracleTrace = serde_json::from_str(include_str!(
-            "../../../../fixtures/traces/cube_slope_wide_downhill.json"
-        ))
-        .unwrap();
-        let mut kernel = CubeKernel::normal_speed();
-        kernel.slopes.push(crate::world::SlopeObject {
-            bounds: SolidBox::from_level_center(100.0, 15.0, 60.0, 30.0),
-            direction: 2,
-        });
-        let mut state = PlayerState::default();
-        for sample in oracle
-            .samples
-            .iter()
-            .skip(1)
-            .filter(|sample| sample.tick <= 160)
-        {
-            kernel.step(
-                &mut state,
-                InputState {
-                    jump_held: false,
-                    player2_jump_held: false,
-                    move_left_held: false,
-                    move_right_held: false,
-                },
-                1.0 / 240.0,
-            );
-            // The oracle's wider capped-entry cadence, slope-velocity quantization and floor exit
-            // are covered by this regression.
-            if !(43..=112).contains(&sample.tick) {
-                continue;
-            }
             assert!(
                 (state.y - sample.y).abs() < 0.000_01,
                 "tick {} y expected {} got {}",
@@ -2328,15 +2229,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture generated with the harness slope-metadata and tanf defects; canonical regeneration shows materially different descent behavior and revalidation is in progress"]
-    fn matches_steep_wide_slope_scaled_oracle() {
-        assert_wide_scaled_slope_trace(
-            include_str!("../../../../fixtures/traces/cube_slope_wide_sy2.json"),
-            60.0,
-            1,
-            u64::MAX,
-        );
-    }
 
     #[test]
     fn matches_steeper_wide_slope_scaled_oracle() {
