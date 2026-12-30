@@ -208,3 +208,23 @@ remains the rigorous resolution path.
 ### Validation assets
 
 - `tools/sm_input_script.json` — 22-press chain surviving to x5906 (tick 4620, ~40% of SM incl. the first ship-portal region) in-engine. Extend deeper with the same greedy search; replay in the real binary once memory-scan trajectory reading lands.
+
+### Replay deep-dive outcome (final 2025-12-30 segment note)
+
+The 22-press deep replay runs execute in the real game but per-frame timing
+archaeology has hit its noise floor: bright-pixel death detection gives false
+positives (particle clusters), and restart-alignment uncertainty (~±0.1s)
+shifts all presses enough to make death-timing arithmetic inconclusive past
+the first few obstacles. POSITION-level ground truth is required, which means
+the memory-scan trajectory reader is now clearly the #1 infrastructure item:
+
+DESIGN (validated feasible): ptrace-scan the live Wine process for the player
+x-position (smoothly increasing float/double, resets to ~0 on respawn, y ~105
+on ground). Converge candidates over 2-3 scan passes across a respawn. Then
+sample x/y at 60Hz during scripted runs → exact real-game trajectories,
+comparable to sim traces tick-for-tick. Oracle struct offsets (player+0x3C8
+region) cross-check the layout. This unblocks: exact spike-tolerance windows,
+slope behavior validation, ship-section physics, everything.
+
+Until then, treat held-input and single-jump validations (both PASS) as the
+authoritative physics evidence; press-chain comparisons are advisory only.
