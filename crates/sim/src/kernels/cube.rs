@@ -2871,6 +2871,91 @@ mod platformer_slope_tests {
     }
 
     #[test]
+    fn matches_classic_slope45_downhill_jump_canonical_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/classic_cube_slope45_downhill_jump_canonical.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 2,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for (index, sample) in oracle.samples.iter().enumerate().skip(1) {
+            let jump_held = (56..=100).contains(&(index as u64));
+            kernel.step(
+                &mut state,
+                InputState {
+                    jump_held,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_001,
+                "tick {} x expected {} got {}",
+                index,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                index,
+                sample.y,
+                state.y
+            );
+        }
+    }
+
+    #[test]
+    fn matches_classic_slope45_downhill_canonical_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/classic_cube_slope45_downhill_canonical.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 2,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for (index, sample) in oracle.samples.iter().enumerate().skip(1) {
+            kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+            assert!(
+                (state.x - sample.x).abs() < 0.000_001,
+                "tick {} x expected {} got {}",
+                index,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_01,
+                "tick {} y expected {} got {}",
+                index,
+                sample.y,
+                state.y
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                index
+            );
+        }
+    }
+
+    #[test]
     fn matches_classic_slope_upslope_canonical_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/classic_cube_slope_upslope_canonical.json"
