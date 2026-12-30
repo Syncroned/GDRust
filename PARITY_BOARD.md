@@ -214,8 +214,19 @@ Remaining precise residuals:
    ~0.01 flat-ride drift, below-floor handoff, mirrored entry first-contact.
 4. Crest-exit launch intra-tick velocity timing, then the shallow-launch
    boundary (steep regime >= 40 deg now discriminated).
-5. Animated object frames verification: find levels with animated objects early
-   (check animations.json ids vs level object ids), render, compare.
+5. Animated object frames verification: SCAN DONE (tools: cargo run -p gdrt
+   --example scan_anim). Findings: object 142 = secret coin (4-frame rotation,
+   delay 0.115s, looped, negative key -142 = the "_b" detail variant) is in
+   EVERY official level; fingerdash/deadlocked/dash/geometrical-dominator have
+   rich animated sets (920/921/923/924/1050/1516...). Pipeline is wired:
+   render_level.rs:770 resolves object id -> animation -> frame_for(texture,
+   ticks/240). OPEN verification questions: (a) is the animation clock global
+   level time or per-object spawn time? (b) do all coins animate in sync or
+   with per-object random offsets? (c) is frame 0 correct at tick 0?
+   NEXT STEP: find first SM coin x position (objects cmd, id 142), use
+   replay_real_game.py chain to survive there with frame captures, render the
+   sim frame at the same tick, compare coin rotation frame. If clocks diverge,
+   capture the same coin at multiple ticks to derive the true clock rule.
 
 ## KEY FACTS (always true, don't rediscover)
 - Real game: fullscreen 2560x1920 at 0,0, window id 0x03e00003 (may change on
