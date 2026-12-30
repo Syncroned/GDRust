@@ -269,3 +269,16 @@ v4, death-explosion frame, pause fully dismissed):
   keys navigate the level select; Enter starts the level. xdotool click
   coordinates are unreliable for small buttons (input coordinate shift vs
   capture pixels unresolved); keyboard input is reliable.
+
+## 2026-12-30 — Hue mystery SOLVED: legacy color triggers
+
+- Stereo Madness contains 7 legacy bg color triggers (id 29); the first at
+  x=135 fades bg from the start blue (40,62,255) to violet (158,3,255) over
+  10s. All real-gameplay measurements showing red>green violet were of the
+  TRIGGERED color — no inversion ever existed. Implemented ids 29-32 as
+  color triggers targeting fixed channels (1000/1001/1002/1004) with the
+  modern trigger key layout (7/8/9 rgb, 10 duration, 11 blend).
+- Post-fix measurements: SM mid-screen mine (47,40,198) vs real (52,38,200)
+  — near-exact. BT exact as noted above. Residual vertical-gradient
+  differences (top of screen darker in mine) point to tile vertical
+  alignment/gradient curve as the next refinement.
