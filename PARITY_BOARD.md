@@ -152,6 +152,32 @@ CLICK-THROUGH TRAP: the same click also triggers the play button beneath;
 navigate back with arrow (127,122) after. Main-menu editor hammer (1866,906),
 CREATE (415,530), NEW button (2396,1766), level-info edit hammer (782,1094),
 editor exit arrow (132,118). Use mousedown/mouseup with 100ms+ gap; single-step.
+INJECTION ARCHITECTURE MAPPED (2026-12-30 evening segment, extensive probing):
+- 2.2091 stores levels as individual .gdlvl files: base64url(gzip(plist XML))
+  with keys kCEK/k2/k4/k5/k101/k13/k21/k16/k80/k156/k50/k48/kI1/kI2/kI3/kI6/
+  k126. k126 is a 16-char alphanumeric level id embedded in the filename
+  `<name>_<k126>.gdlvl`.
+- The game scans ALL *.gdlvl in AppData/Local/GeometryDash at boot (proven:
+  injected files get re-serialized at boot with content preserved), dedups by
+  k126 (a duplicate autosave_ copy was DELETED at boot), and renames
+  autosave files to `_recovered` after consuming them.
+- My Levels displays NONE of the scanned/injected levels regardless of:
+  dat presence, k126 linkage between dat entries and files, exact-clone
+  content, or autosave filename prefix. Only the in-session-created
+  recovery entry ever displayed ("Unnamed 0 Autosave" with VIEW button).
+- Injecting test-level content INTO the autosave file made the entry
+  disappear entirely (file consumed+deleted at boot, level nowhere).
+- ROOT CAUSE (high confidence): CCGameManager.dat IS NEVER CREATED — it
+  exists nowhere in the wine prefix after many boots. The local profile
+  never initializes, so the level manager has no owner context for display.
+  The crack is a steamunlocked repack (steam_settings emu, account "Cro",
+  appid 322170) — on Windows saves work, so this is wine-specific.
+- .gdlvl/file WRITES do work under wine (autosaves + reserialization),
+  so the CCGameManager.dat creation failure is specific, not generic IO.
+NEXT AVENUES: (a) hand-craft minimal CCGameManager.dat (format unknown,
+needs binary analysis); (b) trace the exact save-write path in x64 disasm
+for the failure point; (c) give the editor-created level flow one more
+careful GUI pass watching for a save-confirmation dialog.
 THEORY worth testing next: GD may not display file-loaded levels because
 CCGameManager.dat never initializes (no local user) — or the wine file-write
 failure (NtLockFile unimplemented) breaks the save system wholesale.
