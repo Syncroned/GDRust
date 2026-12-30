@@ -892,6 +892,26 @@ impl PlayApp {
                                 .copied()
                                 .unwrap_or(1.0) as f32
                     }) * scene_object.area_opacity as f32;
+                    let detail = sprite.role == "detail";
+                    let group_pulses: Vec<&gd_sim::PulseEffect> = scene_object
+                        .groups
+                        .iter()
+                        .flat_map(|group| {
+                            self.trigger_runtime.pulses.iter().filter(move |pulse| {
+                                pulse.is_group
+                                    && pulse.target == *group
+                                    && pulse.progress() > 0.0
+                            })
+                        })
+                        .collect();
+                    instance.tint =
+                        crate::render_level::apply_group_pulses(instance.tint, detail, &group_pulses);
+                    instance.tint = crate::render_level::apply_area_tints(
+                        instance.tint,
+                        detail,
+                        &scene_object.area_tints,
+                        &color_channels,
+                    );
                     instance.tint[3] *= dynamic_opacity;
                 }
                 instances.push(instance);

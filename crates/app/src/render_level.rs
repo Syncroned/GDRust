@@ -52,7 +52,7 @@ fn scaled_hsv(adjust: HsvAdjust, progress: f64) -> HsvAdjust {
     }
 }
 
-fn pulse_rgb(rgb: [f32; 3], pulse: &PulseEffect) -> [f32; 3] {
+pub(crate) fn pulse_rgb(rgb: [f32; 3], pulse: &PulseEffect) -> [f32; 3] {
     let progress = pulse.progress();
     if let Some(adjust) = pulse.hsv {
         let adjust = if pulse.hsv_scaled {
@@ -78,7 +78,7 @@ fn pulse_rgb(rgb: [f32; 3], pulse: &PulseEffect) -> [f32; 3] {
     }
 }
 
-fn apply_group_pulses(mut rgba: [f32; 4], detail: bool, pulses: &[&PulseEffect]) -> [f32; 4] {
+pub(crate) fn apply_group_pulses(mut rgba: [f32; 4], detail: bool, pulses: &[&PulseEffect]) -> [f32; 4] {
     for pulse in pulses {
         if (pulse.main_only && detail) || (pulse.detail_only && !detail) {
             continue;
@@ -91,7 +91,7 @@ fn apply_group_pulses(mut rgba: [f32; 4], detail: bool, pulses: &[&PulseEffect])
     rgba
 }
 
-fn apply_area_tints(
+pub(crate) fn apply_area_tints(
     mut rgba: [f32; 4],
     detail: bool,
     tints: &[AreaTintState],
