@@ -23,6 +23,7 @@ pub struct PlatformerMotion {
     slope_angle_radians: f64,
     slope_contact_a: bool,
     slope_contact_b: bool,
+    slope_mirrored: bool,
     slope_cap_exempt: bool,
     terminal_boost: f64,
     terminal_boost_active: bool,
@@ -48,6 +49,7 @@ impl Default for PlatformerMotion {
             slope_angle_radians: 0.0,
             slope_contact_a: false,
             slope_contact_b: false,
+            slope_mirrored: false,
             slope_cap_exempt: false,
             terminal_boost: 0.0,
             terminal_boost_active: false,
@@ -149,6 +151,7 @@ impl PlatformerMotion {
         contact_a: bool,
         contact_b: bool,
         cap_exempt: bool,
+        mirrored: bool,
     ) {
         self.slope_contact_active = active;
         if angle_radians != 0.0 {
@@ -157,6 +160,7 @@ impl PlatformerMotion {
         self.slope_contact_a = contact_a;
         self.slope_contact_b = contact_b;
         self.slope_cap_exempt = cap_exempt;
+        self.slope_mirrored = mirrored;
     }
 
     /// Implements the original slope-exit handoff: a positive terminal boost accumulator
@@ -319,10 +323,12 @@ impl PlatformerMotion {
         let mut execute_slope_force = false;
         let mut slope_force_sign = 0.0;
         if self.slope_contact_a {
-            slope_force_sign = -1.0;
+            // Force direction is downhill-relative: an ascending-right slope
+            // pushes toward -x, its horizontal mirror toward +x.
+            slope_force_sign = if self.slope_mirrored { 1.0 } else { -1.0 };
             execute_slope_force = !left_held || (self.slope_contact_b && !right_held);
         } else if self.slope_contact_b {
-            slope_force_sign = 1.0;
+            slope_force_sign = if self.slope_mirrored { -1.0 } else { 1.0 };
             execute_slope_force = !right_held;
         }
         // Canonical corrected-harness traces show no slope force at all below 40
@@ -341,8 +347,18 @@ impl PlatformerMotion {
             if state.mode == crate::GameMode::Ship {
                 slope_force *= 0.699_999_988;
             }
-            let opposing_contact = (self.slope_contact_a && self.x_velocity_per_frame > 0.0)
-                || (self.slope_contact_b && self.x_velocity_per_frame < 0.0);
+            // Opposing force requires motion toward the slope's uphill side —
+            // velocity-direction-relative, matching goingLeft in the original.
+            // Downhill traversal (e.g. the post-reversal slide-back) receives only
+            // the baseline angle-scaled force; the canonical release fixture's
+            // -0.0255/frame slide acceleration matches that baseline exactly.
+            let moving_uphill = if self.slope_mirrored {
+                self.x_velocity_per_frame < 0.0
+            } else {
+                self.x_velocity_per_frame > 0.0
+            };
+            let opposing_contact = (self.slope_contact_a || self.slope_contact_b)
+                && moving_uphill;
             if opposing_contact {
                 let mut multiplier = angle_factor * 0.699_999_988 + 1.350_000_02;
                 match state.mode {

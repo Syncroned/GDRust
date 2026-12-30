@@ -61,6 +61,8 @@ pub struct CubeKernel {
     platformer_slope_contact_a: bool,
     platformer_slope_contact_b: bool,
     platformer_slope_cap_exempt: bool,
+    platformer_slope_mirrored: bool,
+    platformer_slope_latched_last: bool,
     platformer_slope_separation_applied: bool,
     platformer_slope_coyote_active: bool,
     current_slope_top: f64,
@@ -117,6 +119,8 @@ impl CubeKernel {
             platformer_slope_contact_a: false,
             platformer_slope_contact_b: false,
             platformer_slope_cap_exempt: false,
+            platformer_slope_mirrored: false,
+            platformer_slope_latched_last: false,
             platformer_slope_separation_applied: false,
             platformer_slope_coyote_active: false,
             current_slope_top: 0.0,
@@ -626,18 +630,24 @@ impl CubeKernel {
                             let gap = y_local - target_local;
                             if gap >= 0.0 {
                                 gap < 4.0
-                            } else {
-                                if gap > -4.0 {
-                                    contacted = true;
-                                    contact_a = true;
-                                    contact_b = true;
-                                    contact_angle = f64::from(effective_angle);
-                                    self.platformer_slope_ascending = false;
-                                    self.last_slope_target = target_world;
-                                    self.current_slope_top = slope.bounds.top;
-                                    self.current_slope_left = slope.bounds.left;
-                                }
+                            } else if gap > -4.0 && self.platformer_slope_ascending {
+                                // The reversal-transition tick only: while the
+                                // ascending latch is still set the surface lifts
+                                // are suppressed — the player keeps ground and
+                                // slope engagement but presents NO contact flags
+                                // (flat release friction applies) and gravity
+                                // accumulates for one tick. The following ticks
+                                // snap normally (canonical release t84 vs t85+).
+                                contacted = true;
+                                self.platformer_slope_mirrored = slope.mirrored_horizontal();
+                                contact_angle = f64::from(effective_angle);
+                                self.platformer_slope_ascending = false;
+                                self.last_slope_target = target_world;
+                                self.current_slope_top = slope.bounds.top;
+                                self.current_slope_left = slope.bounds.left;
                                 false
+                            } else {
+                                gap > -4.0
                             }
                         }
                     } else {
@@ -681,6 +691,7 @@ impl CubeKernel {
                     state.velocity_x = self.platformer_motion.x_velocity_per_frame * 60.0;
                 }
                 self.platformer_slope_engaged = true;
+                self.platformer_slope_latched_last = false;
                 state.y = target_world;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
@@ -711,6 +722,7 @@ impl CubeKernel {
                 } else {
                     positive_motion
                 };
+                self.platformer_slope_mirrored = slope.mirrored_horizontal();
                 self.last_slope_target = target_world;
                 self.current_slope_top = slope.bounds.top;
                 self.current_slope_left = slope.bounds.left;
@@ -1010,6 +1022,7 @@ impl PhysicsKernel for CubeKernel {
                 self.platformer_slope_contact_a,
                 self.platformer_slope_contact_b,
                 self.platformer_slope_cap_exempt,
+                self.platformer_slope_mirrored,
             );
             self.platformer_motion
                 .step(state, input, dt_seconds, self.speed_units_per_second);
@@ -2644,7 +2657,7 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "canonical release matches through tick 83; the post-reversal slide-back-down mechanics (velocity-direction-relative slopeUphill inversion) are not yet ported"]
+    #[ignore = "canonical release matches through tick 176; the residual is the floor-boundary handoff when the slope face dips below the ground line (oracle rides the face to y101 before the floor re-clamps)"]
     fn matches_platformer_slope_release_oracle() {
         assert_platformer_slope_trace_released(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_release_canonical.json"),
