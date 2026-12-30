@@ -297,6 +297,13 @@ Ceiling/rotated validation requires the real-game memory-trace path), matches_pl
 
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
+0. ~~WAVE-SLOPE CRUSH DEATH~~ DONE (2026-12-30 evening): floor-pinned wave
+   dies exactly when the slope surface at the outer-box leading edge reaches
+   inner.bottom (support-snap landing rejected, floor pin prevents escape).
+   All 7 noncube ascending slope traces oracle-exact, test un-ignored, suite
+   312 green / 2 ignored. Session-segment note: context saturated again —
+   next segment continues from item 3 (strip-port remnants).
+
 1. ~~DEEP-LEVEL CAPTURE MINING~~ DONE-ish: fullscreen scripted runs captured
    (/tmp/deep3). Ground region, floor line, spike glow, drag particles, streak
    all verified matching. Blocks x1515+ never entered frame before death at
