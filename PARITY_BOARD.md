@@ -61,7 +61,6 @@ Push to main directly. Never stop to ask; work nonstop.
 - Interactive windowed player (`gdrt play`) with all above, 240Hz kernel
 
 ### PARTIAL
-- Bubble expansion timing/expansion profile approximate (real timing unpinned).
 - Explosion particle sizes slightly larger/brighter than real.
 - Color saturation ~5-7% bright in bright mosaic regions, unexplained.
 
@@ -93,15 +92,12 @@ Push to main directly. Never stop to ask; work nonstop.
 
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
-1. DEEP-LEVEL CAPTURE MINING: get real gameplay footage past x=1005 in Stereo
-   Madness. Approach: practice mode OR scripted space-presses timed to attempt
-   cadence (jump window ~0.15s before spike; first spike x=525 at tick ~391).
-   Record with: ffmpeg -f x11grab -video_size 1280x720 -i :0.0+640,600 -framerate 15
-   (game is fullscreen 2560x1920 at 0,0; gameplay is in the CENTER region).
-   Then compare block/edge rendering at x=1005+ and fix discrepancies.
-2. BUBBLE TIMING: pin real bubble expansion profile by counting frames in
-   recorded death sequences (15fps captures in /tmp/smframes or re-record);
-   adjust BUBBLE_EXPAND_SECONDS/BUBBLE_MAX_RADIUS in crates/render/src/explosion.rs.
+1. ~~DEEP-LEVEL CAPTURE MINING~~ DONE-ish: fullscreen scripted runs captured
+   (/tmp/deep3). Ground region, floor line, spike glow, drag particles, streak
+   all verified matching. Blocks x1515+ never entered frame before death at
+   the x1005/x1455 spikes — block edge verification still open but deprioritized.
+2. ~~BUBBLE TIMING~~ DONE: frame-counted real deaths — expansion 0.38s, hold,
+   fast collapse, lifetime 0.6s, peak opacity 0.55 translucent. Committed.
 3. SLOPE STRIP PORT (physics critical path): memory-read tracing of x64 slice
    during oracle ascent; integrate collidedWithSlopeInternal transcription.
    Full step list in RESEARCH.md. This is the single biggest physics blocker.
