@@ -173,3 +173,21 @@ ALSO QUEUED:
 - Extend press-chain auto-search past tick 3000 (sim-side) once tolerance question resolves.
 - Saw/gear continuous rotation not yet implemented (visual-only, no metadata — needs rate measurement from real captures).
 - Motion streak still slightly too prominent vs real game.
+
+### Visual verification pass (2025-12-30 late segment)
+
+DONE: motion streak toned to real-game subtlety (alpha 0.18, height 7) in both
+renderers; fresh 2560x1920 SM render verified against real capture — cube icon,
+position, streak, ground line, mosaic palette all match closely.
+
+OBSERVED residual (small): trailing drag particles render pale green/white in
+my engine but cyan-blue in the real capture — particle color source needs
+rechecking against the plist color composition.
+
+STILL MISSING (next segment, heavy infrastructure, designs documented above):
+- memory-scan trajectory reading from the live game (ptrace) — replaces flaky
+  pixel archaeology with exact position ground truth; enables decisive
+  spike-tolerance and full-trajectory validation
+- custom flat test level injection (needs CCLocalLevels2.dat write path)
+- saw continuous rotation (rate unmeasured — no saws in early SM captures)
+- slope strip-port integration stages (RESEARCH.md)
