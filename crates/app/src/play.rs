@@ -18,6 +18,7 @@ use gd_render::assets::{
 };
 use gd_render::particles::{ParticleEmitter, load_particle_spec, strong_color};
 use gd_render::sprites::{SpriteInstance, SpriteRenderer, SpriteTextureId};
+use gd_render::zorder::object_depths;
 use gd_render::CameraStateLike;
 use gd_sim::{
     FollowCamera, GameplayKernel, InputState, PhysicsKernel, PlayerState, StaticLevelCollision,
@@ -49,6 +50,7 @@ struct Gpu {
 
 struct StaticSprite {
     depth: i32,
+    z_order: i32,
     instance: SpriteInstance,
     object_index: usize,
     role: String,
@@ -277,6 +279,7 @@ impl PlayApp {
         };
         let mut statics = Vec::new();
         let mut texture_cache = std::mem::take(&mut self.texture_cache);
+        let color_channels = crate::render_level::level_color_channels(&self.trigger_runtime);
         for (object_index, object) in resources.package.level.objects.iter().enumerate() {
             let Some(id) = object.id() else { continue };
             let Some(visual) = resources.visuals.get(&(id as u32)) else {
@@ -318,6 +321,22 @@ impl PlayApp {
                 .unwrap_or(1.0)
                 * scale;
             let rotation_delta = object.rotation_delta_degrees();
+            let primary_channel =
+                crate::render_level::object_channel(object, "21", visual.default_primary_channel);
+            let secondary_channel = crate::render_level::object_channel(
+                object,
+                "22",
+                visual.default_secondary_channel,
+            );
+            let has_detail = visual.sprites.iter().any(|part| part.role == "detail");
+            let primary_blend = color_channels
+                .get(&primary_channel)
+                .is_some_and(|channel| channel.blend);
+            let detail_blend = color_channels
+                .get(&secondary_channel)
+                .is_some_and(|channel| channel.blend);
+            let (main_depth, detail_depth) =
+                object_depths(id as u32, z_layer, primary_blend, has_detail, detail_blend);
             for part in &visual.sprites {
                 if part.role == "glow" && object.get("96") == Some("1") {
                     continue;
@@ -334,7 +353,12 @@ impl PlayApp {
                             .upload_texture(&gpu.device, &gpu.queue, frame)
                     });
                 let additive = part.role == "glow";
-                let depth = z_layer * 100 + z_order + if additive { 1 } else { 0 };
+                let detail = part.role == "detail";
+                let depth = if detail {
+                    detail_depth.unwrap_or(main_depth)
+                } else {
+                    main_depth
+                };
                 let composed_flip_x = flip_x ^ part.flip_x;
                 let composed_flip_y = flip_y ^ part.flip_y;
                 let placement_off_x = if composed_flip_x { -part.off[0] } else { part.off[0] };
@@ -352,6 +376,7 @@ impl PlayApp {
                 statics.push(StaticSprite {
                     object_index,
                     role: part.role.clone(),
+                    z_order,
                     ordinal: object.ordinal,
                     static_width: frame_width * scale_x_key.abs() * part.sx.abs(),
                     static_height: frame_height * scale_y_key.abs() * part.sy.abs(),
@@ -375,7 +400,7 @@ impl PlayApp {
                 });
             }
         }
-        statics.sort_by_key(|sprite| sprite.depth);
+        statics.sort_by_key(|sprite| (sprite.depth, sprite.z_order, sprite.ordinal));
         self.statics = statics;
 
         // Environment textures.

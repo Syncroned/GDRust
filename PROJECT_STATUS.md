@@ -153,3 +153,20 @@ correctly and load: Stereo Madness is 2291 objects / 19 triggers. Legacy
 pre-2.0 color headers (`kS29`–`kS38`) are now parsed, fixing classic-level
 palettes. Real 2.2091 gameplay capture under Wine achieved for direct
 visual comparison. Commit `4cbd684`.
+
+## Real-game automation findings (2026-12-30)
+
+- Geometry Dash 2.2091 runs under Wine fullscreen; x11grab/ffmpeg capture works.
+- Input coordinate mapping: clicks use exact real screen coordinates; the x11grab
+  framebuffer capture is SHIFTED approximately +290px vertically relative to real
+  input space (real_y = capture_scaled_y * scale + 290 at 2560x1920).
+- Menu path: NOTICE dismiss (click anywhere in dialog) -> main menu play triangle ->
+  level-select carousel -> the big play banner at top center enters the level
+  (real click position ~(1280, 400)). Keyboard Left/Right arrows navigate the carousel.
+- **Official level files are integrity-checked**: ANY modification to Resources/levels/N.txt
+  (even removing one object, correct gzip level 6 + base64 padding) makes the level
+  fail to load and bounce back to the menu. Hazard-stripping official levels is NOT viable.
+- The cracked/Goldberg build does not persist CCGameManager2.dat/CCLocalLevels.dat anywhere
+  on disk (no save files written), so save-file level injection needs the file created from scratch.
+- Open path for deep-level reference capture: custom-level injection (format documented in
+  community), memory patching for invincibility, or practice-mode progression.
