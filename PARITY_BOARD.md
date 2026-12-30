@@ -297,6 +297,41 @@ Ceiling/rotated validation requires the real-game memory-trace path), matches_pl
 
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
+SESSION HANDOFF (2026-12-30 evening segment 2) — REAL-GAME MEMORY-VALIDATED
+PHYSICS BREAKTHROUGH: the memory-scan trajectory infrastructure (tools/real_traj.py,
+tools/replay_mem_sync.py) is now FULLY OPERATIONAL and hardened:
+- ptrace memory reading works via passwordless sudo; addresses re-resolve by
+  scan each run. CRITICAL correctness fix: y-address scan band must be exact
+  grounded 105 (104.9-105.1) — the loose 100-110 band locked onto a non-player
+  lookalike (read 101/109, spurious 1.25x amplitude scale). 175 exact-105
+  copies of the player position exist in memory (cocos node tree duplicates);
+  all validated copies agree.
+- INPUT INJECTION: direct XTEST via python-xlib with wall-clock scheduling.
+  xdotool sequential chains accumulate per-event latency (liftoff drift grew
+  0,+10,+20,+48 units over 4 jumps). XTEST chain: constant +6..+11 unit shift.
+- VALIDATED EXACT vs real binary this segment: cube jump apex 168.84 real vs
+  168.85 sim; x-speed exact; cube+ship trajectories match within +/-4 units
+  median 0.0 over x0-9400 of Stereo Madness with the SAME input chain.
+- Real game survives to x9416 with shift=11 calibration (input latency).
+  Death there is small-input-quantization divergence in ship corridor, not
+  systematic physics error. Methodology caveat: greedy sim chains exploit
+  tick-exact timing; the real game frame-quantizes input (60fps) — chain
+  validation needs slack-aware interpretation.
+- REPLAY RUNBOOK: game must be in-level; run
+  `sudo env PYTHONPATH=/home/ubuntu/.local/lib/python3.10/site-packages
+   DISPLAY=:0.0 XAUTHORITY=/home/ubuntu/.Xauthority python3 -u
+   tools/replay_mem_sync.py shift=11 [script.json] [out.csv]`
+  scan takes ~40s, then it auto-detects a respawn and fires the chain.
+
+CONTINUATION QUEUE:
+A. The editor FULLY WORKS (see below) — build a controlled slope/orb/pad test
+   level in the editor, playtest it, memory-read trajectories: validates the
+   systems the oracle harness CANNOT reach (strip mechanics, rotated/ceiling
+   slopes, wave rest position). Highest value next item.
+B. Extend SM chain past x9416 in sim (greedy), validate deeper in real game.
+C. Reduce input shift calibration (~14-18 total) and quantify per-jump jitter.
+D. Then items 3-5 below.
+
 SESSION HANDOFF (2026-12-30 late-night segment): wave crush death RESOLVED this
 segment -- all 7 noncube ascending slopes oracle-exact, 312 tests green. The
 jump-test 0.005 drift: blanket airborne-ramp fix tried and REVERTED (broke

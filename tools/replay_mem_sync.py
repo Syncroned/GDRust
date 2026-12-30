@@ -45,9 +45,9 @@ while True:
     prev = x; time.sleep(0.002)
 print('respawn detected, starting chain')
 
-# Build the entire key-event timeline as ONE xdotool invocation launched at t0:
-# sleep/keydown/keyup sequence — xdotool-internal sleeps are far more accurate
-# than per-press process spawns (~50-100ms overhead each at 4.17ms/tick scale).
+# Direct XTEST injection with wall-clock scheduling: xdotool's sequential
+# event processing adds per-event latency that accumulates over an 80-event
+# chain (measured liftoff drift growing 0,+10,+20,+48 units by jump 4).
 events = []
 SHIFT = 0.0
 for a in args:
@@ -56,28 +56,28 @@ for tick, dur in presses:
     events.append(((tick - SHIFT) / 240.0, 'keydown'))
     events.append(((tick - SHIFT) / 240.0 + dur / 240.0, 'keyup'))
 events.sort()
-cmds = []
-prev_t = 0.0
-for et, kind in events:
-    dt = et - prev_t
-    if dt > 0.0005:
-        cmds += ['sleep', f'{dt:.4f}']
-    cmds += [kind, 'space']
-    prev_t = et
+from Xlib import X, display as xdisplay
+from Xlib.ext import xtest
+xd = xdisplay.Display()
+kc = xd.keysym_to_keycode(32)  # XK_space
 os.system('xdotool search --name "Geometry Dash" windowactivate 2>/dev/null')
 time.sleep(0.05)
 t0 = time.time()
-subprocess.Popen(['xdotool'] + cmds)
 samples = []
+ei = 0
 deadline = t0 + 60
 while time.time() < deadline:
     now = time.time() - t0
+    while ei < len(events) and events[ei][0] <= now:
+        xtest.fake_input(xd, X.KeyPress if events[ei][1] == 'keydown' else X.KeyRelease, kc)
+        xd.sync()
+        ei += 1
     samples.append((now, rd(XA), rd(YA)))
     x = samples[-1][1]
     if len(samples) > 30 and x < 10 and max(s[1] for s in samples) > 300:
         print(f'player died/respawned at t={now:.2f}s — stopping')
         break
-    time.sleep(0.002)
+    time.sleep(0.0015)
 os.close(mem)
 with open(OUT, 'w') as f:
     f.write('t,x,y\n')
