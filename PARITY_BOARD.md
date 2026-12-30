@@ -690,6 +690,22 @@ SESSION HANDOFF 24 (SM length correction + chain progress):
 - Earlier "99% of SM" claims were wrong — rebase expectations: full SM
   completion is a much longer chain than believed.
 
+SESSION HANDOFF 25 (SM chain frontier x20987 — wall analysis):
+- Chain validated to x20987 (54 presses, cleaned of search bloat).
+  BLOCKER: the double-spike corridor at x20957-21009 — spike rows at y15 AND
+  y105, blocks at y135, chains at y183. Cube dies falling at y124 into the
+  y105 spikes. Structure before it: saw corridor (id40 at x20445-20685),
+  ground spikes x20715/745. Player trajectory: falls from y198 (arc from
+  t15957 hold) onto y105 platform at x20862 (t16070), auto-jumps, apex
+  y171 at x20927, falls into spikes. No orbs/pads in the section — pure
+  jump threading. Greedy single-press search CANNOT crack it (verified:
+  all candidate windows fail). NEEDS: beam search over 2-3 press combos, or
+  understanding the intended arc (likely land on y135 block tops via a
+  differently-timed approach — or thread the narrow gaps between spike
+  columns). The last cube section before ship portal x22935.
+- tools/search_chain_greedy.py params: MAXTICKS=40000, JITTER=(0,) —
+  widen the window/jitter for harder sections.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
