@@ -99,8 +99,11 @@ Live input-scripted replay against the real 2.2091 binary under Wine is WORKING:
 ### MISSING
 - Animated object frames: infrastructure wired (animations.json frame_for) but
   coverage/correctness unverified — no animated objects in early SM/BT to compare.
-- Block/structure edge-outline rendering unverified past x=1005 (needs deep-level
-  real captures — see capture approach below).
+- Violet-zone spike fill tint: real spikes carry the triggered violet-ish channel
+  tint (measured fill ~(150,150,215)) while sim renders pure white (255,255,255) —
+  sim does not apply the object color channel tint to spike textures. Block edge
+  glow also dimmer in sim (93,22,212) vs real (108,36,254) at matched scene.
+  FIRST concrete deep-level divergences from aligned capture comparison (x~1800).
 - Generated-glow exact dilation/blur filter (approximation now).
 - Middleground layer, transition timing.
 - In-level text object rendering verified only statically.
@@ -412,7 +415,16 @@ inner-box leading corner enters the solid triangle (cube t15, wave t17 verified)
   relaunch — use `wmctrl -l | grep "Geometry Dash"`). CANNOT be resized.
 - Capture gameplay region: crop center, e.g. -crop 1280x720+640+600.
 - Keyboard IS reliable: Escape/Left/Right/Return/space navigate game menus.
-- x264 video corrupts colors: use png frame captures (-frames:v) not mp4.
+- PNG frame captures (-frames:v) STARVE the game to ~2.5fps (encode cost) —
+  use lossless video instead: ffmpeg -f x11grab -framerate 15 -i :0.0 -c:v
+  libx264 -preset ultrafast -crf 0 out.mkv. Game stays full-speed. Beware x264
+  yuv420 chroma subsampling for fine color measurements (means over large
+  uniform areas still reliable). Wall-clock alignment unreliable under load —
+  align by content anchors (ATTEMPT splash, death flash) or CHAIN_START_WALL.
+- Deep capture pipeline WORKS: replay_mem_sync full-chain run + simultaneous
+  video capture; deep frames extracted by content matching; sim comparison
+  renders via render-level --camera-x X --ticks 1500 (trigger sweep makes the
+  palette correct — committed fa4b471).
 - Render: ./target/debug/gdrt render-level fixtures/official/X.gmd --assets
   /home/ubuntu/gd2091/resources-backup --objects
   /home/ubuntu/repos/gdplayer-source/assets/object.json --output O.png
