@@ -195,15 +195,22 @@ Remaining precise residuals:
    hysteresis band the target should BE the cap (the earlier falsified
    hypothesis!) but the descent cadence must be re-keyed on stationary-at-cap
    rather than cooldown counting from the approach tick, or descent breaks.
-   NEXT STEP: PARTIALLY RESOLVED — the cooldown now keys on arrival at the cap
-   itself (target == cap_target) instead of hysteresis-band entry, and
-   ship/ball/ufo ascent now match the oracle exactly. REMAINING: robot (and
-   likely spider/wave) — sim caps at 135 at t47 where oracle still climbs at
-   134.956. Direction: cube-family modes either have a larger effective radius
-   in the cap target or a different cap-engagement rule; check whether the
-   oracle robot cap is higher than 135 (cap = top + radius, radius per-mode)
-   and whether the radius used in radius_on_slope vs the cap differs per mode
-   in the x64 slopeYPos path.
+   NEXT STEP: RESOLVED for 6/7 modes — the cooldown keys on cap arrival, and
+   the robot residual was the missing pre-launch gravity integration (robot
+   suppresses vertical integration while grounded, but the original launch
+   tick already accumulated one gravity step: 135.000 cap -> 134.956 launch
+   position, gravity_per_frame x dt_frames^2 x 0.9). Spider needed NO such
+   compensation (integrates naturally). Ship/ball/ufo/robot/spider/swing
+   ascent traces now match the machine oracle exactly end-to-end.
+   REMAINING — wave only: oracle wave rides the floor at constant y=100 and
+   DIES at tick 30 (x=88.947) when contacting the slope triangle. Sim with
+   solid-triangle + outer box dies at t27 (3 ticks early); inner box survives
+   too long; plain bbox overlap (original) dies t24. Geometry analysis: the
+   exact oracle death point implies an effective half-width of ~1-3 units
+   depending on floor embedding assumptions — neither wave inner (1.5) nor
+   outer (5). The descent suite must stay green (it regresses with inner).
+   NEXT: read the x64 wave-slope solid collision hitbox setup — likely a
+   wave-specific solid hitbox distinct from both inner and outer.
    SUPERSEDED PLAN:
    descent cadence — reverted). REMAINING DEBUG PLAN: pin when slopeYPos is
    evaluated relative to horizontal integration in the x64 slope collision —

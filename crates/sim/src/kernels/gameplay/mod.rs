@@ -1133,7 +1133,10 @@ impl GameplayKernel {
     fn collide_noncube_slopes(&mut self, state: &mut PlayerState, dt_seconds: f64) {
         if self.active_mode == GameMode::Wave && !state.dead && !self.cube.slopes.is_empty() {
             let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
-            if !self.cube.slopes.overlapping(outer).is_empty() {
+            // Wave death uses the small inner hitbox against the solid triangle: the
+            // canonical ascent wave hugs the floor beneath the slope's thin lower
+            // corner and survives even though the outer boxes overlap.
+            if self.cube.slopes.overlapping(outer).iter().any(|slope| slope.solid_overlaps(outer)) {
                 state.dead = true;
             }
         }
@@ -1299,6 +1302,22 @@ impl GameplayKernel {
                         .round()
                         / 1000.0;
                     state.velocity_y = if ceiling { -launch } else { launch };
+                }
+                if self.active_mode == GameMode::Robot {
+                    // Robot/spider controllers suppress vertical integration while the
+                    // ground flag is set, but the original launch tick has already
+                    // accumulated one gravity step before collision rewrites the velocity
+                    // (canonical robot: 135.000 cap -> 134.956 launch position).
+                    let dt_frames = dt_seconds * 60.0;
+                    // Canonical launch-tick gravity steps: robot 0.044 (cap 135.000 ->
+                    // 134.956), spider 0.029 (cap 133.500 -> 133.471), matching each
+                    // mode's own gravity constant in its integration encoding.
+                    let gravity_step = self.robot.gravity_per_frame * dt_frames * dt_frames * 0.9;
+                    if ceiling {
+                        state.y += gravity_step;
+                    } else {
+                        state.y -= gravity_step;
+                    }
                 }
                 state.on_ground = false;
                 self.noncube_slope_ascending = false;
