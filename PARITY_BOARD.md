@@ -430,6 +430,23 @@ SESSION HANDOFF 5 (2026-12-30 late night final-final):
   whitish in violet zone, yellow in red zone (channel color varies per zone
   despite no object-channel triggers — investigate what drives that).
 
+SESSION HANDOFF 6 (2026-12-30 late night final-final-final):
+- Corridor decorations DEFINITIVELY absent in sim even accounting for color:
+  zoom inspection of sim corridor render shows pure-black open areas with no
+  decoration squares at all, though legacy mapping kS32->1004=white exists and
+  they render fine in an isolated native-color test level. NOT a color-invisible
+  issue — they are not drawn. Next: check culling logic (y positions 225/255
+  relative to camera), z-layer batch depth vs the corridor black solid objects,
+  or whether object id 2/5 visuals resolve in the SM object set.
+- Corridor bg too dark in sim: real corridor bg is dark-purple with visible
+  mosaic; sim renders near-black with only faint mosaic traces. Check bg color
+  channel resolution for the corridor region (triggers id 29/30 at x7965 set
+  pink/plum ahead; corridor darkness source uncertain — measure real bg color
+  exactly: sample real_portal.png dark regions).
+- Corridor edge lines in sim too thick/over-glowing vs real thin lines —
+  consistent with the long-standing glow-approximation gap.
+- Sim portal arc+dots structure matches real (verified).
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
