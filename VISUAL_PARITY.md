@@ -317,3 +317,16 @@ v4, death-explosion frame, pause fully dismissed):
   visible mirrored-gradient banding that the real game does not show
   (with a 600-unit tile the mirrored row boundary lies outside the
   360-unit visible height). tile_size = 600 retained.
+
+## 2026-12-30 — Death effect and motion streak parity
+
+- Death explosion now includes the expanding additive shockwave bubble
+  (procedural radial-gradient circle, bright core to 55% radius, ~0.4s
+  lifetime) in both renderers, visually fitted against live captures.
+- Secondary-layer explosion fragments scale by the icon frame ratio
+  (26/121) so cyan pieces match composed-icon proportions.
+- Motion-streak ribbon implemented: rotated additive segments along the
+  last ~84 ticks of player positions through the stock streak_01 texture,
+  matching the curved white streak visible in real jump arcs.
+- Remaining gaps from live comparison: exact bubble expansion timing,
+  trail width profile (real slightly softer), particle sizes vs real.
