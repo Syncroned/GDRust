@@ -1013,7 +1013,7 @@ impl PlayApp {
                         continue;
                     }
                     let age_fraction = (count - 1 - pair_index) as f32 / 84.0;
-                    let alpha = (1.0 - age_fraction) * 0.45;
+                    let alpha = (1.0 - age_fraction) * 0.18;
                     if alpha <= 0.01 {
                         continue;
                     }
@@ -1023,7 +1023,7 @@ impl PlayApp {
                         center_x: (x0 + x1) * 0.5,
                         center_y: (y0 + y1) * 0.5,
                         width: length * 2.0,
-                        height: 12.0,
+                        height: 7.0,
                         rotation_degrees: angle,
                         rotation_delta_degrees: 0.0,
                         flip_x: false,

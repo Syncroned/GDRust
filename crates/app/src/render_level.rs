@@ -1104,7 +1104,7 @@ if trail_history.len() > 2 {
                 continue;
             }
             let age_fraction = (last_tick - t0) as f32 / 84.0;
-            let alpha = (1.0 - age_fraction) * 0.45;
+            let alpha = (1.0 - age_fraction) * 0.18;
             if alpha <= 0.01 {
                 continue;
             }
@@ -1114,7 +1114,7 @@ if trail_history.len() > 2 {
                 center_x: (x0 + x1) * 0.5,
                 center_y: (y0 + y1) * 0.5,
                 width: length * 2.0,
-                height: 12.0,
+                height: 7.0,
                 rotation_degrees: angle,
                 rotation_delta_degrees: 0.0,
                 flip_x: false,
