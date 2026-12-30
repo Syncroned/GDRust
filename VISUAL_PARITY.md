@@ -224,3 +224,22 @@ official levels. Both hypotheses testable by reading the binary parse path or by
 checking the player's configured colors in the cracked build (no save file persists,
 so colors would be defaults: col1 green-ish, col2 cyan — green has g>r, so col1 copy
 does NOT explain r=g; the mechanism remains open).
+
+
+## CORRECTION: true gameplay color measurements (2026-12-30, same day)
+
+The "lossless" measurements above sampled the PAUSE MENU violet overlay, not gameplay
+bg — the r==g equality was overlay contamination. True gameplay measurements (capture
+v4, death-explosion frame, pause fully dismissed):
+- bg dominant fills: (42,30,161), (47,34,182), (43,31,166); brightest gridline (63,46,243)
+- ground rows: (17,11,157), brightest (21,14,196)
+- In BOTH, red exceeds green — but naive kS29 parse rgb(40,62,255) and kS30 rgb(0,19,200)
+  have green exceeding red. The gridline-inferred bg tint ~(63,46,243) is close to
+  rgb(62,40,255) — i.e. keys 1/2 SWAPPED vs the naive parse. But a universal key swap
+  contradicts Back on Track's known pink theme (parsed 255,4,181 would become green-cyan),
+  so the truth is unresolved: candidates are key reordering, a 2.2 remastered-color
+  override for official levels, or a different legacy import path. The level files DO
+  carry only legacy keys (no kS38) for levels 1-6, and their entries clearly match each
+  level's classic theme colors. Resolution requires the binary parse path (kS29 string
+  at file offset 0x788b20) or live memory inspection of the color channel structs.
+- Pipeline remains confirmed byte-space correct; only the legacy tint VALUES are wrong.
