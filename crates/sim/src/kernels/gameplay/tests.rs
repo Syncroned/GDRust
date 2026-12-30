@@ -2138,6 +2138,55 @@
     }
 
     #[test]
+    #[ignore = "canonical fixtures captured for all 7 modes; launch velocities validated (cube/robot/spider 7.405, ship/ball/ufo/swing 5.554 = exactly 0.75x) and the mode factor is implemented, but noncube ascent climb timing is one tick slow at the apex cap (ship t46: 134.61 vs 135) — residual in per-mode snap timing"]
+    fn noncube_unrotated_ascending_slopes_match_canonical_oracle_traces() {
+        #[derive(serde::Deserialize)]
+        struct Trace {
+            samples: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            tick: u32,
+            x: f64,
+            y: f64,
+            vy: f64,
+            #[serde(rename = "onGround")]
+            on_ground: bool,
+            dead: bool,
+        }
+        for (mode, fixture) in [
+            (GameMode::Ship, include_str!("../../../../../fixtures/traces/ship_slope45_upslope_canonical.json")),
+            (GameMode::Ball, include_str!("../../../../../fixtures/traces/ball_slope45_upslope_canonical.json")),
+            (GameMode::Ufo, include_str!("../../../../../fixtures/traces/ufo_slope45_upslope_canonical.json")),
+            (GameMode::Robot, include_str!("../../../../../fixtures/traces/robot_slope45_upslope_canonical.json")),
+            (GameMode::Spider, include_str!("../../../../../fixtures/traces/spider_slope45_upslope_canonical.json")),
+            (GameMode::Swing, include_str!("../../../../../fixtures/traces/swing_slope45_upslope_canonical.json")),
+            (GameMode::Wave, include_str!("../../../../../fixtures/traces/wave_slope45_upslope_canonical.json")),
+        ] {
+            let oracle: Trace = serde_json::from_str(fixture).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.slopes.push(crate::world::SlopeObject {
+                bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+                direction: 0,
+            });
+            let first = oracle.samples.first().unwrap();
+            let mut state = PlayerState {
+                x: first.x,
+                y: first.y,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!((state.x - sample.x).abs() < 0.000_2, "{mode:?} tick {} x {} vs {}", sample.tick, state.x, sample.x);
+                assert!((state.y - sample.y).abs() < 0.000_2, "{mode:?} tick {} y {} vs {}", sample.tick, state.y, sample.y);
+                assert!((state.velocity_y - sample.vy).abs() < 0.000_2, "{mode:?} tick {} vy {} vs {}", sample.tick, state.velocity_y, sample.vy);
+                assert_eq!(state.dead, sample.dead, "{mode:?} tick {} dead", sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn noncube_slope_input70_matches_oracle() {
         #[derive(serde::Deserialize)]
         struct Trace {

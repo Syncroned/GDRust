@@ -694,8 +694,19 @@ impl CubeKernel {
                     let velocity_factor = (1.12 / angle).min(1.54);
                     let seconds = f64::from(self.classic_slope_contact_ticks) / 240.0;
                     let time_factor = (seconds * 10.0).min(1.0).max(0.4);
-                    // The original's velocity setter thousandth-quantizes.
-                    let launch = (slope_y_velocity * velocity_factor * time_factor * 1000.0)
+                    // The original's velocity setter thousandth-quantizes. The launch
+                    // scales with the mode family: ship/ball/ufo/swing convert at 0.75
+                    // of the cube/robot/spider value (canonical upslope matrix: 5.554
+                    // vs 7.405 at 45 degrees).
+                    let mode_factor = match state.mode {
+                        crate::GameMode::Ship
+                        | crate::GameMode::Ball
+                        | crate::GameMode::Ufo
+                        | crate::GameMode::Swing => 0.75,
+                        _ => 1.0,
+                    };
+                    let launch = (slope_y_velocity * velocity_factor * time_factor
+                        * mode_factor * 1000.0)
                         .round()
                         / 1000.0;
                     state.velocity_y = if state.upside_down { -launch } else { launch };
