@@ -679,6 +679,17 @@ SESSION HANDOFF 23 (black-alpha scan — NEGATIVE RESULT, no systematic bug):
   pin decorations (15/16/17) needed the composite fix. Multiply pipeline is
   CORRECT for black-alpha bases — no alpha-mask substitution needed.
 
+SESSION HANDOFF 24 (SM length correction + chain progress):
+- CORRECTION: Stereo Madness is ~26,384 units (last spikes x26115, blocks
+  x26355) — NOT ~15000 as previously recorded. The chain x14976 was ~57%,
+  not 99%. Chain now extended to x15834 (43 presses, two manual presses
+  found: 11600:40 clears the spike-staircase, 12040:40 the next gap).
+  Greedy search running in background targeting x26200 (tools/
+  search_chain_greedy.py with MAXTICKS=40000, seed /tmp/chain_seed2.json).
+  Committed chain at tools/sm_input_script.json.
+- Earlier "99% of SM" claims were wrong — rebase expectations: full SM
+  completion is a much longer chain than believed.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of

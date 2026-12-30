@@ -14,7 +14,7 @@ import json, subprocess, sys, os
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVEL = sys.argv[1]
 OUT = sys.argv[2]
-MAXTICKS = 12000
+MAXTICKS = 40000
 JITTER = (0,)
 
 def parse(out):
@@ -63,7 +63,7 @@ def main():
     cur_x, cur_tick = run(['%d:%d' % (t, d) for t, d in chain])
     print('seed chain: x %.0f tick %d (%d presses)' % (cur_x, cur_tick, len(chain)), flush=True)
     steps = 0
-    while cur_x < 15650 and steps < 120:
+    while cur_x < 26200 and steps < 400:
         steps += 1
         # scan candidates in window before death
         best = None
