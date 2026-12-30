@@ -903,6 +903,12 @@ if let Some(background_image) = background_image {
     // resolution-quality dependent in the real game (screen-scale-factor logic
     // in CCDirector); this is the closest constant for typical render sizes.
     let tile_size = 600.0_f32;
+    // Texture-row anchoring against the real fullscreen capture: the bg
+    // texture's bright plateau (image rows 1536-1792) sits just above the
+    // ground line in real gameplay, pinning world y=90 to texture row ~1574
+    // (tile fraction 0.231 from the tile bottom). Verified self-consistent
+    // across three independent row luminance ratios.
+    let tile_y_offset = -48.6_f32;
     let parallax_left = view_left + camera_center_x * 0.9;
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
@@ -918,7 +924,7 @@ if let Some(background_image) = background_image {
                     texture: background_texture,
                     center_x: index as f32 * tile_size + tile_size * 0.5
                         - camera_center_x * 0.9,
-                    center_y: row as f32 * tile_size + tile_size * 0.5,
+                    center_y: row as f32 * tile_size + tile_size * 0.5 + tile_y_offset,
                     width: tile_size,
                     height: tile_size,
                     rotation_degrees: 0.0,

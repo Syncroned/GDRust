@@ -775,25 +775,30 @@ impl PlayApp {
                 .get(&1000)
                 .map(|channel| channel.rgba)
                 .unwrap_or([1.0, 1.0, 1.0, 1.0]);
-            let tile_size = view_height_units.max(256.0);
+            let tile_size = 600.0_f32;
+            let tile_y_offset = -48.6_f32;
             let parallax_left = view_left + center_x * 0.9;
             let first = (parallax_left / tile_size).floor() as i32 - 1;
             let last = ((parallax_left + view_width_units) / tile_size).ceil() as i32 + 1;
-            for index in first..=last {
-                instances.push(SpriteInstance {
-                    texture: bg,
-                    center_x: index as f32 * tile_size + tile_size * 0.5 - center_x * 0.9,
-                    center_y,
-                    width: tile_size,
-                    height: tile_size,
-                    rotation_degrees: 0.0,
-                    rotation_delta_degrees: 0.0,
-                    flip_x: false,
-                    flip_y: false,
-                    tint: background_tint,
-                    screen_space: false,
-                    additive: false,
-                });
+            let row_first = (view_bottom / tile_size).floor() as i32 - 1;
+            let row_last = ((view_bottom + view_height_units) / tile_size).ceil() as i32 + 1;
+            for row in row_first..=row_last {
+                for index in first..=last {
+                    instances.push(SpriteInstance {
+                        texture: bg,
+                        center_x: index as f32 * tile_size + tile_size * 0.5 - center_x * 0.9,
+                        center_y: row as f32 * tile_size + tile_size * 0.5 + tile_y_offset,
+                        width: tile_size,
+                        height: tile_size,
+                        rotation_degrees: 0.0,
+                        rotation_delta_degrees: 0.0,
+                        flip_x: false,
+                        flip_y: row % 2 != 0,
+                        tint: background_tint,
+                        screen_space: false,
+                        additive: false,
+                    });
+                }
             }
         }
         if let Some(white) = self.white_texture {
