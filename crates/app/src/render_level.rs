@@ -880,30 +880,38 @@ if let Some(background_image) = background_image {
         .get(&1000)
         .map(|channel| channel.rgba)
         .unwrap_or([1.0, 1.0, 1.0, 1.0]);
-    let tile_size = view_height.max(256.0);
+    // 2.2 tiles the background texture at native density with horizontal REPEAT
+    // rather than stretching one tile across the view. At hd density the texture
+    // spans 512 world units per repeat; tiles cover the view in both dimensions.
+    let tile_size = 512.0_f32;
     let parallax_left = view_left + camera_center_x * 0.9;
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
-    for index in first..=last {
-        background_layer_count += 1;
-        instances.insert(
-            0,
-            SpriteInstance {
-                texture: background_texture,
-                center_x: index as f32 * tile_size + tile_size * 0.5
-                    - camera_center_x * 0.9,
-                center_y: camera_center_y,
-                width: tile_size,
-                height: tile_size,
-                rotation_degrees: 0.0,
-                rotation_delta_degrees: 0.0,
-                flip_x: false,
-                flip_y: false,
-                tint: background_tint,
-                screen_space: false,
-                additive: false,
-            },
-        );
+    let view_bottom = camera_center_y - view_height * 0.5;
+    let row_first = (view_bottom / tile_size).floor() as i32 - 1;
+    let row_last = ((view_bottom + view_height) / tile_size).ceil() as i32 + 1;
+    for row in row_first..=row_last {
+        for index in first..=last {
+            background_layer_count += 1;
+            instances.insert(
+                0,
+                SpriteInstance {
+                    texture: background_texture,
+                    center_x: index as f32 * tile_size + tile_size * 0.5
+                        - camera_center_x * 0.9,
+                    center_y: row as f32 * tile_size + tile_size * 0.5,
+                    width: tile_size,
+                    height: tile_size,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: background_tint,
+                    screen_space: false,
+                    additive: false,
+                },
+            );
+        }
     }
 }
 instances.insert(

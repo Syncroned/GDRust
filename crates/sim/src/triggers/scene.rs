@@ -557,17 +557,20 @@ impl TriggerScene {
         // the original loading code: bg, ground, line, object channels 1/2/3,
         // then player colors and misc channels.
         if color_channels.is_empty() {
+            // Decompilation-exact mapping (LevelSettingsObject::objectFromDict):
+            // kS29-kS31 -> 1000-1002, kS32 -> 1004 (object channel, NOT 1),
+            // kS33-kS36 -> 1-4, kS37 -> 1003. The line channel 1002 has blending
+            // forced on after parsing.
             const LEGACY_COLOR_KEYS: &[(&str, i32)] = &[
                 ("kS29", 1000),
                 ("kS30", 1001),
                 ("kS31", 1002),
-                ("kS32", 1),
-                ("kS33", 2),
-                ("kS34", 3),
-                ("kS35", 1005),
-                ("kS36", 1006),
-                ("kS37", 4),
-                ("kS38", 1007),
+                ("kS32", 1004),
+                ("kS33", 1),
+                ("kS34", 2),
+                ("kS35", 3),
+                ("kS36", 4),
+                ("kS37", 1003),
             ];
             for (key, channel) in LEGACY_COLOR_KEYS {
                 let Some(field) = level.header.fields.iter().find(|field| field.key == *key)
@@ -585,6 +588,9 @@ impl TriggerScene {
                         "7" => state.opacity = value.parse().unwrap_or(1.0),
                         _ => {}
                     }
+                }
+                if *channel == 1002 {
+                    state.blend = true;
                 }
                 color_channels.insert(*channel, state);
             }
