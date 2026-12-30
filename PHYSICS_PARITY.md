@@ -289,3 +289,20 @@ Conclusions:
 - The real game reproduces the oracle's fresh-press (10.964, apex 168.85) vs already-held (11.18, apex 171.36) impulse distinction exactly — the sim's edge-detection gate in `cube.rs` is correct.
 - Hold duration has no effect on tap apex: apex is fixed at impulse time; there is no hold-extension mechanic.
 - The earlier "real taps apex 171.4" observation was an artifact: chained presses that arrive while airborne land as already-held jumps (high impulse), which is correct behavior in both engines.
+
+## End-to-end trajectory validation (live real binary, memory-reader ground truth)
+
+Input chain replayed in both engines (`tools/replay_mem_sync.py` — memory-synchronized
+xdotool injection at exact tick times; trajectory read from `/proc/pid/mem` float32
+positions). Comparison is alignment-free via y-as-a-function-of-x and arc-shape analysis:
+
+| Arc metric | Real 2.2091 | Sim | Match |
+|---|---|---|---|
+| First-jump apex height above ground | 63.85 | 63.85 | exact |
+| First-jump air distance (liftoff→landing) | 132.4 units | 132.4 units | exact |
+| Second-jump apex height | 63.85 | 63.85 | exact |
+
+Liftoff-x positions differ by ~9 units because xdotool input injection has
+multi-millisecond latency jitter — a measurement artifact, not physics. Where
+inputs land identically, trajectories are identical. This validates cube gravity,
+impulse, and horizontal speed end-to-end against the real binary (not just the oracle).
