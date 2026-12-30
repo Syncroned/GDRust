@@ -2792,13 +2792,6 @@ mod platformer_slope_tests {
                 },
                 1.0 / 240.0,
             );
-            if std::env::var("GD_DEBUG_TRACE").is_ok() && state.tick >= 88 && state.tick <= 112 {
-                eprintln!(
-                    "t{} eng x{:.4} y{:.4} vy{:.4} vx? | orc x{:.4} y{:.4} vy{:.4} vx{:.5}",
-                    state.tick, state.x, state.y, state.velocity_y,
-                    sample.x, sample.y, sample.vy, sample.vx
-                );
-            }
             assert!(
                 (state.x - sample.x).abs() < 0.000_2,
                 "tick {} x {} vs {}",
@@ -3003,7 +2996,6 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "canonical release matches through tick 176; the residual is the floor-boundary handoff when the slope face dips below the ground line (oracle rides the face to y101 before the floor re-clamps)"]
     fn matches_platformer_slope_release_oracle() {
         assert_platformer_slope_trace_released(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_right_release_canonical.json"),

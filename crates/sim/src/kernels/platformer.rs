@@ -28,6 +28,12 @@ pub struct PlatformerMotion {
     terminal_boost: f64,
     terminal_boost_active: bool,
     slope_boosted: bool,
+    /// Friction coefficient inherited from the last slope-contact regime. The
+    /// original's slope engagement is sticky: the slope-contact friction keeps
+    /// applying after the player leaves the slope (canonical release fixture:
+    /// coefficient stays 0.1 on the flat floor after the 45-degree slide).
+    slope_friction_memory: f64,
+    slope_fully_released: bool,
 }
 
 impl Default for PlatformerMotion {
@@ -54,6 +60,8 @@ impl Default for PlatformerMotion {
             terminal_boost: 0.0,
             terminal_boost_active: false,
             slope_boosted: false,
+            slope_friction_memory: 0.0,
+            slope_fully_released: true,
         }
     }
 }
@@ -171,6 +179,7 @@ impl PlatformerMotion {
         }
         self.terminal_boost = 0.0;
         self.terminal_boost_active = false;
+        self.slope_fully_released = true;
     }
 
     pub fn step(
@@ -301,6 +310,12 @@ impl PlatformerMotion {
         // ramp: idle sliding uses a constant 0.2 coefficient, while held-input sliding
         // uses 0.05. Slope contact has its own 0.1 coefficient. Both are suppressed on ice.
         if !self.on_ice {
+            if self.slope_contact_active {
+                let in_force_regime =
+                    (self.slope_angle_radians * 57.295_780_181_884_766).abs() >= 40.0;
+                self.slope_friction_memory = if in_force_regime { 0.1 } else { 0.05 };
+                self.slope_fully_released = false;
+            }
             if self.sliding || self.slope_boosted {
                 friction_coefficient = if self.direction == 0 { 0.2 } else { 0.05 };
             } else if self.slope_contact_active {
@@ -406,6 +421,13 @@ impl PlatformerMotion {
         // Proportional friction is unconditional with no directional input. While input is
         // held it acts only as terminal-overshoot correction after the slope force has been
         // applied, which explains the alternating one-write/two-write oracle pattern.
+        if !self.slope_contact_active
+            && self.slope_fully_released
+            && self.direction == 0
+            && self.slope_friction_memory > 0.0
+        {
+            friction_coefficient = self.slope_friction_memory;
+        }
         let apply_friction = (!execute_slope_force
             && (self.direction == 0 || self.sliding || self.slope_boosted))
             || self.x_velocity_per_frame.abs() > terminal;
