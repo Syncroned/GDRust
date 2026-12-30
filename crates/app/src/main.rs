@@ -95,7 +95,7 @@ enum Command {
     },
 }
 
-fn header_value<'a>(package: &'a LevelPackage, key: &str) -> Option<&'a str> {
+pub(crate) fn header_value<'a>(package: &'a LevelPackage, key: &str) -> Option<&'a str> {
     package
         .level
         .header

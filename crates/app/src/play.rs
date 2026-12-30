@@ -280,8 +280,80 @@ impl PlayApp {
         let mut statics = Vec::new();
         let mut texture_cache = std::mem::take(&mut self.texture_cache);
         let color_channels = crate::render_level::level_color_channels(&self.trigger_runtime);
+        let font_id = crate::header_value(&resources.package, "kA18")
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(1);
+        let bitmap_font = gd_render::font::BitmapFont::load(&self.assets_dir, font_id).ok();
         for (object_index, object) in resources.package.level.objects.iter().enumerate() {
             let Some(id) = object.id() else { continue };
+            if id == 914 {
+                // Text objects have no object.json visual; they rasterize through the
+                // bitmap font and layer at the batch-table depth for id 914.
+                let (Some(font), Some(text)) = (bitmap_font.as_ref(), object.text_content())
+                else {
+                    continue;
+                };
+                if text.trim().is_empty() {
+                    continue;
+                }
+                let (Some(x), Some(y)) = (object.x(), object.y()) else {
+                    continue;
+                };
+                let image = font.rasterize(&text);
+                let texture = gpu.sprites.upload_texture(&gpu.device, &gpu.queue, &image);
+                let uniform_scale = object
+                    .get("32")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0);
+                let scale_x = object
+                    .get("128")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0)
+                    * uniform_scale;
+                let scale_y = object
+                    .get("129")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(1.0)
+                    * uniform_scale;
+                let rotation = object
+                    .get("6")
+                    .and_then(|value| value.parse::<f32>().ok())
+                    .unwrap_or(0.0);
+                let depth = object_depths(
+                    914,
+                    crate::render_level::object_channel(object, "24", 3),
+                    false,
+                    false,
+                    false,
+                )
+                .0;
+                statics.push(StaticSprite {
+                    object_index,
+                    role: "text".to_string(),
+                    z_order: crate::render_level::object_channel(object, "25", 0),
+                    ordinal: object.ordinal,
+                    static_width: image.width() as f32 / font.quality() as f32 * scale_x.abs(),
+                    static_height: image.height() as f32 / font.quality() as f32 * scale_y.abs(),
+                    texture_name: String::new(),
+                    object_id: id,
+                    depth,
+                    instance: SpriteInstance {
+                        texture,
+                        center_x: x,
+                        center_y: y + 90.0,
+                        width: image.width() as f32 / font.quality() as f32 * scale_x.abs(),
+                        height: image.height() as f32 / font.quality() as f32 * scale_y.abs(),
+                        rotation_degrees: rotation,
+                        rotation_delta_degrees: object.rotation_delta_degrees(),
+                        flip_x: object.get("4") == Some("1"),
+                        flip_y: object.get("5") == Some("1"),
+                        tint: [1.0, 1.0, 1.0, 1.0],
+                        screen_space: false,
+                        additive: false,
+                    },
+                });
+                continue;
+            }
             let Some(visual) = resources.visuals.get(&(id as u32)) else {
                 continue;
             };

@@ -181,3 +181,13 @@ local validation only). Two findings:
   Remaining comparative work: frame-aligned captures with matched
   viewport aspect, death explosion fragments (not yet implemented),
   attempt/NEW-BEST UI layer.
+
+## Open calibration item: background brightness (2026-12-30)
+
+A/B pixel comparison vs real 2.2091 Stereo Madness capture: my background is
+uniformly dimmer than the real game (real dominant flat fill ~(32,41,182), mine
+~(22,34,139) at matched positions; legacy channel 1000 = rgb(40,62,255) parsed
+correctly from kS29). The gap is not a uniform scalar per channel, so either the
+multiply happens in a different gamma space in cocos2d or the bg sprite uses
+additional brightening. Suspect sRGB/linear multiply mismatch in the wgpu pipeline.
+Needs a controlled experiment: single-color test level in the real game vs rendered.
