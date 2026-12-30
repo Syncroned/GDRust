@@ -217,6 +217,18 @@ pub(crate) fn part_tint(
     if role == "black" {
         return [0.0, 0.0, 0.0, resolve(base_channel)[3]];
     }
+    if role == "base"
+        && let Some(fixed) = visual.fixed_rgb
+    {
+        // Objects with a validated intrinsic tint (e.g. the legacy face
+        // decorations) ignore level color channels entirely.
+        return [
+            fixed[0],
+            fixed[1],
+            fixed[2],
+            resolve(base_channel)[3],
+        ];
+    }
     if role == "detail" || (is_color_object && matches!(role, "base" | "glow")) {
         let channel = if is_color_object { base_channel } else { detail_channel };
         let opacity = if detail_channel > 0 {

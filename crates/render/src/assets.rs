@@ -20,6 +20,10 @@ pub struct ObjectVisuals {
     pub default_primary_channel: i32,
     #[serde(default = "negative_one")]
     pub default_secondary_channel: i32,
+    /// Validated intrinsic tint for objects the original renders with a baked
+    /// color rather than a level color channel (e.g. legacy face decorations).
+    #[serde(default)]
+    pub fixed_rgb: Option<[f32; 3]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -91,6 +95,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         default_z_order: 9,
         default_primary_channel: 0,
         default_secondary_channel: -1,
+        fixed_rgb: None,
     });
     // Validated against live 2.2091 Stereo Madness captures: object 17 renders as the
     // circular rod-ball face texture (white circle with two eye cutouts), not the bare
@@ -115,6 +120,10 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         default_z_order: -6,
         default_primary_channel: 1004,
         default_secondary_channel: -1,
+        // Measured from live 2.2091 Stereo Madness captures: the face cap
+        // renders in the classic fixed GD green rgb(125,255,0) regardless of
+        // zone color channels.
+        fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
     });
 }
 
@@ -202,6 +211,7 @@ fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVi
                     .get("defaultDetailColorChannel")
                     .and_then(serde_json::Value::as_i64)
                     .unwrap_or(-1) as i32,
+                fixed_rgb: None,
             },
         );
     }
@@ -266,6 +276,7 @@ pub fn supplement_missing_visuals(
             default_z_order: 0,
             default_primary_channel: 0,
             default_secondary_channel: -1,
+            fixed_rgb: None,
         });
         added += 1;
     }

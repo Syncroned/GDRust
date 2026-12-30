@@ -633,6 +633,18 @@ SESSION HANDOFF 18 (handoff-17 bg alarm RESOLVED — sim was correct):
   Remaining corridor deltas: green face color (target rgb(137,255,22),
   mechanism unresolved), edge-line glow thickness.
 
+SESSION HANDOFF 19 (id17 decoration parity LANDED):
+- fixed_rgb field added to ObjectVisuals (assets.rs) + part_tint hook
+  (render_level.rs): validated intrinsic-tint objects bypass level color
+  channels. id17 = rod_03 strip + rod_ball_03 cap (5.5u), tint rgb
+  (125,255,0) measured at settled real frame — the classic GD green.
+  Renders as a green smiley-on-pin matching real captures closely.
+- Known micro-delta (parked): face EYE ORIENTATION — real keeps eyes
+  horizontal under the object's 90deg rotation; our composite rotates the
+  face with the object (eyes vertical). Likely needs a per-part rotation
+  exemption in the sprite pipeline.
+- Decoration investigation CLOSED except that micro-delta.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
