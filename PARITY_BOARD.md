@@ -607,6 +607,21 @@ SESSION HANDOFF 16:
   defined-white in headers render non-white in real captures. If the
   pattern holds, the fix is a legacy default-color rule.
 
+SESSION HANDOFF 17 (MAJOR — bg channel discrepancy):
+- Corridor bg is uniformly NEAR-BLACK (8,1,15) in the entire real frame,
+  but sim renders flat BRIGHT MAGENTA (182,7,81) after the x7965 trigger.
+  Level data: id29 at x7965 rgb(255,10,114) and id30 at x7965 rgb(83,0,39),
+  both duration 0.5. Sim maps 29->1000(bg), 30->1001(gnd). Since real bg
+  stays near-black despite the magenta trigger firing (player crossed it),
+  candidates: (a) trigger targets different channel in real 2.2091 — verify
+  legacy trigger id mapping in binary; (b) real bg is texture-modulated and
+  our corridor bg-region texture sampling is wrong (flat vs mosaic — check
+  whether sim bg even samples the mosaic texture or falls back to flat fill
+  in corridor regions); (c) the bg tint isn't channel-1000 in real for this
+  zone. This is a LARGER parity gap than decorations — prioritize next
+  segment. Also note real_portal.png vs sim_v3.png at same camera-x 8039
+  are the comparison pair for all corridor work.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
