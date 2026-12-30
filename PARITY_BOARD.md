@@ -314,7 +314,7 @@ Ceiling/rotated validation requires the real-game memory-trace path), matches_pl
    microfall cadence, crest strip ride and slide-back all now oracle-matched
    (see PHYSICS section). Remaining: side strips (wall-pin response), the
    ~0.01 flat-ride drift, below-floor handoff, mirrored entry first-contact.
-4. Crest-exit launch intra-tick velocity timing, then the shallow-launch
+4. [note: jump-test 0.005 drift root-caused 2026-12-30 late: at the jump-onset tick the oracle's horizontal vx delta drops from the climb rate 0.1125 to exactly 0.09 — sim keeps 0.1125 one tick too long; jump-onset vs horizontal-update ordering issue, diff exactly 0.0225 vx. Investigate whether input processing order or slope-contact release timing causes it] Crest-exit launch intra-tick velocity timing, then the shallow-launch
    boundary (steep regime >= 40 deg now discriminated).
 5. Animated object frames verification: SCAN DONE (tools: cargo run -p gdrt
    --example scan_anim). Findings: object 142 = secret coin (4-frame rotation,
