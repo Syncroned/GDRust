@@ -1133,11 +1133,36 @@ impl GameplayKernel {
     fn collide_noncube_slopes(&mut self, state: &mut PlayerState, dt_seconds: f64) {
         if self.active_mode == GameMode::Wave && !state.dead && !self.cube.slopes.is_empty() {
             let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, self.active_mode);
-            // Wave death uses the small inner hitbox against the solid triangle: the
-            // canonical ascent wave hugs the floor beneath the slope's thin lower
-            // corner and survives even though the outer boxes overlap.
-            if self.cube.slopes.overlapping(outer).iter().any(|slope| slope.solid_overlaps(outer)) {
-                state.dead = true;
+            let inner = crate::world::player_mode_inner_box_scaled(state.x, state.y, state.scale, self.active_mode);
+            // Wave crush death (canonical uphill t30 / downhill t62 analysis): the
+            // floor-pinned wave dies when the slope surface at the leading edge rises
+            // above the inner box bottom — the support-snap landing is rejected and
+            // the floor pin prevents escape. Before that point the thin lower corner
+            // is survivable even though the boxes overlap.
+            for slope in self.cube.slopes.overlapping(outer) {
+                if !boxes_overlap(slope.bounds, outer) {
+                    continue;
+                }
+                // Leading edge in the movement direction: for the unmirrored floor
+                // slope the right outer edge meets the rising surface first.
+                let leading_x = if slope.mirrored_horizontal() {
+                    outer.left
+                } else {
+                    outer.right
+                };
+                let x_local = slope.local_x(leading_x);
+                let surface = f64::from(slope.surface_y(x_local));
+                let ceiling = slope.ceiling();
+                let crush = if ceiling {
+                    // mirrored: surface descending toward the player underside
+                    inner.top >= surface && state.on_ground
+                } else {
+                    surface >= inner.bottom && state.on_ground
+                };
+                if crush {
+                    state.dead = true;
+                    break;
+                }
             }
         }
         if !matches!(
