@@ -810,3 +810,17 @@ proceeds in validated stages, each gated on the canonical platformer fixtures
 7. **Descending-ceiling branch** (slopeUpsideDown true path) is transcribed but
    unvalidated; the hazard-death sub-branches are simplified and need the x64
    death-flag verification before enabling.
+
+## Binary analysis notes: legacy color parse (2026-12-30)
+
+- kS29 string at file offset 0x788b20 (RVA 0x78a320, VA 0x14078a320). NO direct
+  rip-relative xrefs and no absolute references anywhere in the binary — the key
+  strings live in a contiguous 8-byte-aligned table (kS29 immediately followed by
+  kS32 etc.) accessed by table-base + index, so xref scanning fails. Finding the
+  parse path requires locating the table base reference instead: scan .text for
+  rip-relative references to any string within the table region, then follow the
+  indexing code. Alternatively inspect live memory of the running game: the color
+  channel states are doubles/floats in the level/scene structs — scan for the
+  parsed rgb values (40/255, 62/255, 1.0 as doubles or floats) during SM gameplay
+  and compare against the rendered violet — determines definitively whether the
+  parse or the rendering path diverges.
