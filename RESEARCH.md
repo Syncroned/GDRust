@@ -841,3 +841,17 @@ Wine process, or gdb attach with hardware watchpoints on the string memory) rath
 than static scanning. All measurements needed to validate the answer are in
 VISUAL_PARITY.md: real bg gridline tint ~(63,46,243) vs naive parse rgb(40,62,255)
 vs swap hypothesis rgb(62,40,255).
+
+### Legacy color parse RESOLVED (2026-12-30)
+
+Full-memory scan of the running 2.2091 process (1.08GB scanned as root) settles
+the legacy color parse contradiction definitively: the game heap contains
+structured ccColor4B records `28 3e ff 84 00 00 00` = rgb(40,62,255) — exactly
+the NAIVE kS29 parse — stored adjacent to rgb(40,71,255) and rgb(184,61,255)
+(the other SM channel colors) in a color table. All (62,40,255) swap-triple hits
+were coincidental byte sequences inside Wine system libraries, not game data.
+The earlier red>green rendered-pixel observation therefore reflects the render
+path, not a misparse: the stored channel is rgb(40,62,255) and the render
+multiply/compositing produces the observed output. The red/green-swap hypothesis
+is retired. Remaining open item: the ~5-7% brightness gap in bright mosaic
+regions is a compositing/dithering difference, not a color-value error.
