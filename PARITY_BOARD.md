@@ -645,6 +645,17 @@ SESSION HANDOFF 19 (id17 decoration parity LANDED):
   exemption in the sprite pipeline.
 - Decoration investigation CLOSED except that micro-delta.
 
+SESSION HANDOFF 20 (methodology for edge/glow comparison):
+- CORRECT COMPARISON PROTOCOL for corridor work: real_portal.png =
+  mid-tween at player x~7995 (portal in frame); real_late.png = settled
+  tween but LATER position (unknown x, likely ~8100+). For edge-line
+  overglow comparison, extract a real frame whose player x matches a sim
+  camera-x render — find frames via landmark anchors (portal x7995 in
+  real_portal; the next landmarks deeper in deepcap8.mkv). Extract frames
+  at multiple video times, identify which objects are in frame, then render
+  sim at that camera-x. Never compare different x positions.
+- Edge-line overglow UNVERIFIED — needs position-matched comparison.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
