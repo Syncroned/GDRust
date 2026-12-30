@@ -226,3 +226,18 @@ Remaining platformer gaps are substantial: force-block rotation dependence/Force
 > slope tests still describe surface response geometry but predate live strip collision.
 > See RESEARCH.md "Canonical slope harness correction".
 
+
+## 2026-12-30 — First live-game end-to-end validation (Back on Track)
+
+No-input Back on Track run compared between the sim and the real 2.2091
+binary running under Wine (200 gameplay frames screen-captured at 15fps):
+
+- Real: player hits the yellow pad at x=405, arcs over the first spike
+  group (x=435-525), lands, continues, dies at the second spike pair
+  (x=705-735). Player screen-x fixed at ~779px of 2560 during the run.
+- GDRust sim: identical qualitative behavior — pad launch, arc, landing,
+  death on ground at tick 530, x=688 (inside the x=705 spike's hitbox
+  reach), same cause of death.
+
+This is the first end-to-end validation of composite pad/collision/death
+behavior against the real game rather than the machine-translated oracle.
