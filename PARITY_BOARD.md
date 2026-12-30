@@ -581,6 +581,21 @@ SESSION HANDOFF 14 (id17 implementation state):
   green is constant-ish yellowgreen — compare with player-color green and
   the gd default object-green 0,255,0-ish.
 
+SESSION HANDOFF 15 (id17 composite VALIDATED, green parked):
+- id17 now renders as composite rod+cap: rod_03 strip + rod_ball_03 face cap
+  at rod width 5.5 units (sx=sy=5.5/30 — the renderer scales sprites by
+  TEXTURE frame size, not part w/h; part w/h are offset semantics only —
+  sx/sy must compensate). VERIFIED VISUALLY: small face with eyes at rod
+  end, matching real capture composition closely.
+- REMAINING DELTAS: (a) faces white in sim vs green (79,149,33) in real —
+  mechanism still unknown (all SM channels white); old-GD decorations ARE
+  green-cyan in the original game as a known visual fact — likely a legacy
+  hardcoded/default object colorization. DO NOT implement guessed
+  generalizations — needs binary evidence. (b) rod part renders grayish in
+  sim vs invisible-black in real — minor.
+- NOTE the renderer sprite-size lesson is critical for future multi-part
+  objects: display size = texture-frame units x sx, NOT part.w.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of

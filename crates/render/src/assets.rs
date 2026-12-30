@@ -96,10 +96,21 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
     // circular rod-ball face texture (white circle with two eye cutouts), not the bare
     // rod_03 strip the GDPlayer reference table claims. Positions of id-17 objects in the
     // ship corridor match the visible face positions exactly.
+    let mut rod = sprite("rod_03_001.png", "base", 5.5, 12.5);
+    let mut ball = sprite("rod_ball_03_001.png", "base", 5.5, 5.5);
+    // The ball texture frame is 30 GD units; the cap renders at rod width.
+    ball.sx = 5.5 / 30.0;
+    ball.sy = 5.5 / 30.0;
+    // Ball cap at the rod tip: the object center sits mid-rod, so the ball center
+    // offsets half the rod length upward before object rotation applies.
+    ball.y = 12.5 * 0.5 - 5.5 * 0.5;
+    ball.x = -5.5 * 0.5;
+    rod.x = -5.5 * 0.5;
+    rod.y = -12.5 * 0.5;
     visuals.insert(17, ObjectVisuals {
         texture_name: "rod_ball_03_001.png".to_string(),
         color_channel: Some("base".to_string()),
-        sprites: vec![sprite("rod_ball_03_001.png", "base", 30.0, 30.0)],
+        sprites: vec![ball, rod],
         default_z_layer: 1,
         default_z_order: -6,
         default_primary_channel: 1004,
