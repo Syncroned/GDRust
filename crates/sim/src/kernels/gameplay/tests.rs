@@ -2107,13 +2107,13 @@
             dead: bool,
         }
         for (mode, fixture) in [
-            (GameMode::Ship, include_str!("../../../../../fixtures/traces/ship_slope45_downhill.json")),
-            (GameMode::Ball, include_str!("../../../../../fixtures/traces/ball_slope45_downhill.json")),
-            (GameMode::Ufo, include_str!("../../../../../fixtures/traces/ufo_slope45_downhill.json")),
-            (GameMode::Robot, include_str!("../../../../../fixtures/traces/robot_slope45_downhill.json")),
-            (GameMode::Spider, include_str!("../../../../../fixtures/traces/spider_slope45_downhill.json")),
-            (GameMode::Swing, include_str!("../../../../../fixtures/traces/swing_slope45_downhill.json")),
-            (GameMode::Wave, include_str!("../../../../../fixtures/traces/wave_slope45_downhill.json")),
+            (GameMode::Ship, include_str!("../../../../../fixtures/traces/ship_slope45_downhill_canonical.json")),
+            (GameMode::Ball, include_str!("../../../../../fixtures/traces/ball_slope45_downhill_canonical.json")),
+            (GameMode::Ufo, include_str!("../../../../../fixtures/traces/ufo_slope45_downhill_canonical.json")),
+            (GameMode::Robot, include_str!("../../../../../fixtures/traces/robot_slope45_downhill_canonical.json")),
+            (GameMode::Spider, include_str!("../../../../../fixtures/traces/spider_slope45_downhill_canonical.json")),
+            (GameMode::Swing, include_str!("../../../../../fixtures/traces/swing_slope45_downhill_canonical.json")),
+            (GameMode::Wave, include_str!("../../../../../fixtures/traces/wave_slope45_downhill_canonical.json")),
         ] {
             let oracle: Trace = serde_json::from_str(fixture).unwrap();
             let mut kernel = GameplayKernel::normal_speed();
