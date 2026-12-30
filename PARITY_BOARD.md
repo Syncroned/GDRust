@@ -447,6 +447,21 @@ SESSION HANDOFF 6 (2026-12-30 late night final-final-final):
   consistent with the long-standing glow-approximation gap.
 - Sim portal arc+dots structure matches real (verified).
 
+SESSION HANDOFF 7 (final for segment):
+- DECORATION MYSTERY NARROWED DECISIVELY: decorations DO render even in a
+  legacy-colored test level (/tmp/declegacy.gmd) — but they render DARK NAVY
+  (the square_05 texture is a dark grid, white-channel multiply keeps it dark)
+  while the real game renders them BRIGHT GREEN. So the gap is not culling or
+  z-order — it's the COLOR/BLEND treatment: the real game brightens them,
+  likely additive blending or a different channel colorization. ALSO possible:
+  the bright green ring-dots in the corridor are a DIFFERENT object than the
+  square decorations — position-match not strict. NEXT: (a) sample exact green
+  rgb in real frame and compare against channel colors; (b) check object.json
+  for decoration ids with circular textures (d_ball/ring decor); (c) test
+  whether square_05 decoration uses blend-additive in the real batch table
+  (the blend flag in object_depths keys off the channel's blend bit — check
+  whether legacy channels default blend=true for decoration channels).
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
