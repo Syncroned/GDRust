@@ -670,6 +670,15 @@ SESSION HANDOFF 22 (eye orientation FIXED):
   eyes matching the real capture exactly. Wired in both render_level.rs and
   play.rs instance paths. Decoration micro-delta closed.
 
+SESSION HANDOFF 23 (black-alpha scan — NEGATIVE RESULT, no systematic bug):
+- Scanned all 22 official levels: ~50 object ids use pure-black-rgb alpha
+  textures (~10k instances: square_g_11, square_f_05, square_c_05,
+  block001_*, d_block04_*, triangle_*). These are LEGIT dark fills — the
+  colored appearance comes from companion _color_ detail sprites or edge
+  outlines, matching real renders (dark block interiors verified). Only the
+  pin decorations (15/16/17) needed the composite fix. Multiply pipeline is
+  CORRECT for black-alpha bases — no alpha-mask substitution needed.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
