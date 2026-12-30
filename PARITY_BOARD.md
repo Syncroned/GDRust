@@ -174,14 +174,20 @@ Remaining precise residuals:
    crest-exit launch NEVER fires. Pure vertical crest-cap/launch state-machine bug.
    Launch velocities already validated exact (cube/robot/spider 7.405;
    ship/ball/ufo/swing 5.554 = 0.75x factor, implemented at slope.rs:410).
-   DEBUG PLAN: the launch is computed in the slope-exit branch as
-   |tan(slopeAngle) x horizontal vel| x 1.1 platformer / time-scaled otherwise
-   (x64 evidence in RESEARCH.md). Read the exit/launch code path where
-   was_on_slope transitions to false and find why sim never exits contact
-   (oscillation = re-contact each tick = separation never registers). Likely the
-   exit condition checks the extrapolated snap target against obj bounds with a
-   reference-point difference — sim caps 0.381 later than oracle at the cap tick,
-   suggesting the snap extrapolation uses a slightly different player x reference.
+   PROGRESS (this segment): the crest launch itself is now IMPLEMENTED in the
+   noncube path (mirrors the cube kernel x64 formula: slopeYVelocity x
+   min(1.12/angle,1.54) x max(0.4,t*10) x mode 0.75 factor, thousandth-quantized,
+   positive/upward) — replaces the wrong downward-fall on ascending stationary
+   capped ticks. Sim now launches instead of oscillating forever, but ONE TICK
+   LATE because the underlying cap timing residual is unresolved: sim reaches
+   134.619 at t46 where oracle already caps at exactly 135.000. FALSIFIED
+   hypothesis: snapping directly to cap inside the hysteresis band (breaks
+   descent cadence — reverted). REMAINING DEBUG PLAN: pin when slopeYPos is
+   evaluated relative to horizontal integration in the x64 slope collision —
+   the 0.381 shortfall at the cap tick smells like the oracle evaluating the
+   surface at the post-integration x while sim uses pre-integration (or a
+   radius-vs-radius-on-slope difference in the cap target). Evidence path:
+   RESEARCH.md x64 function transcriptions, noncube slope-exit branch.
 2. Legacy ignored tests: PARTIALLY AUDITED — the 3 legacy descent tests deleted
    (can never encode valid physics; canonical replacements pass). Remaining
    ignored: platformer legacy leftward x3 (canonical leftward 30x30 passes; wide/

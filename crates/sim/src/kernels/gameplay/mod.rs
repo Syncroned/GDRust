@@ -107,6 +107,8 @@ pub struct GameplayKernel {
     noncube_on_slope: bool,
     noncube_last_slope_target: f64,
     noncube_slope_cap_cooldown: u8,
+    noncube_slope_ascending: bool,
+    noncube_slope_contact_ticks: u32,
     flying_touched_rings: Vec<bool>,
     previous_jump_held: bool,
     previous_player2_jump_held: bool,
@@ -332,6 +334,8 @@ impl GameplayKernel {
             noncube_on_slope: false,
             noncube_last_slope_target: 0.0,
             noncube_slope_cap_cooldown: 0,
+            noncube_slope_ascending: false,
+            noncube_slope_contact_ticks: 0,
             flying_touched_rings: Vec::new(),
             previous_jump_held: false,
             previous_player2_jump_held: false,
@@ -1227,6 +1231,13 @@ impl GameplayKernel {
                     y_local < target_local
                 };
             if can_snap {
+                if was_on_slope {
+                    if target_world > self.noncube_last_slope_target + 0.000_001 {
+                        self.noncube_slope_ascending = true;
+                    } else if target_world < self.noncube_last_slope_target - 0.000_001 {
+                        self.noncube_slope_ascending = false;
+                    }
+                }
                 state.y = target_world;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
@@ -1251,6 +1262,43 @@ impl GameplayKernel {
                 state.on_ground = true;
                 contacted = true;
                 self.noncube_last_slope_target = target_world;
+            } else if was_on_slope
+                && self.noncube_slope_ascending
+                && capped_region
+                && stationary_target
+            {
+                // Classic crest launch, mirroring the cube kernel's x64 slope-exit
+                // branch: |slopeVelocity| * max(0.4, timeSinceSlopeStart * 10),
+                // thousandth-quantized, with the mode-family 0.75 conversion factor
+                // validated in the canonical upslope matrix (ship/ball/ufo/swing
+                // 5.554 vs cube/robot/spider 7.405 at 45 degrees).
+                let speed = match self.active_mode {
+                    GameMode::Ship => self.ship.speed_units_per_second,
+                    GameMode::Ball => self.ball.speed_units_per_second,
+                    GameMode::Ufo => self.ufo.speed_units_per_second,
+                    GameMode::Robot => self.robot.speed_units_per_second,
+                    GameMode::Spider => self.spider.speed_units_per_second,
+                    GameMode::Swing => self.swing.speed_units_per_second,
+                    _ => self.cube.speed_units_per_second,
+                };
+                let angle = f64::from(slope_angle).abs();
+                if angle > 0.0 {
+                    let slope_y_velocity = speed / 60.0 * f64::from(ratio);
+                    let velocity_factor = (1.12 / angle).min(1.54);
+                    let seconds = f64::from(self.noncube_slope_contact_ticks) / 240.0;
+                    let time_factor = (seconds * 10.0).min(1.0).max(0.4);
+                    let mode_factor = match self.active_mode {
+                        GameMode::Ship | GameMode::Ball | GameMode::Ufo | GameMode::Swing => 0.75,
+                        _ => 1.0,
+                    };
+                    let launch = (slope_y_velocity * velocity_factor * time_factor
+                        * mode_factor * 1000.0)
+                        .round()
+                        / 1000.0;
+                    state.velocity_y = if ceiling { -launch } else { launch };
+                }
+                state.on_ground = false;
+                self.noncube_slope_ascending = false;
             } else if stationary_target || (was_on_slope && step_down_gap >= 4.0) {
                 let speed = match self.active_mode {
                     GameMode::Ship => self.ship.speed_units_per_second,
@@ -1277,6 +1325,12 @@ impl GameplayKernel {
                 }
                 state.on_ground = false;
             }
+        }
+        if contacted {
+            self.noncube_slope_contact_ticks = self.noncube_slope_contact_ticks.saturating_add(1);
+        } else {
+            self.noncube_slope_contact_ticks = 0;
+            self.noncube_slope_ascending = false;
         }
         self.noncube_on_slope = contacted;
     }
