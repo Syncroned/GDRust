@@ -324,6 +324,17 @@ tools/replay_mem_sync.py) is now FULLY OPERATIONAL and hardened:
   scan takes ~40s, then it auto-detects a respawn and fires the chain.
 
 CONTINUATION QUEUE:
+A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
+   the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
+   continuous ship validation. Divergence starts only at x9397 (-6.5) where the
+   chain requires precise liftoff from floor-riding (y105) at input t7209 —
+   the real press lands 2-3 ticks late vs the zero-slack requirement. Physics
+   is EXACT; the death is input-timing slack, not divergence. Ship physics is
+   thereby validated exactly. ALSO: uniform-jitter robust chains are impossible
+   past x2883 in SM — tight obstacles demand reactive input, no fixed chain
+   survives +/-2 tick jitter. Chain-based validation ceiling is inherent.
+   GUI-click coordinate mapping in wine is unreliable (clicks land on wrong
+   buttons despite correct visual cursor) — editor automation deprioritized.
 A. The editor FULLY WORKS (see below) — build a controlled slope/orb/pad test
    level in the editor, playtest it, memory-read trajectories: validates the
    systems the oracle harness CANNOT reach (strip mechanics, rotated/ceiling
