@@ -170,3 +170,17 @@ visual comparison. Commit `4cbd684`.
   on disk (no save files written), so save-file level injection needs the file created from scratch.
 - Open path for deep-level reference capture: custom-level injection (format documented in
   community), memory patching for invincibility, or practice-mode progression.
+
+## Windowed player visual parity progress (2026-12-30)
+
+`gdrt play` now matches the headless compositor for: exact batch-table z-layering
+(object_depths incl. blend-upshift and detail depths, sort by depth/z_order/ordinal),
+text objects (id 914 bitmap font), group pulses, area tints, HSV channel transforms,
+animated frames, dynamic move/rotate/scale/opacity trigger transforms, particles,
+death explosion. Verified live: Stereo Madness renders with correct palette,
+layering, spike glow, ground rows, floor line.
+Confirmed NOT a gamma issue: textures and surface are both non-sRGB (Rgba8Unorm),
+so the multiply math matches cocos2d byte-space exactly; the bg brightness gap is
+therefore in the effective channel color, not the pipeline — see VISUAL_PARITY.md.
+Known issue: large levels (Rainbow Gun, 79k objects) take >25s to reach the window
+in the player — compose_statics startup cost needs profiling/optimization.
