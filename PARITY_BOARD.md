@@ -23,18 +23,21 @@ Push to main directly. Never stop to ask; work nonstop.
 - Pads, dash orbs (custom props incl. platformer), spider teleports, all portals
 - Teleport orb routing incl. dual companions; dual physics all 7 non-cube modes
 - Platformer flat-ground controller (exact x64 transcription), force blocks
-- Platformer slope ASCENT canonical 60x30/60x15 end-to-end exact; steep through tick 98
+- Platformer slope ascent canonical FULL end-to-end exact: steep 30x30 (180t),
+  wide 60x30, shallow 60x15, mirrored leftward — incl. cap microfall cadence,
+  crest strip ride, 12-tick walk-off latch, direction-asymmetric strip inner edge
+- Classic-mode slope ascent + crest launch oracle-exact: min(1.12/angleRad,1.54)
+  x slopeYVelocity x timeSinceSlopeStart factor, thousandth-quantized
 - Slope descent all modes; input-on-slope ship/ball/UFO/robot
 - Checkpoints (id2063), death/respawn restoration
 - No-input Back on Track end-to-end vs REAL binary (pad arc, death x=705)
 - Horizontal movement function full x64 transcription
 
 ### PARTIAL
-- Slope collision: crest cap-microfall cadence + post-crest strip ride PORTED
-  and oracle-matched (steep fixture to tick 105/180); velocity-direction-relative
-  slide-back PORTED (release fixture to 176/180); opposing-force now
-  velocity-toward-uphill gated. Residuals: ~0.01-unit flat-ride drift,
-  below-ground-line floor handoff, mirrored-entry first-contact (t47).
+- Slope collision: canonical platformer fixtures all exact end-to-end now.
+  Residuals: release fixture below-ground-line floor handoff (t177),
+  multi-slope cross-contamination (per-slope history keyed by identity needed —
+  rollercoaster reaches cap 7 ticks early), side strips (wall-pin response).
 - Mismatched-orientation slope contact: fatal implemented, but oracle evidence
   contradictory (swing survives) — airborne players currently exempted.
 - Crest-exit launch timing: formula pinned (|tan(angle)*vx|*1.1 platformer,
