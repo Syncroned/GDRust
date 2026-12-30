@@ -241,3 +241,19 @@ binary running under Wine (200 gameplay frames screen-captured at 15fps):
 
 This is the first end-to-end validation of composite pad/collision/death
 behavior against the real game rather than the machine-translated oracle.
+
+## Live real-binary validation (2.2091 under Wine)
+
+Input-scripted replay harness (`tools/replay_real_game.py` + `gdrt simulate --presses`):
+
+| Measurement | Real 2.2091 | GDRust | Verdict |
+|---|---|---|---|
+| Cube jump apex (normal speed) | ~65 units (screen-measured, ±1.5) | 63.85 units | match within capture error |
+| Cube jump air time | ~0.40-0.45 s (20fps capture) | 0.421 s | match |
+| First-spike survival with 12-press script | dies at double spike ~x1005 (tick ~750-860) | survives past x1500 | open — suspected input quantization/chaining, not core physics |
+
+Open validation item: chained-jump timing precision at 60fps input quantization.
+The real game samples input per rendered frame (1/60s), so scripted 240Hz-exact
+presses quantize by up to ±2 ticks; precise double-spike chains amplify this.
+Next: quantize script presses to frame boundaries in the sim and re-compare,
+and measure single-jump launch x-distance for a chaining-independent check.
