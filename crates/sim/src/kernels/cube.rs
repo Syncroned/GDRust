@@ -504,6 +504,42 @@ impl CubeKernel {
                 }
                 continue;
             }
+            // Wall-pin: the slope's high side acts as a solid wall for horizontal
+            // traversal. The player clamps exactly at the bounding edge plus the
+            // player radius and the inward horizontal velocity zeroes (canonical
+            // wall fixture: pinned at x130.000 = bbox.right 115 + radius 15 with
+            // vx exactly 0 from the clamp tick onward).
+            if self.platformer_motion.enabled && !ceiling && !state.dead {
+                let high_side_right = !slope.mirrored_horizontal();
+                let player_bottom = state.y - radius;
+                let below_crown = player_bottom < slope.bounds.top - 0.001;
+                if below_crown {
+                    let vx_frame = self.platformer_motion.x_velocity_per_frame;
+                    if high_side_right {
+                        let wall_x = slope.bounds.right + radius;
+                        if vx_frame < 0.0
+                            && state.x < wall_x
+                            && state.x > slope.bounds.right - radius * 0.5
+                        {
+                            state.x = wall_x;
+                            self.platformer_motion.x_velocity_per_frame = 0.0;
+                            state.velocity_x = 0.0;
+                            continue;
+                        }
+                    } else {
+                        let wall_x = slope.bounds.left - radius;
+                        if vx_frame > 0.0
+                            && state.x > wall_x
+                            && state.x < slope.bounds.left + radius * 0.5
+                        {
+                            state.x = wall_x;
+                            self.platformer_motion.x_velocity_per_frame = 0.0;
+                            state.velocity_x = 0.0;
+                            continue;
+                        }
+                    }
+                }
+            }
             let mirror_y = slope.bounds.top + slope.bounds.bottom;
             let y_local = if ceiling { mirror_y - state.y } else { state.y };
             let vy_local = if ceiling {
@@ -2788,6 +2824,55 @@ mod platformer_slope_tests {
                 state.on_ground, sample.on_ground,
                 "tick {} ground",
                 state.tick
+            );
+        }
+    }
+
+    #[test]
+    fn matches_platformer_slope_left_wall_canonical_oracle() {
+        let oracle: Trace = serde_json::from_str(include_str!(
+            "../../../../fixtures/traces/platformer_cube_slope_left_wall_canonical.json"
+        ))
+        .unwrap();
+        let mut kernel = CubeKernel::normal_speed();
+        kernel.set_platformer(true);
+        kernel.slopes.push(crate::world::SlopeObject {
+            bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+            direction: 0,
+        });
+        let first = oracle.samples.first().unwrap();
+        let mut state = PlayerState {
+            x: first.x,
+            y: first.y,
+            ..PlayerState::default()
+        };
+        for (index, sample) in oracle.samples.iter().enumerate().skip(1) {
+            kernel.step(
+                &mut state,
+                InputState {
+                    move_left_held: true,
+                    ..InputState::default()
+                },
+                1.0 / 240.0,
+            );
+            assert!(
+                (state.x - sample.x).abs() < 0.000_2,
+                "tick {} x expected {} got {}",
+                index,
+                sample.x,
+                state.x
+            );
+            assert!(
+                (state.y - sample.y).abs() < 0.000_2,
+                "tick {} y expected {} got {}",
+                index,
+                sample.y,
+                state.y
+            );
+            assert_eq!(
+                state.on_ground, sample.on_ground,
+                "tick {} ground",
+                index
             );
         }
     }
