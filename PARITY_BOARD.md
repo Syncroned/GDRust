@@ -393,6 +393,28 @@ SESSION HANDOFF 3 (2026-12-30 late night tail):
 - camera.y now pinned to 0 in composition captures (committed) — output
   identical to before at x7800, so black there is NOT subterranean sink.
 
+SESSION HANDOFF 4 (2026-12-30 late night final):
+- x7800 'BLACK ANOMALY' RESOLVED — NOT A BUG: the SM ship corridor genuinely
+  renders dark purple-black with white corridor edges in the real game. The
+  sim render at x7800 was CORRECT all along. The mismatch was video-timeline
+  misalignment: x264 lossless capture DROPS FRAMES under load, so video-time
+  is non-uniform — wall-clock/death-flash calibration fails per-region.
+  CALIBRATION RULE: use object anchors (the ship portal x7995 transiting the
+  view at video ~41.0-41.7s) not time arithmetic. Portal-passage anchor:
+  portal blob reaches player screen-x ~879/2560 at video 41.33 = x7995.
+- Portal rendering in sim already close: magenta arc + dots match structure.
+- CONFIRMED VISUAL GAP (alignment-verified): the small decorations — up close
+  they are tiny green circle/ring-dots with internal detail (NOT plain
+  squares) clustered x7305-7995 — render in real (1437 green px in frame) but
+  NOWHERE in sim (0). Investigate: which object ids these ring-dots are
+  (candidates id 2/5 square textures look square — these look circular, may be
+  a different id entirely — scan x7500-8000 for ALL ids incl. 17 rod/54 d_ball
+  and match positions), why they don't render (visual lookup? z-layer behind
+  opaque bg? channel resolution making them black-on-black?).
+- Corridor edge comparison (minor): sim white edges thicker/more glowing than
+  real's subtler thin lines; sim black pure-black vs real dark-purple tint —
+  check corridor bg color channel resolution.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
