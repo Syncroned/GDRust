@@ -656,6 +656,14 @@ SESSION HANDOFF 20 (methodology for edge/glow comparison):
   sim at that camera-x. Never compare different x positions.
 - Edge-line overglow UNVERIFIED — needs position-matched comparison.
 
+SESSION HANDOFF 21 (composite scope note):
+- Pin decorations used in 21/22 official levels (~700 instances): the
+  rod+face-cap composite applies globally. fixed_rgb green is SM-validated
+  (legacy); modern-era levels (deadlocked, fingerdash, toe2) also use these
+  objects — if real renders them channel-colored there, gate fixed_rgb by
+  legacy header (kS29 presence). Verify with a modern-level capture when
+  one exists.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
