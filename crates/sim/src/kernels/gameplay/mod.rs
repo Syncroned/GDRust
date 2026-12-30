@@ -842,6 +842,11 @@ impl GameplayKernel {
                     state.velocity_y = -state.velocity_y;
                 }
                 state.on_ground = false;
+                self.cube.activation_events.push((
+                    (pad.collision.left + pad.collision.right) * 0.5,
+                    (pad.collision.bottom + pad.collision.top) * 0.5,
+                    1,
+                ));
             } else if overlapping && pad.kind != PadKind::Gravity {
                 state.velocity_y =
                     Self::pad_impulse(self.active_mode, pad.kind, state.scale, state.upside_down);
@@ -982,6 +987,11 @@ impl GameplayKernel {
     ) {
         let ring = self.cube.rings[index];
         use crate::world::RingKind;
+        self.cube.activation_events.push((
+            (ring.collision.left + ring.collision.right) * 0.5,
+            (ring.collision.bottom + ring.collision.top) * 0.5,
+            0,
+        ));
         let pre_activation_velocity = state.velocity_y;
         let magnitude = crate::world::ring_jump_magnitude(
             ring.kind,

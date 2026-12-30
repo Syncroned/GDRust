@@ -101,6 +101,9 @@ struct PlayApp {
     explosion: Option<gd_render::explosion::DeathExplosion>,
     explosion_textures: Vec<SpriteTextureId>,
     bubble_texture: Option<SpriteTextureId>,
+    /// Live jump ring/pad activation flashes: (x, y, age_seconds). The original
+    /// pulses a quick expanding additive ring at the activation point.
+    activation_flashes: Vec<(f32, f32, f32)>,
     trail_texture: Option<SpriteTextureId>,
     trail_history: Vec<(f32, f32)>,
     tick_count: u64,
@@ -237,6 +240,7 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         explosion: None,
         explosion_textures: Vec::new(),
         bubble_texture: None,
+        activation_flashes: Vec::new(),
         trail_texture: None,
         trail_history: Vec::new(),
         tick_count: 0,
@@ -583,6 +587,13 @@ impl PlayApp {
             move_right_held: self.right_held,
         };
         self.kernel.step(&mut self.player, input, FIXED_DT);
+        for (fx, fy, _kind) in self.kernel.cube.activation_events.drain(..) {
+            self.activation_flashes.push((fx as f32, fy as f32, 0.0));
+        }
+        for flash in self.activation_flashes.iter_mut() {
+            flash.2 += FIXED_DT as f32;
+        }
+        self.activation_flashes.retain(|flash| flash.2 < 0.3);
         let padding = self.trigger_runtime.camera_mode_padding as f32;
         let camera = FollowCamera {
             padding,
@@ -1033,6 +1044,32 @@ impl PlayApp {
                         additive: true,
                     });
                 }
+            }
+        }
+        // Jump ring/pad activation flashes: a quick expanding additive ring at the
+        // activation point, matching the original's activation pulse visuals.
+        if let Some(texture) = self.bubble_texture {
+            for &(fx, fy, age) in &self.activation_flashes {
+                let frac = age / 0.3;
+                let radius = 8.0 + frac * 34.0;
+                let alpha = (1.0 - frac) * 0.85;
+                if alpha <= 0.01 {
+                    continue;
+                }
+                instances.push(SpriteInstance {
+                    texture,
+                    center_x: fx,
+                    center_y: fy,
+                    width: radius * 2.0,
+                    height: radius * 2.0,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: [1.0, 1.0, 1.0, alpha],
+                    screen_space: false,
+                    additive: true,
+                });
             }
         }
         if let Some(explosion) = &self.explosion {

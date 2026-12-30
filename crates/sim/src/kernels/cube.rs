@@ -42,6 +42,10 @@ pub struct CubeKernel {
     pub slopes: CollisionList<SlopeObject>,
     pub pads: Vec<JumpPad>,
     pub rings: Vec<JumpRing>,
+    /// Positions and kinds (0 = ring, 1 = pad) of jump objects activated since the
+    /// last drain. Purely cosmetic metadata for activation-flash rendering; the
+    /// simulation itself never reads it. Drained by the runtime/player each step.
+    pub activation_events: Vec<(f64, f64, u8)>,
     touched_rings: Vec<bool>,
     pad_latches: Vec<bool>,
     previous_jump_held: bool,
@@ -107,6 +111,7 @@ impl CubeKernel {
             slopes: CollisionList::default(),
             pads: Vec::new(),
             rings: Vec::new(),
+            activation_events: Vec::new(),
             touched_rings: Vec::new(),
             pad_latches: Vec::new(),
             previous_jump_held: false,
@@ -218,6 +223,11 @@ impl CubeKernel {
                 state.on_ground = false;
                 self.ground_contact = false;
                 self.ground_grace_ticks = 0;
+                self.activation_events.push((
+                    (pad.collision.left + pad.collision.right) * 0.5,
+                    (pad.collision.bottom + pad.collision.top) * 0.5,
+                    1,
+                ));
             } else if overlapping && pad.kind != PadKind::Gravity {
                 state.velocity_y = Self::pad_impulse(pad.kind, state.scale, state.upside_down);
                 state.on_ground = false;
@@ -383,6 +393,11 @@ impl CubeKernel {
             return false;
         };
         let ring = self.rings[index];
+        self.activation_events.push((
+            (ring.collision.left + ring.collision.right) * 0.5,
+            (ring.collision.bottom + ring.collision.top) * 0.5,
+            0,
+        ));
         let pre_activation_velocity = state.velocity_y;
         match ring.kind {
             RingKind::Yellow | RingKind::Pink | RingKind::Black | RingKind::Red => {
