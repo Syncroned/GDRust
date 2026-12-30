@@ -96,6 +96,9 @@ struct PlayApp {
     land_particle_index: usize,
     previous_on_ground: Option<bool>,
     square_texture: Option<SpriteTextureId>,
+    explosion: Option<gd_render::explosion::DeathExplosion>,
+    explosion_textures: Vec<SpriteTextureId>,
+    was_dead: bool,
     player: PlayerState,
     camera: FollowCamera,
     sim_camera: gd_sim::CameraState,
@@ -223,6 +226,9 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         ground_texture: None,
         bg_texture: None,
         icon_textures: std::collections::HashMap::new(),
+        explosion: None,
+        explosion_textures: Vec::new(),
+        was_dead: false,
         texture_cache: std::collections::HashMap::new(),
         animations,
         animation_clock: 0.0,
@@ -423,6 +429,19 @@ impl PlayApp {
                 self.icon_textures.insert(name.to_string(), texture);
             }
         }
+        // Death explosion fragment textures: the primary and secondary cube layers
+        // sliced into a 3x3 grid, mirroring the original break-apart pieces.
+        for frame_name in ["player_01_001.png", "player_01_2_001.png"] {
+            if let Some(frame) = self.library.frame(frame_name) {
+                for piece in gd_render::explosion::slice_icon_frame(frame, 3) {
+                    self.explosion_textures.push(gpu.sprites.upload_texture(
+                        &gpu.device,
+                        &gpu.queue,
+                        &piece,
+                    ));
+                }
+            }
+        }
         self.texture_cache = texture_cache;
         self.resources = Some(resources);
     }
@@ -496,6 +515,37 @@ impl PlayApp {
                 emitter.update(FIXED_DT as f32);
             }
         }
+        if self.player.dead && !self.was_dead {
+            // Death transition: the player icon breaks into grid-sliced fragments that
+            // fly outward under gravity; positions start at each piece's offset within
+            // the composed icon (frame pixels halved to GD units, matching the icon
+            // composer scale).
+            let mut explosion = gd_render::explosion::DeathExplosion::spawn(
+                self.player.x as f32,
+                self.player.y as f32,
+                9,
+                self.player.tick.max(1),
+            );
+            for fragment in &mut explosion.fragments {
+                let piece_in_layer = fragment.piece % 9;
+                let (offset_x, offset_y) = gd_render::explosion::piece_offset(
+                    piece_in_layer,
+                    3,
+                    30.0 * self.player.scale as f32,
+                    30.0 * self.player.scale as f32,
+                );
+                fragment.x += offset_x;
+                fragment.y += offset_y;
+            }
+            self.explosion = Some(explosion);
+        }
+        self.was_dead = self.player.dead;
+        if let Some(explosion) = self.explosion.as_mut() {
+            explosion.update(FIXED_DT as f32);
+            if !explosion.alive() {
+                self.explosion = None;
+            }
+        }
         self.animation_clock += FIXED_DT;
         self.previous_on_ground = Some(self.player.on_ground);
         if self.player.dead {
@@ -541,6 +591,7 @@ impl PlayApp {
         }
         self.previous_on_ground = None;
         self.dead_timer = 0.0;
+        self.was_dead = false;
     }
 
     fn render_frame(&mut self) {
@@ -775,6 +826,40 @@ impl PlayApp {
                     tint: particle.rgba,
                     screen_space: false,
                     additive: particle.additive,
+                });
+            }
+        }
+
+        // Death explosion fragments: grid-sliced icon pieces in flight, tinted by
+        // layer and faded over the final third of their lifetime.
+        if let Some(explosion) = &self.explosion {
+            let opacity = explosion.opacity();
+            let scale = self.player.scale as f32;
+            for fragment in &explosion.fragments {
+                let piece_in_layer = fragment.piece % 9;
+                let texture_index = fragment.layer * 9 + piece_in_layer;
+                let Some(&texture) = self.explosion_textures.get(texture_index) else {
+                    continue;
+                };
+                let mut tint = if fragment.layer == 0 {
+                    [175.0 / 255.0, 1.0, 0.0, 1.0]
+                } else {
+                    [0.0, 1.0, 1.0, 1.0]
+                };
+                tint[3] *= opacity;
+                instances.push(SpriteInstance {
+                    texture,
+                    center_x: fragment.x,
+                    center_y: fragment.y,
+                    width: 10.0 * scale,
+                    height: 10.0 * scale,
+                    rotation_degrees: fragment.rotation,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint,
+                    screen_space: false,
+                    additive: false,
                 });
             }
         }

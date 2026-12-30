@@ -272,6 +272,9 @@ pub(crate) struct RenderLevelRequest {
     pub(crate) height: u32,
     pub(crate) ticks: u64,
     pub(crate) hold: bool,
+    /// Optional free-camera center x for static composition captures; when set the
+    /// player death freeze is disabled and the follow camera is overridden.
+    pub(crate) camera_x: Option<f64>,
 }
 
 pub(crate) fn render_level_command(request: RenderLevelRequest) -> Result<()> {
@@ -284,6 +287,7 @@ pub(crate) fn render_level_command(request: RenderLevelRequest) -> Result<()> {
         height,
         ticks,
         hold,
+        camera_x,
     } = request;
 let package = LevelPackage::open(&path)
     .with_context(|| format!("failed to load {}", path.display()))?;
@@ -369,6 +373,8 @@ let follow_camera = FollowCamera {
 let mut trigger_runtime = TriggerRuntime::new(TriggerScene::from_level(&package.level));
 trigger_runtime.set_viewport(f64::from(logical_view_width), f64::from(logical_view_height));
 kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
+let mut explosion: Option<gd_render::explosion::DeathExplosion> = None;
+let mut explosion_spawned = false;
 for tick in 1..=ticks {
     kernel.step(
         &mut player_state,
@@ -435,14 +441,44 @@ for tick in 1..=ticks {
             emitter.update(1.0 / 240.0);
         }
     }
+    if player_state.dead && !explosion_spawned {
+        let mut spawned = gd_render::explosion::DeathExplosion::spawn(
+            player_state.x as f32,
+            player_state.y as f32,
+            9,
+            player_state.tick.max(1),
+        );
+        for fragment in &mut spawned.fragments {
+            let piece_in_layer = fragment.piece % 9;
+            let (offset_x, offset_y) = gd_render::explosion::piece_offset(
+                piece_in_layer,
+                3,
+                30.0 * player_state.scale as f32,
+                30.0 * player_state.scale as f32,
+            );
+            fragment.x += offset_x;
+            fragment.y += offset_y;
+        }
+        explosion = Some(spawned);
+        explosion_spawned = true;
+    }
+    if let Some(active) = explosion.as_mut() {
+        active.update(1.0 / 240.0);
+        if !active.alive() {
+            explosion = None;
+        }
+    }
     previous_on_ground = Some(player_state.on_ground);
-    if player_state.dead {
+    if player_state.dead && camera_x.is_none() && explosion.is_none() && explosion_spawned {
         break;
     }
 }
 let color_channels = level_color_channels(&trigger_runtime);
 let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
 trigger_runtime.apply_camera_constraints(&mut camera, f64::from(camera_zoom));
+if let Some(center_x) = camera_x {
+    camera.x = (center_x - f64::from(logical_view_width) / (2.0 * f64::from(camera_zoom))) as f32;
+}
 let camera_center_x = camera.x + logical_view_width / (2.0 * camera_zoom);
 let camera_center_y = camera.y + logical_view_height / (2.0 * camera_zoom);
 let view_width = logical_view_width / camera_zoom;
@@ -1018,7 +1054,56 @@ if let Some(texture) = square_texture {
         );
     }
 }
-if trigger_runtime.player_visible {
+if let Some(active) = &explosion {
+    let opacity = active.opacity();
+    let scale = player_state.scale as f32;
+    let primary_frame = library.frame("player_01_001.png");
+    let secondary_frame = library.frame("player_01_2_001.png");
+    for fragment in &active.fragments {
+        let piece_in_layer = fragment.piece % 9;
+        let source = if fragment.layer == 0 {
+            primary_frame
+        } else {
+            secondary_frame
+        };
+        let Some(source) = source else { continue };
+        let grid = 3u32;
+        let piece_w = source.width() / grid;
+        let piece_h = source.height() / grid;
+        let row = (piece_in_layer as u32) / grid;
+        let column = (piece_in_layer as u32) % grid;
+        let x0 = column * piece_w;
+        let y0 = row * piece_h;
+        let mut piece = image::RgbaImage::new(piece_w, piece_h);
+        for y in 0..piece_h {
+            for x in 0..piece_w {
+                piece.put_pixel(x, y, *source.get_pixel(x0 + x, y0 + y));
+            }
+        }
+        let texture = renderer.upload_sprite(&piece);
+        let mut tint = if fragment.layer == 0 {
+            [175.0 / 255.0, 1.0, 0.0, 1.0]
+        } else {
+            [0.0, 1.0, 1.0, 1.0]
+        };
+        tint[3] *= opacity;
+        instances.push(SpriteInstance {
+            texture,
+            center_x: fragment.x,
+            center_y: fragment.y,
+            width: piece_w as f32 * 0.5 * scale,
+            height: piece_h as f32 * 0.5 * scale,
+            rotation_degrees: fragment.rotation,
+            rotation_delta_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint,
+            screen_space: false,
+            additive: false,
+        });
+    }
+}
+if trigger_runtime.player_visible && !player_state.dead {
     let mut players = vec![&player_state];
     if let Some(dual) = player_state.dual_player.as_deref() {
         players.push(dual);

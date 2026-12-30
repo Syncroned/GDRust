@@ -2,6 +2,7 @@ use image::RgbaImage;
 use sprites::{SpriteInstance, SpriteRenderer, SpriteTextureId};
 
 pub mod assets;
+pub mod explosion;
 pub mod font;
 pub mod particles;
 pub mod sprites;

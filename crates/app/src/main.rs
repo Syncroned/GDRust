@@ -73,6 +73,9 @@ enum Command {
         /// Hold primary input during the optional pre-render simulation.
         #[arg(long)]
         hold: bool,
+        /// Override the camera with a fixed center x for composition captures.
+        #[arg(long)]
+        camera_x: Option<f64>,
     },
     /// Play a level interactively in a window (space/click jump, arrows platformer, R retry).
     Play {
@@ -405,6 +408,7 @@ fn main() -> Result<()> {
             height,
             ticks,
             hold,
+            camera_x,
         } => render_level_command(RenderLevelRequest {
                 path,
                 assets,
@@ -414,6 +418,7 @@ fn main() -> Result<()> {
                 height,
                 ticks,
                 hold,
+                camera_x,
             })?,
         Command::Play {
             path,
