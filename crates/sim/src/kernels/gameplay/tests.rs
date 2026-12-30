@@ -2138,6 +2138,53 @@
     }
 
     #[test]
+    #[ignore = "canonical elevated-arrival descent exposes missing surface-precision landing: sim snaps the ship onto the slope bbox top corner (y135) at the first bbox overlap tick, while the oracle ship (inner bottom 120.07 vs true surface <120 at contact x) falls past the corner. Needs the slope support-snap to evaluate the exact surface height at the contact x rather than bbox top — part of the strip port. Airborne DEATH geometry decoded quantization-exact though: cube t15 and wave t17 both die the first tick the inner-box leading corner enters the solid triangle (cube inner right 85.97/85 alive-dead boundary, wave 85.57/84.27)"]
+    fn noncube_elevated_arrival_slopes_match_canonical_oracle_traces() {
+        for (mode, fixture) in [
+            (GameMode::Ship, include_str!("../../../../../fixtures/traces/ship_slope45_downhill_elevated_canonical.json")),
+            (GameMode::Ball, include_str!("../../../../../fixtures/traces/ball_slope45_downhill_elevated_canonical.json")),
+            (GameMode::Ufo, include_str!("../../../../../fixtures/traces/ufo_slope45_downhill_elevated_canonical.json")),
+            (GameMode::Robot, include_str!("../../../../../fixtures/traces/robot_slope45_downhill_elevated_canonical.json")),
+            (GameMode::Spider, include_str!("../../../../../fixtures/traces/spider_slope45_downhill_elevated_canonical.json")),
+            (GameMode::Swing, include_str!("../../../../../fixtures/traces/swing_slope45_downhill_elevated_canonical.json")),
+            (GameMode::Wave, include_str!("../../../../../fixtures/traces/wave_slope45_downhill_elevated_canonical.json")),
+        ] {
+            #[derive(Deserialize)]
+            struct ElevatedTrace {
+                samples: Vec<ElevatedSample>,
+            }
+            #[derive(Deserialize)]
+            struct ElevatedSample {
+                tick: u64,
+                x: f64,
+                y: f64,
+                vy: f64,
+                dead: bool,
+            }
+            let oracle: ElevatedTrace = serde_json::from_str(fixture).unwrap();
+            let mut kernel = GameplayKernel::normal_speed();
+            kernel.set_start_mode(&mut PlayerState::default(), mode);
+            kernel.cube.slopes.push(crate::world::SlopeObject {
+                bounds: SolidBox::from_level_center(100.0, 15.0, 30.0, 30.0),
+                direction: 2,
+            });
+            let first = oracle.samples.first().unwrap();
+            let mut state = PlayerState {
+                x: first.x,
+                y: first.y,
+                ..PlayerState::default()
+            };
+            for sample in oracle.samples.iter().skip(1) {
+                kernel.step(&mut state, InputState::default(), 1.0 / 240.0);
+                assert!((state.x - sample.x).abs() < 0.000_2, "{mode:?} tick {} x {} vs {}", sample.tick, state.x, sample.x);
+                assert!((state.y - sample.y).abs() < 0.000_2, "{mode:?} tick {} y {} vs {}", sample.tick, state.y, sample.y);
+                assert!((state.velocity_y - sample.vy).abs() < 0.000_2, "{mode:?} tick {} vy {} vs {}", sample.tick, state.velocity_y, sample.vy);
+                assert_eq!(state.dead, sample.dead, "{mode:?} tick {} dead", sample.tick);
+            }
+        }
+    }
+
+    #[test]
     fn noncube_unrotated_ascending_slopes_match_canonical_oracle_traces() {
         #[derive(serde::Deserialize)]
         struct Trace {
