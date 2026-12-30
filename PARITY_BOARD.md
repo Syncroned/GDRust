@@ -166,18 +166,28 @@ PASSING now (cargo test -p gd_sim canonical): matches_classic_slope45_downhill,
 classic_slope_upslope, classic_slope_rollercoaster, classic_slope45_downhill_jump,
 platformer_slope_left_wall, platformer_slope_leftward — all canonical oracle-exact.
 Remaining precise residuals:
-1. noncube_unrotated_ascending_slopes (IGNORED test): all 7 modes climb one tick
-   slow at apex cap — Ship tick46 sim y=134.6189 vs oracle 135 while x matches
-   exactly (x asserted first, passed). Diagnosis direction: snap-target/crest-cap
-   timing for non-cube modes; the crest cap at exactly 135 in oracle vs sim still
-   climbing at 134.62 suggests sim snap engages one tick later OR crest detection
-   uses a different reference. Launch velocities already validated exact
-   (cube/robot/spider 7.405; ship/ball/ufo/swing 5.554 = 0.75x factor, implemented).
-2. Legacy ignored tests with harness-defect fixtures (matches_slope45_downhill_core,
-   steep_wide_slope_scaled, wide_slope_downhill_contact, platformer legacy leftward
-   x3, ceiling_slope) — canonical replacements mostly EXIST and PASS now; legacy
-   ignored tests can likely be DELETED after audit (check each has a canonical
-   equivalent before deleting).
+1. noncube_unrotated_ascending_slopes (IGNORED test): PRECISE divergence signature
+   (from dbg run, harness deleted after capture): climb ticks 30-45 match exactly,
+   x matches throughout. Oracle caps at y=135.000 at tick 46 then LAUNCHES airborne
+   (134.984, 136.211, 137.414 at t47-49). Sim reaches only 134.619 at t46, caps at
+   135.000 at t47 one tick late, then oscillates 135.000/134.984 INDEFINITELY — the
+   crest-exit launch NEVER fires. Pure vertical crest-cap/launch state-machine bug.
+   Launch velocities already validated exact (cube/robot/spider 7.405;
+   ship/ball/ufo/swing 5.554 = 0.75x factor, implemented at slope.rs:410).
+   DEBUG PLAN: the launch is computed in the slope-exit branch as
+   |tan(slopeAngle) x horizontal vel| x 1.1 platformer / time-scaled otherwise
+   (x64 evidence in RESEARCH.md). Read the exit/launch code path where
+   was_on_slope transitions to false and find why sim never exits contact
+   (oscillation = re-contact each tick = separation never registers). Likely the
+   exit condition checks the extrapolated snap target against obj bounds with a
+   reference-point difference — sim caps 0.381 later than oracle at the cap tick,
+   suggesting the snap extrapolation uses a slightly different player x reference.
+2. Legacy ignored tests: PARTIALLY AUDITED — the 3 legacy descent tests deleted
+   (can never encode valid physics; canonical replacements pass). Remaining
+   ignored: platformer legacy leftward x3 (canonical leftward 30x30 passes; wide/
+   fast LEFTWARD canonical fixtures NOT yet generated — probe templates exist),
+   ceiling_slope (no canonical yet), matches_platformer_slope_jump_oracle (real
+   residual, item 4), noncube ascent (item 1).
 3. Remaining strip-port items in RESEARCH.md (side strips partially validated by
    platformer_slope_left_wall passing; below-floor handoff, mirrored first-contact)
    — re-audit against current passing state before diving in.
