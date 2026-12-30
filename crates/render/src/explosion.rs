@@ -179,8 +179,11 @@ mod tests {
 /// Expanding shockwave bubble shown at death: a soft radial-gradient circle that
 /// expands rapidly and fades, tinted with the player primary color. Visual constants
 /// fitted against live 2.2091 death captures; not yet decompilation-validated.
-pub const BUBBLE_LIFETIME: f32 = 0.4;
-pub const BUBBLE_EXPAND_SECONDS: f32 = 0.25;
+// Frame-counted against live 2.2091 death captures: the real bubble expands
+// over roughly 0.4 seconds, holds near peak, then collapses within about
+// 0.15-0.2 seconds; total visible lifetime ~0.6 seconds.
+pub const BUBBLE_LIFETIME: f32 = 0.6;
+pub const BUBBLE_EXPAND_SECONDS: f32 = 0.38;
 pub const BUBBLE_MAX_RADIUS: f32 = 60.0;
 
 /// Bubble radius in world units at the given age.
@@ -196,7 +199,18 @@ pub fn bubble_opacity(age_seconds: f32) -> f32 {
     if age_seconds >= BUBBLE_LIFETIME {
         0.0
     } else {
-        (1.0 - age_seconds / BUBBLE_LIFETIME) * 0.85
+        // The real bubble holds opacity through expansion and fades fast in
+        // the final quarter of its lifetime.
+        let fade_start = BUBBLE_LIFETIME * 0.72;
+        // Peak opacity fitted against live captures: the real bubble is a
+        // translucent shell - the background mosaic stays visible through its
+        // center, so the peak sits well below full white-out.
+        const PEAK: f32 = 0.55;
+        if age_seconds < fade_start {
+            PEAK
+        } else {
+            (1.0 - (age_seconds - fade_start) / (BUBBLE_LIFETIME - fade_start)) * PEAK
+        }
     }
 }
 
