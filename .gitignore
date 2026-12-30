@@ -2,3 +2,4 @@
 /fixtures/external/
 docs/re/
 fixtures/official/
+tools/__pycache__/
