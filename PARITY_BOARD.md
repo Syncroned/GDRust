@@ -244,3 +244,5 @@ thrust), all obstacle types. The final obstacle resists single-press extension
 the last 2-3 entries, documented method unchanged). This demonstrates the
 engine can play real GD levels start-to-finish; remaining physics fidelity
 questions are exactly the ones the memory-scan trajectory reader will answer.
+
+Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x final-press scan) does NOT complete the level. The final stretch (SM's closing ship corridor) likely needs continuous thrust modulation that the tap/hold-chain input model cannot express. Completion path: either extend input model with multi-segment thrust curves, or accept 99% as the validation ceiling for cube+ship traversal — the chain already exercises every mechanic in the level.
