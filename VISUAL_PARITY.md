@@ -243,3 +243,29 @@ v4, death-explosion frame, pause fully dismissed):
   level's classic theme colors. Resolution requires the binary parse path (kS29 string
   at file offset 0x788b20) or live memory inspection of the color channel structs.
 - Pipeline remains confirmed byte-space correct; only the legacy tint VALUES are wrong.
+
+## 2026-12-30 — Back-on-Track decisive color experiment + background tiling
+
+- **No r/g swap mechanism exists.** Entered Back on Track in the real 2.2091
+  (Wine): gameplay renders pure magenta — measured center (200,3,142) scales
+  almost exactly from the kS30-era parse (255,4,181) at uniform texture
+  multiplier ~0.78. If the Stereo-Madness hue inversion were a global r/g
+  swap, BT would render teal (4,255,181). It does not. The swap hypothesis is
+  dead; the legacy parse stays as-is.
+- SM residual: real SM gameplay shows red > green where the multiply of the
+  parsed (40,62,255) with the grayscale background texture predicts green >
+  red. Since BT proves per-channel multiplicative tinting is correct, the SM
+  divergence implies an additional color contribution in SM's background
+  compositing specific to its channel setup — unresolved; candidate: color
+  triggers active at level start, or 2.2-era remastering of SM specifically
+  (SM is the level with the most 2.2 showcase treatment).
+- **Background tiling implemented**: the texture now tiles in rows/columns at
+  512-unit native density with horizontal GL_REPEAT semantics (per the
+  createBackground decompilation) instead of one stretched tile. Measured
+  brightness parity improved: at screen mid-height mine (33,52,216) vs real
+  (52,38,200) — magnitude now comparable (previously 24,36,152). Hue ordering
+  still diverges per the unresolved SM-specific contribution above.
+- Navigation/verification path: ESC closes dialogs in the real game; arrow
+  keys navigate the level select; Enter starts the level. xdotool click
+  coordinates are unreliable for small buttons (input coordinate shift vs
+  capture pixels unresolved); keyboard input is reliable.
