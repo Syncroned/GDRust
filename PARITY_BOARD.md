@@ -415,6 +415,21 @@ SESSION HANDOFF 4 (2026-12-30 late night final):
   real's subtler thin lines; sim black pure-black vs real dark-purple tint —
   check corridor bg color channel resolution.
 
+SESSION HANDOFF 5 (2026-12-30 late night final-final):
+- DECORATION ISOLATION TEST: decorations id 2/5 DO render in the static
+  renderer in a minimal native-color level (/tmp/dectest.gmd — small grid
+  texture squares visible). So the SM invisibility is context-dependent:
+  either (a) channel 1004 resolves black/transparent in legacy-imported
+  levels (kS31-37 all-white in SM header — check what channel the kS keys
+  map to and what 1004 becomes; runtime.color_channel default for undefined
+  channels may be black — see render_level.rs level_color_channels which
+  only special-cases 1005/1006 defaults), or (b) z-layer/batch-depth ordering
+  puts them behind the opaque corridor bg. TEST both in this order: first
+  log/dump resolved channel 1004 rgba for SM; if black/transparent, the fix
+  is the legacy channel mapping — real game renders them GREEN in corridor,
+  whitish in violet zone, yellow in red zone (channel color varies per zone
+  despite no object-channel triggers — investigate what drives that).
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
