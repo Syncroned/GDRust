@@ -524,6 +524,29 @@ SESSION HANDOFF 11 (context redline):
   over dark purple bg constrains the blend). Verify visually against
   real_portal.png.
 
+SESSION HANDOFF 12 (critical corrections):
+- id5 WAS THE WRONG SUSPECT: SM id5 objects are ground-level (y15) with no
+  color overrides. The corridor decorations at the measured green positions
+  (x8017 y225/255) are object id 17 = rod_03_001.png (5.5x12.5 thin rod,
+  rotated 90deg). Check id 17 NOT id 5 in all further work.
+- rod_03 texture is ALSO black-rgb with strong alpha — same black-alpha
+  pattern as square_05. Decoration black-alpha textures are widespread.
+- CRITICAL: ALL SM legacy channels except bg/ground are WHITE
+  (kS31-kS37 all 255,255,255). Channel multiplication OR channel-fill both
+  yield white/gray decorations — CANNOT explain green dots at all. The
+  green (79,149,33) therefore comes from a different mechanism entirely.
+  Candidates: (a) the black-alpha pixels measured are wrong sprites and rods
+  actually render white-ish while green comes from elsewhere in frame;
+  (b) default player green (175,255,0)-ish color involvement — no, static
+  positions; (c) legacy decoding still wrong — the header uses gjver 2.0
+  plist — VERIFY how 2.2091 remaps legacy colors — the remastered-palette
+  question from earlier handoffs is now THE critical open item; (d) the
+  green pixels are texture rgb of some other overlapping object.
+  DECISIVE NEXT TEST: crop a tight close-up of the green dots from
+  real_portal.png/deepcap8 frames, upscale, and visually identify what the
+  object actually looks like (rod lines vs dots vs glow), then compare with
+  the isolated-render of x8017 objects. Cheap and decisive.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
