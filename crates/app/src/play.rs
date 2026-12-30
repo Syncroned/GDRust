@@ -101,6 +101,9 @@ struct PlayApp {
     explosion: Option<gd_render::explosion::DeathExplosion>,
     explosion_textures: Vec<SpriteTextureId>,
     bubble_texture: Option<SpriteTextureId>,
+    trail_texture: Option<SpriteTextureId>,
+    trail_history: Vec<(f32, f32)>,
+    tick_count: u64,
     was_dead: bool,
     player: PlayerState,
     camera: FollowCamera,
@@ -234,6 +237,9 @@ pub(crate) fn play_command(request: PlayRequest) -> Result<()> {
         explosion: None,
         explosion_textures: Vec::new(),
         bubble_texture: None,
+        trail_texture: None,
+        trail_history: Vec::new(),
+        tick_count: 0,
         was_dead: false,
         texture_cache: std::collections::HashMap::new(),
         animations,
@@ -548,6 +554,13 @@ impl PlayApp {
                     &gpu.queue,
                     &gd_render::explosion::bubble_texture(128),
                 ));
+                if let Ok(streak_image) = image::open(self.assets_dir.join("streak_01_001.png")) {
+                    self.trail_texture = Some(gpu.sprites.upload_texture(
+                        &gpu.device,
+                        &gpu.queue,
+                        &streak_image.to_rgba8(),
+                    ));
+                }
                 for piece in gd_render::explosion::slice_icon_frame(frame, 3) {
                     self.explosion_textures.push(gpu.sprites.upload_texture(
                         &gpu.device,
@@ -662,6 +675,14 @@ impl PlayApp {
             }
         }
         self.animation_clock += FIXED_DT;
+        self.tick_count += 1;
+        if !self.player.dead {
+            self.trail_history.push((self.player.x as f32, self.player.y as f32));
+        }
+        if self.trail_history.len() > 84 {
+            let excess = self.trail_history.len() - 84;
+            self.trail_history.drain(..excess);
+        }
         self.previous_on_ground = Some(self.player.on_ground);
         if self.player.dead {
             self.dead_timer += FIXED_DT;
@@ -707,6 +728,7 @@ impl PlayApp {
         self.previous_on_ground = None;
         self.dead_timer = 0.0;
         self.was_dead = false;
+        self.trail_history.clear();
     }
 
     fn render_frame(&mut self) {
@@ -973,6 +995,41 @@ impl PlayApp {
 
         // Death explosion fragments: grid-sliced icon pieces in flight, tinted by
         // layer and faded over the final third of their lifetime.
+        if self.trail_history.len() > 2 {
+            if let Some(streak_tex) = self.trail_texture {
+                let count = self.trail_history.len();
+                for pair_index in 0..count - 1 {
+                    let (x0, y0) = self.trail_history[pair_index];
+                    let (x1, y1) = self.trail_history[pair_index + 1];
+                    let dx = x1 - x0;
+                    let dy = y1 - y0;
+                    let length = (dx * dx + dy * dy).sqrt();
+                    if length < 0.05 {
+                        continue;
+                    }
+                    let age_fraction = (count - 1 - pair_index) as f32 / 84.0;
+                    let alpha = (1.0 - age_fraction) * 0.45;
+                    if alpha <= 0.01 {
+                        continue;
+                    }
+                    let angle = dy.atan2(dx).to_degrees();
+                    instances.push(SpriteInstance {
+                        texture: streak_tex,
+                        center_x: (x0 + x1) * 0.5,
+                        center_y: (y0 + y1) * 0.5,
+                        width: length * 2.0,
+                        height: 12.0,
+                        rotation_degrees: angle,
+                        rotation_delta_degrees: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        tint: [1.0, 1.0, 1.0, alpha],
+                        screen_space: false,
+                        additive: true,
+                    });
+                }
+            }
+        }
         if let Some(explosion) = &self.explosion {
             let bubble_opacity = gd_render::explosion::bubble_opacity(explosion.age_seconds);
             if bubble_opacity > 0.0 {

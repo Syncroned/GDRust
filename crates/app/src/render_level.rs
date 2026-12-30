@@ -382,6 +382,9 @@ trigger_runtime.set_viewport(f64::from(logical_view_width), f64::from(logical_vi
 kernel.sync_dynamic_collision(&trigger_runtime.scene, player_state.x, None);
 let mut explosion: Option<gd_render::explosion::DeathExplosion> = None;
 let mut explosion_spawned = false;
+// Motion streak ribbon: recent player positions sampled per tick, rendered as
+// rotated additive segments. Width/fade visually fitted against live captures.
+let mut trail_history: Vec<(f32, f32, u64)> = Vec::new();
 for tick in 1..=ticks {
     kernel.step(
         &mut player_state,
@@ -475,6 +478,11 @@ for tick in 1..=ticks {
             explosion = None;
         }
     }
+    if !player_state.dead {
+        trail_history.push((player_state.x as f32, player_state.y as f32, tick));
+    }
+    let trail_cutoff = tick.saturating_sub(84);
+    trail_history.retain(|(_, _, t)| *t >= trail_cutoff);
     previous_on_ground = Some(player_state.on_ground);
     if player_state.dead && camera_x.is_none() && explosion.is_none() && explosion_spawned {
         break;
@@ -1073,6 +1081,43 @@ if let Some(texture) = square_texture {
                 additive: particle.additive,
             },
         );
+    }
+}
+if trail_history.len() > 2 {
+    if let Ok(streak_image) = image::open(assets.join("streak_01_001.png")) {
+        let streak_rgba = streak_image.to_rgba8();
+        let streak_tex = renderer.upload_sprite(&streak_rgba);
+        let last_tick = ticks;
+        for window in trail_history.windows(2) {
+            let (x0, y0, t0) = window[0];
+            let (x1, y1, _t1) = window[1];
+            let dx = x1 - x0;
+            let dy = y1 - y0;
+            let length = (dx * dx + dy * dy).sqrt();
+            if length < 0.05 {
+                continue;
+            }
+            let age_fraction = (last_tick - t0) as f32 / 84.0;
+            let alpha = (1.0 - age_fraction) * 0.45;
+            if alpha <= 0.01 {
+                continue;
+            }
+            let angle = dy.atan2(dx).to_degrees();
+            instances.push(SpriteInstance {
+                texture: streak_tex,
+                center_x: (x0 + x1) * 0.5,
+                center_y: (y0 + y1) * 0.5,
+                width: length * 2.0,
+                height: 12.0,
+                rotation_degrees: angle,
+                rotation_delta_degrees: 0.0,
+                flip_x: false,
+                flip_y: false,
+                tint: [1.0, 1.0, 1.0, alpha],
+                screen_space: false,
+                additive: true,
+            });
+        }
     }
 }
 if let Some(active) = &explosion {
