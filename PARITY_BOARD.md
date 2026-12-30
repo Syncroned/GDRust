@@ -338,6 +338,28 @@ tools/replay_mem_sync.py) is now FULLY OPERATIONAL and hardened:
    tools/replay_mem_sync.py shift=11 [script.json] [out.csv]`
   scan takes ~40s, then it auto-detects a respawn and fires the chain.
 
+SESSION HANDOFF (2026-12-30 late night, deep-capture segment):
+- Deep-level visual parity checkpoint PASSES: at settled violet x4000+ real bg
+  (85,2,137) vs sim (86,2,139) — within 1-2 units; spike whites match
+  (255,255,255)/(255,255,214) both engines; violet glow colors match. The
+  earlier 'spike tint' and 'palette' divergences were TWEEN-PROGRESS artifacts —
+  both frames must be past the 10s violet fade (key10=10 duration) to compare.
+- render-level composition captures: use --camera-x X --ticks 3200+ (sweep
+  reaches target at ticks/2, tweens settle after). Committed fa4b471.
+- Video capture method works: ffmpeg x11grab 15fps libx264 ultrafast crf 0 —
+  game stays full speed (PNG frame captures starve it to 2.5fps).
+- RESOLVED mystery: SM and BT have ZERO jump rings by design — rings first
+  appear in Base After Base (7). Ring rendering verification needs those.
+  The white circle near x1800 SM pillars is some other object (pad/decor).
+- Teleport-via-memory-write PARKED: 175 float32 position copies are read-only
+  cocos mirrors (writes snap back); authoritative position not found by
+  float32/float64-adjacent scans. Needs reverse-engineering the PlayerObject
+  struct position offsets from the oracle memory model.
+- Chain search greedy stuck at x15296 (single-press backtrack loop); needs
+  beam search over earlier entries. Level max object x 26384.
+- replay_mem_sync respawn detection FIXED (maxx state tracking) — chain
+  reproduction now reliable, validated x9416 three times.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
