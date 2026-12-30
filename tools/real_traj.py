@@ -51,8 +51,8 @@ def resolve_addrs(pid):
     """scan for (x,y) pairs: y stays 100..110 while x sawtooths. Returns (xaddr,yaddr)."""
     regs = regions(pid)
     snaps = [snapshot(pid, regs)]
-    for _ in range(2):
-        time.sleep(0.65)
+    for _ in range(7):
+        time.sleep(0.45)
         snaps.append(snapshot(pid, regs))
     ysets = []
     for snap in snaps:
@@ -60,10 +60,12 @@ def resolve_addrs(pid):
         for start, buf in snap:
             n = len(buf)//4*4
             arr = np.frombuffer(buf[:n], dtype=np.float32)
-            for i in np.nonzero((arr > 100.0) & (arr < 110.0))[0]:
+            for i in np.nonzero((arr > 104.9) & (arr < 105.1))[0]:
                 s.add(start + i*4)
         ysets.append(s)
-    common = set.intersection(*ysets)
+    # intersect only the first 3 snapshots: candidates airborne in later
+    # snapshots would drop out, biasing toward non-player lookalike values
+    common = set.intersection(*ysets[:3])
     def val_at(snap, addr):
         for start, buf in snap:
             if start <= addr < start + len(buf):
@@ -74,18 +76,20 @@ def resolve_addrs(pid):
     best = None
     for ya in common:
         xa = ya - 4
-        vs = [val_at(snaps[k], xa) for k in range(3)]
+        vs = [val_at(snaps[k], xa) for k in range(8)]
         if any(v is None for v in vs): continue
-        if all(1.0 <= v <= 3000 for v in vs):
+        if all(1.0 <= v <= 30000 for v in vs):
             inc = sum(1 for a,b in zip(vs,vs[1:]) if b > a + 50)
             rst = sum(1 for a,b in zip(vs,vs[1:]) if b < a - 50)
-            if inc + rst >= 1:
-                if best is None or abs(vs[1]-507.6) < abs(best[1]-507.6):
-                    best = (xa, ya, vs)
-    if best is None and common:
-        ya = sorted(common)[0]
-        return ya-4, ya
-    return (best[0], best[1]) if best else (None, None)
+            # true gameplay sawtooth: both rising segments and resets must appear
+            if inc >= 2 and rst >= 1:
+                score = inc + rst
+                if best is None or score > best[2]:
+                    best = (xa, ya, score, vs)
+    if best is None:
+        return None, None
+    print('scan series:', ['%.1f' % v for v in best[3]])
+    return best[0], best[1]
 
 def main():
     out_path = '/tmp/real_traj.csv'
@@ -103,7 +107,7 @@ def main():
     else:
         print('resolving addresses...')
         xaddr, yaddr = resolve_addrs(pid)
-        json.dump([xaddr, yaddr], open(cache,'w'))
+        json.dump([int(xaddr), int(yaddr)], open(cache,'w'))
     print('xaddr', hex(xaddr), 'yaddr', hex(yaddr))
     mem = os.open(f'/proc/{pid}/mem', os.O_RDONLY)
     out = open(out_path,'w')

@@ -45,33 +45,39 @@ while True:
     prev = x; time.sleep(0.002)
 print('respawn detected, starting chain')
 
-t0 = time.time()
-samples = []
-pi = 0
-held_until = -1.0
-down_at = None
-deadline = t0 + 60
+# Build the entire key-event timeline as ONE xdotool invocation launched at t0:
+# sleep/keydown/keyup sequence — xdotool-internal sleeps are far more accurate
+# than per-press process spawns (~50-100ms overhead each at 4.17ms/tick scale).
+events = []
+SHIFT = 0.0
+for a in args:
+    if a.startswith('shift='): SHIFT = float(a.split('=')[1])
+for tick, dur in presses:
+    events.append(((tick - SHIFT) / 240.0, 'keydown'))
+    events.append(((tick - SHIFT) / 240.0 + dur / 240.0, 'keyup'))
+events.sort()
+cmds = []
+prev_t = 0.0
+for et, kind in events:
+    dt = et - prev_t
+    if dt > 0.0005:
+        cmds += ['sleep', f'{dt:.4f}']
+    cmds += [kind, 'space']
+    prev_t = et
 os.system('xdotool search --name "Geometry Dash" windowactivate 2>/dev/null')
+time.sleep(0.05)
+t0 = time.time()
+subprocess.Popen(['xdotool'] + cmds)
+samples = []
+deadline = t0 + 60
 while time.time() < deadline:
     now = time.time() - t0
-    tick = now * 240.0
-    # fire press starts
-    while pi < len(presses) and tick >= presses[pi][0]:
-        subprocess.Popen(['xdotool', 'keydown', 'space'])
-        down_at = now
-        held_until = (presses[pi][0] + presses[pi][1]) / 240.0
-        pi += 1
-    if down_at is not None and now >= held_until:
-        subprocess.Popen(['xdotool', 'keyup', 'space'])
-        down_at = None
     samples.append((now, rd(XA), rd(YA)))
     x = samples[-1][1]
     if len(samples) > 30 and x < 10 and max(s[1] for s in samples) > 300:
         print(f'player died/respawned at t={now:.2f}s — stopping')
         break
     time.sleep(0.002)
-if down_at is not None:
-    subprocess.Popen(['xdotool', 'keyup', 'space'])
 os.close(mem)
 with open(OUT, 'w') as f:
     f.write('t,x,y\n')
