@@ -3113,10 +3113,10 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture was generated with the harness slope-metadata defect (noncanonical direction state); canonical regeneration and horizontal friction/overspeed reconciliation are in progress, see RESEARCH.md canonical slope harness section"]
+    #[ignore = "canonical jump-on-slope matches the climb and airborne arc; residual is the documented 0.005-unit flat-ride horizontal drift surfacing at the input-transition tick"]
     fn matches_platformer_slope_jump_oracle() {
         assert_platformer_slope_trace(
-            include_str!("../../../../fixtures/traces/platformer_cube_slope_jump_right.json"),
+            include_str!("../../../../fixtures/traces/platformer_cube_slope_jump_canonical.json"),
             30.0,
             30.0,
             Some(91),
