@@ -195,8 +195,15 @@ Remaining precise residuals:
    hysteresis band the target should BE the cap (the earlier falsified
    hypothesis!) but the descent cadence must be re-keyed on stationary-at-cap
    rather than cooldown counting from the approach tick, or descent breaks.
-   NEXT STEP: implement cap-target-in-band + descent cadence re-keying, run
-   both ascending and descending noncube suites together.
+   NEXT STEP: PARTIALLY RESOLVED — the cooldown now keys on arrival at the cap
+   itself (target == cap_target) instead of hysteresis-band entry, and
+   ship/ball/ufo ascent now match the oracle exactly. REMAINING: robot (and
+   likely spider/wave) — sim caps at 135 at t47 where oracle still climbs at
+   134.956. Direction: cube-family modes either have a larger effective radius
+   in the cap target or a different cap-engagement rule; check whether the
+   oracle robot cap is higher than 135 (cap = top + radius, radius per-mode)
+   and whether the radius used in radius_on_slope vs the cap differs per mode
+   in the x64 slopeYPos path.
    SUPERSEDED PLAN:
    descent cadence — reverted). REMAINING DEBUG PLAN: pin when slopeYPos is
    evaluated relative to horizontal integration in the x64 slope collision —

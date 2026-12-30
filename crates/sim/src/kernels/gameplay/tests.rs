@@ -2138,7 +2138,7 @@
     }
 
     #[test]
-    #[ignore = "canonical fixtures captured for all 7 modes; launch velocities validated (cube/robot/spider 7.405, ship/ball/ufo/swing 5.554 = exactly 0.75x) and the mode factor is implemented, but noncube ascent climb timing is one tick slow at the apex cap (ship t46: 134.61 vs 135) — residual in per-mode snap timing"]
+    #[ignore = "canonical fixtures; ship/ball/ufo now pass oracle-exact after the cap-arrival cooldown fix. Remaining: robot tick47 sim caps at 135 while oracle still climbs at 134.956 — cube-family cap behavior differs (larger hitbox radius or distinct cap rule); spider/swing/wave unverified past that point"]
     fn noncube_unrotated_ascending_slopes_match_canonical_oracle_traces() {
         #[derive(serde::Deserialize)]
         struct Trace {

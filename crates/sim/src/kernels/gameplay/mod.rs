@@ -1243,7 +1243,10 @@ impl GameplayKernel {
                 state.on_ground = true;
                 contacted = true;
                 self.noncube_last_slope_target = target_world;
-                if capped_region {
+                if capped_region && target == cap_target {
+                    // The cooldown cadence keys on arrival at the cap itself, not on
+                    // entering the hysteresis band: the canonical ascent reaches
+                    // exactly the cap on the first crossing tick.
                     let slope_ratio = (slope.bounds.top - slope.bounds.bottom)
                         / (slope.bounds.right - slope.bounds.left);
                     self.noncube_slope_cap_cooldown = if slope_ratio < 0.35 {
