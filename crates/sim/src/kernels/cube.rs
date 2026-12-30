@@ -526,6 +526,13 @@ impl CubeKernel {
             let is_engaged_slope = was_on_slope
                 && (slope.bounds.top - self.current_slope_top).abs() < 0.001
                 && (slope.bounds.left - self.current_slope_left).abs() < 0.001;
+            // The original registers a single current slope object: while engaged,
+            // other slopes do not interfere with the ride at all — the neighbouring
+            // downslope's high corner must not lift a player ascending the engaged
+            // upslope (canonical rollercoaster).
+            if was_on_slope && !is_engaged_slope {
+                continue;
+            }
             if !boxes_overlap(slope.bounds, narrow_contact_outer)
                 && !(is_engaged_slope && !self.platformer_motion.enabled)
             {
@@ -601,8 +608,15 @@ impl CubeKernel {
             } else {
                 target_local
             };
-            let stationary_target =
-                was_on_slope && (target_world - self.last_slope_target).abs() < 0.000_001;
+            // History-dependent contact logic (stationary-cap detection, ascent
+            // direction tracking) is only meaningful for the slope the player is
+            // actually engaged with; a neighbouring overlapping slope must neither
+            // inherit nor corrupt that history (canonical rollercoaster artifact).
+            let same_engaged_slope = was_on_slope
+                && (slope.bounds.top - self.current_slope_top).abs() < 0.001
+                && (slope.bounds.left - self.current_slope_left).abs() < 0.001;
+            let stationary_target = same_engaged_slope
+                && (target_world - self.last_slope_target).abs() < 0.000_001;
             let capped_target = capped_region;
             // The flat-top strip ride is the steep-slope regime (effective angle
             // >= 40 degrees): shallow slopes convert the crest into the exit
@@ -749,7 +763,10 @@ impl CubeKernel {
                     // Canonical fresh-contact engagement: the collidedWithSlopeInternal
                     // float_g tolerance vanishes for uphill platformer traversal
                     // (slopeUphill XOR chain), so contact engages exactly when the snap
-                    // target reaches the player position.
+                    // target reaches the player position. Classic mode keeps the
+                    // original fresh-contact float_g of 1.0: without it a neighbouring
+                    // slope's high side lifts the player from deep below the surface
+                    // (canonical rollercoaster artifact at tick 39).
                     y_local < target_local
                 };
             if past_floor_endpoint {
@@ -767,7 +784,7 @@ impl CubeKernel {
                 // target rises while the player remains horizontally engaged.
                 if self.platformer_motion.enabled
                     && self.platformer_slope_engaged
-                    && was_on_slope
+                    && same_engaged_slope
                 {
                     if target_world > self.last_slope_target + 0.000_001 {
                         self.platformer_slope_ascending = true;
@@ -775,7 +792,7 @@ impl CubeKernel {
                         self.platformer_slope_ascending = false;
                     }
                 }
-                if !self.platformer_motion.enabled && was_on_slope {
+                if !self.platformer_motion.enabled && same_engaged_slope {
                     if target_world > self.last_slope_target + 0.000_001 {
                         self.classic_slope_ascending = true;
                     } else if target_world < self.last_slope_target - 0.000_001 {
@@ -2824,7 +2841,6 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "multi-slope cross-contamination: with a continuation downslope present the engine reaches the upslope cap seven ticks early (t39 vs t46); per-slope history (last_slope_target) is shared kernel state and needs keying by slope identity. Single-slope canonical ascent/launch is validated in matches_classic_slope_upslope_canonical_oracle"]
     fn matches_classic_slope_rollercoaster_canonical_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/classic_cube_slope_rollercoaster_canonical.json"
