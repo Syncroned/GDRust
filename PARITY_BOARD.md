@@ -547,6 +547,20 @@ SESSION HANDOFF 12 (critical corrections):
   object actually looks like (rod lines vs dots vs glow), then compare with
   the isolated-render of x8017 objects. Cheap and decisive.
 
+SESSION HANDOFF 13 (smiley mystery SOLVED):
+- The green dots are CIRCULAR FACES — texture rod_ball_03_001.png is a white
+  circle with two eye cutouts, EXACTLY matching the real capture. Object
+  id17 in real 2.2091 renders as the rod_ball face texture — object.json
+  (gdplayer) is WRONG saying rod_03. The face positions match id17 object
+  positions (x8017 y225/255 within camera error).
+- The texture is WHITE — normal channel multiplication works. BUT all SM
+  legacy channels are white, yet faces render GREEN — channel question
+  STILL open. Next candidates: default object color for these in real 2.2
+  object data (compiled into binary), or a non-channel colorization.
+- IMPLEMENT NOW: correct id17 texture resolution (rod_ball face). Find how
+  the renderer maps object-id to texture (object.json path) and add the
+  correction — check for an overrides mechanism or patch the pipeline.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
