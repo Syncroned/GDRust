@@ -1008,12 +1008,20 @@ impl PlayApp {
                     [0.0, 1.0, 1.0, 1.0]
                 };
                 tint[3] *= opacity;
+                // The secondary icon layer (26x26 frame) is much smaller than the
+                // primary body (121px frame); its explosion pieces scale with the
+                // frame ratio so fragments match the composed icon proportions.
+                let piece_size = if fragment.layer == 0 {
+                    10.0
+                } else {
+                    10.0 * 26.0 / 121.0
+                };
                 instances.push(SpriteInstance {
                     texture,
                     center_x: fragment.x,
                     center_y: fragment.y,
-                    width: 10.0 * scale,
-                    height: 10.0 * scale,
+                    width: piece_size * scale,
+                    height: piece_size * scale,
                     rotation_degrees: fragment.rotation,
                     rotation_delta_degrees: 0.0,
                     flip_x: false,
