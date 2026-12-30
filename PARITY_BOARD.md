@@ -622,6 +622,17 @@ SESSION HANDOFF 17 (MAJOR — bg channel discrepancy):
   segment. Also note real_portal.png vs sim_v3.png at same camera-x 8039
   are the comparison pair for all corridor work.
 
+SESSION HANDOFF 18 (handoff-17 bg alarm RESOLVED — sim was correct):
+- The near-black corridor bg in real_portal.png was the trigger TWEEN
+  mid-flight: player at x7995 had just crossed the x7965 magenta trigger
+  (duration 0.5s = 120 ticks; tween ~10-20% progressed). At video 44.5s
+  (settled) the real bg is (178,7,79) — matching sim's settled (182,7,81)
+  within 2%. CORRIDOR BG VALIDATED CORRECT. Methodology rule banked:
+  trigger-tween comparisons need settled frames OR matched tween progress —
+  never compare a settled sim render against a mid-tween real frame.
+  Remaining corridor deltas: green face color (target rgb(137,255,22),
+  mechanism unresolved), edge-line glow thickness.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of
