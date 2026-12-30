@@ -13,6 +13,25 @@ Push to main directly. Never stop to ask; work nonstop.
 
 ---
 
+
+## REAL-GAME REPLAY HARNESS (NEW — validation breakthrough)
+
+Live input-scripted replay against the real 2.2091 binary under Wine is WORKING:
+- `gdrt simulate --presses T1,T2,...` runs scripted input taps (8-tick holds).
+- `tools/replay_real_game.py <start_offset>` clicks restart in the running game
+  and fires the same script via xdotool with tick-accurate timing; capture with
+  ffmpeg x11grab at 20fps and mine frames for deaths/positions.
+- Greedy press-search (sim) produced a 12-press script surviving to tick 3000+
+  in-engine; replayed in the real game, the player CLEARS the first spike and
+  dies at the double-spike pair deeper in — death positions now directly
+  comparable between sim and real game.
+- Confirmed: keyboard input registers under Wine (pause menu, space jumps).
+- Death cycle when uncontrolled: exactly 2.7s periodic; death bubble flash
+  detectable by bright-pixel count (>5000 in crop 600,800-1300,1300).
+- NEXT: mine exact death x positions in both, compute divergence, tune nothing
+  — instead treat any systematic early/late death as physics divergence evidence.
+  Then extend the press chain deeper (auto-search continuing past tick 3000).
+
 ## PHYSICS
 
 ### DONE (oracle-validated exact, regression-locked)

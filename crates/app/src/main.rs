@@ -40,6 +40,10 @@ enum Command {
         ticks: u64,
         #[arg(long)]
         hold: bool,
+        /// Comma-separated tick numbers at which the jump input is tapped
+        /// (held for eight ticks), for scripted-input validation runs.
+        #[arg(long)]
+        presses: Option<String>,
         #[arg(long)]
         trace: Option<PathBuf>,
     },
@@ -224,8 +228,18 @@ fn main() -> Result<()> {
             path,
             ticks,
             hold,
+            presses,
             trace,
         } => {
+            let press_ticks: Vec<u64> = presses
+                .as_deref()
+                .map(|value| {
+                    value
+                        .split(',')
+                        .filter_map(|entry| entry.trim().parse::<u64>().ok())
+                        .collect()
+                })
+                .unwrap_or_default();
             let package = LevelPackage::open(&path)
                 .with_context(|| format!("failed to load {}", path.display()))?;
             let collision = StaticLevelCollision::from_level(&package.level);
@@ -248,7 +262,10 @@ fn main() -> Result<()> {
             let follow_camera = FollowCamera::default();
             let mut samples = Vec::new();
             for tick in 1..=ticks {
-                let jump_held = hold && tick >= 2;
+                let tapped = press_ticks
+                    .iter()
+                    .any(|press| tick >= *press && tick < press + 8);
+                let jump_held = (hold && tick >= 2) || tapped;
                 kernel.step(
                     &mut state,
                     InputState {
