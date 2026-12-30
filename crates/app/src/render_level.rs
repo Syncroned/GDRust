@@ -504,6 +504,10 @@ let camera_zoom = trigger_runtime.camera_transform.zoom.max(0.05) as f32;
 trigger_runtime.apply_camera_constraints(&mut camera, f64::from(camera_zoom));
 if let Some(center_x) = camera_x {
     camera.x = (center_x - f64::from(logical_view_width) / (2.0 * f64::from(camera_zoom))) as f32;
+    // Composition captures pin the vertical frame to the standard ground-level
+    // view: the physics player dies early without input and its fall would
+    // otherwise drag the camera into the subterranean void.
+    camera.y = 0.0;
 }
 let camera_center_x = camera.x + logical_view_width / (2.0 * camera_zoom);
 let camera_center_y = camera.y + logical_view_height / (2.0 * camera_zoom);
