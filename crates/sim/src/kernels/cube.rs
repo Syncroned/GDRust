@@ -2339,10 +2339,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture generated with the harness slope-metadata and tanf defects; canonical regeneration shows materially different descent behavior and revalidation is in progress"]
     fn matches_steeper_wide_slope_scaled_oracle() {
         assert_wide_scaled_slope_trace(
-            include_str!("../../../../fixtures/traces/cube_slope_wide_sy3.json"),
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy3_canonical.json"),
             90.0,
             1,
             u64::MAX,
@@ -2350,10 +2349,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture generated with the harness slope-metadata and tanf defects; canonical regeneration shows materially different descent behavior and revalidation is in progress"]
     fn matches_shallow_wide_slope_scaled_oracle() {
         assert_wide_scaled_slope_trace(
-            include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_5.json"),
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_5_canonical.json"),
             15.0,
             1,
             u64::MAX,
@@ -2361,10 +2359,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "legacy fixture generated with the harness slope-metadata and tanf defects; canonical regeneration shows materially different descent behavior and revalidation is in progress"]
     fn matches_medium_shallow_wide_slope_scaled_oracle() {
         assert_wide_scaled_slope_trace(
-            include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_75.json"),
+            include_str!("../../../../fixtures/traces/cube_slope_wide_sy0_75_canonical.json"),
             22.5,
             1,
             u64::MAX,
