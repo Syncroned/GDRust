@@ -364,7 +364,10 @@ player_state.mini = header_value(&package, "kA3") == Some("1");
 player_state.scale = if player_state.mini { 0.6 } else { 1.0 };
 player_state.upside_down = header_value(&package, "kA11") == Some("1");
 let mut camera = gd_sim::CameraState::default();
-let logical_view_height = 360.0_f32;
+// Real 2.2091 PC rendering uses a fixed pixel-per-unit scale rather than a
+    // fixed visible height: the window shows however much of the world fits.
+    // Measured against the live game at multiple resolutions: ~3.767 px/unit.
+    let logical_view_height = height as f32 / 3.767_f32;
 let logical_view_width = logical_view_height * width as f32 / height as f32;
 let follow_camera = FollowCamera {
     viewport_width: logical_view_width,
@@ -883,7 +886,11 @@ if let Some(background_image) = background_image {
     // 2.2 tiles the background texture at native density with horizontal REPEAT
     // rather than stretching one tile across the view. At hd density the texture
     // spans 512 world units per repeat; tiles cover the view in both dimensions.
-    let tile_size = 512.0_f32;
+    // Empirically fitted against live 2.2091 windowed captures: the mosaic
+    // scale matches at ~600 world units per texture repeat. The exact value is
+    // resolution-quality dependent in the real game (screen-scale-factor logic
+    // in CCDirector); this is the closest constant for typical render sizes.
+    let tile_size = 600.0_f32;
     let parallax_left = view_left + camera_center_x * 0.9;
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
@@ -905,7 +912,9 @@ if let Some(background_image) = background_image {
                     rotation_degrees: 0.0,
                     rotation_delta_degrees: 0.0,
                     flip_x: false,
-                    flip_y: false,
+                    // createBackground sets wrapT to GL_MIRRORED_REPEAT for
+                    // most background ids: alternate rows mirror vertically.
+                    flip_y: row % 2 != 0,
                     tint: background_tint,
                     screen_space: false,
                     additive: false,

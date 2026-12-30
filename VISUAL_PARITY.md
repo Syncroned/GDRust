@@ -282,3 +282,23 @@ v4, death-explosion frame, pause fully dismissed):
   — near-exact. BT exact as noted above. Residual vertical-gradient
   differences (top of screen darker in mine) point to tile vertical
   alignment/gradient curve as the next refinement.
+
+## 2026-12-30 — Fixed pixel-scale rendering discovery + bg tile scale
+
+- **GD PC renders at fixed pixels-per-unit, not fixed visible height**: the
+  background tile period measured identical (772px) in a 2560x1920 fullscreen
+  and a 1280x720 window, and the cube measured ~113px in both. Larger windows
+  literally show more of the world (a known GDPC community fact). Measured
+  scale ~3.767 px/unit; render-level now derives visible height as
+  height_px/3.767 instead of a fixed 360 units. The windowed player still
+  uses the 360-unit camera pending validation of this model's effect on
+  camera-trigger math.
+- Background tile scale empirically fitted to 600 world units per texture
+  repeat from live-capture mosaic comparison (the decompiled scale chain is
+  bgScale = max(winW/480, winH/320) in design points, but the points/pixels
+  conversion could not be pinned analytically; autocorrelation and visual
+  sweep disagree somewhat, so 600 is a best-fit compromise). Vertical
+  mirroring implemented (GL_MIRRORED_REPEAT per createBackground for most bg
+  ids): alternate tile rows flip vertically.
+- Remaining bg gaps: exact tile scale, vertical gradient correspondence
+  (real shows brighter top region than mine), horizontal parallax factor.
