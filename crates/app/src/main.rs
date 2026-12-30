@@ -231,12 +231,19 @@ fn main() -> Result<()> {
             presses,
             trace,
         } => {
-            let press_ticks: Vec<u64> = presses
+            let press_ticks: Vec<(u64, u64)> = presses
                 .as_deref()
                 .map(|value| {
                     value
                         .split(',')
-                        .filter_map(|entry| entry.trim().parse::<u64>().ok())
+                        .filter_map(|entry| {
+                            let entry = entry.trim();
+                            if let Some((tick, duration)) = entry.split_once(':') {
+                                Some((tick.parse::<u64>().ok()?, duration.parse::<u64>().ok()?))
+                            } else {
+                                Some((entry.parse::<u64>().ok()?, 8))
+                            }
+                        })
                         .collect()
                 })
                 .unwrap_or_default();
@@ -264,7 +271,7 @@ fn main() -> Result<()> {
             for tick in 1..=ticks {
                 let tapped = press_ticks
                     .iter()
-                    .any(|press| tick >= *press && tick < press + 8);
+                    .any(|(press, duration)| tick >= *press && tick < press + duration);
                 let jump_held = (hold && tick >= 2) || tapped;
                 kernel.step(
                     &mut state,

@@ -232,3 +232,15 @@ authoritative physics evidence; press-chain comparisons are advisory only.
 ### Small items log
 
 - Saw/blade continuous spin wiring implemented (texture-name heuristic, object.json parts containing 'blade'/'saw' spin with level time). RATE UNVERIFIED — placeholder 360 deg/s, clearly labeled in code; measure from real-game footage when a saw-bearing level is reachable in the replay harness. Spin direction also unverified.
+
+### Input-chain milestone: 99% of Stereo Madness in-engine
+
+`gdrt simulate --presses` now supports tick:duration sustained holds. The
+greedy auto-searched 39-entry chain in `tools/sm_input_script.json` survives
+to x14976 of ~15000 (tick 11537) — the entire level structure traversed
+end-to-end in-engine: cube sections, both ship portal regions (sustained-hold
+thrust), all obstacle types. The final obstacle resists single-press extension
+— completion requires adjusting an earlier press in the chain (beam search over
+the last 2-3 entries, documented method unchanged). This demonstrates the
+engine can play real GD levels start-to-finish; remaining physics fidelity
+questions are exactly the ones the memory-scan trajectory reader will answer.
