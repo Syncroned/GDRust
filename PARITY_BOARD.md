@@ -182,6 +182,22 @@ Remaining precise residuals:
    LATE because the underlying cap timing residual is unresolved: sim reaches
    134.619 at t46 where oracle already caps at exactly 135.000. FALSIFIED
    hypothesis: snapping directly to cap inside the hysteresis band (breaks
+   ROOT CAUSE PINNED (instrumented trace this segment): the cap tick itself is
+   suppressed by the descent-cadence cooldown. Exact sequence: at x=108.421 the
+   uncapped target 134.634 first enters the hysteresis band (cap 135) and the
+   snap sets cooldown=1; at x=109.719 the uncapped target 135.933 exceeds the
+   cap and the snap WOULD reach exactly 135 but cap_suppressed=true (cooldown)
+   blocks it — one tick late forever. Oracle instead reaches exactly 135.000 at
+   that same x — meaning the oracle's first capped-region tick ALREADY targets
+   the cap directly (no below-cap intermediate snap, no cooldown on the
+   approach). NOTE: x positions AND surface eval match oracle exactly through
+   the whole climb — this is purely the cap-entry rule. FIX DIRECTION: in the
+   hysteresis band the target should BE the cap (the earlier falsified
+   hypothesis!) but the descent cadence must be re-keyed on stationary-at-cap
+   rather than cooldown counting from the approach tick, or descent breaks.
+   NEXT STEP: implement cap-target-in-band + descent cadence re-keying, run
+   both ascending and descending noncube suites together.
+   SUPERSEDED PLAN:
    descent cadence — reverted). REMAINING DEBUG PLAN: pin when slopeYPos is
    evaluated relative to horizontal integration in the x64 slope collision —
    the 0.381 shortfall at the cap tick smells like the oracle evaluating the
