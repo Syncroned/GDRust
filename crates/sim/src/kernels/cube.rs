@@ -604,11 +604,42 @@ impl CubeKernel {
                 && !past_floor_endpoint
                 && if was_on_slope {
                     if self.platformer_motion.enabled {
-                        // Canonical uphill platformer contact persists only while the
-                        // snap target strictly rises above the player. Once the target
-                        // stops rising — at the cap or past the slope end — contact is
-                        // lost and the slope-exit launch fires on the next tick.
-                        y_local < target_local
+                        // Contact response is velocity-direction-relative
+                        // (collidedWithSlopeInternal's goingLeft = platformerXVelocity
+                        // < 0): uphill traversal snaps onto a rising target; downhill
+                        // slide-back only steps DOWN onto the surface within the
+                        // 4-unit tolerance. While the surface sits above the player,
+                        // the oracle latches grounded contact without a positional
+                        // lift — the canonical release fixture's reversal tick falls
+                        // 0.05 with vy -0.216 still flagged grounded.
+                        let going_left_now = self.platformer_motion.x_velocity_per_frame < 0.0
+                            || (self.platformer_motion.x_velocity_per_frame == 0.0
+                                && state.velocity_x < 0.0);
+                        let moving_uphill = if slope.mirrored_horizontal() {
+                            going_left_now
+                        } else {
+                            !going_left_now
+                        };
+                        if moving_uphill {
+                            y_local < target_local
+                        } else {
+                            let gap = y_local - target_local;
+                            if gap >= 0.0 {
+                                gap < 4.0
+                            } else {
+                                if gap > -4.0 {
+                                    contacted = true;
+                                    contact_a = true;
+                                    contact_b = true;
+                                    contact_angle = f64::from(effective_angle);
+                                    self.platformer_slope_ascending = false;
+                                    self.last_slope_target = target_world;
+                                    self.current_slope_top = slope.bounds.top;
+                                    self.current_slope_left = slope.bounds.left;
+                                }
+                                false
+                            }
+                        }
                     } else {
                         step_down_gap < 4.0
                             && !(vy_local > 0.0 && target_local < y_local)
