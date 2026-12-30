@@ -53,8 +53,24 @@ SHIFT = 0.0
 for a in args:
     if a.startswith('shift='): SHIFT = float(a.split('=')[1])
 for tick, dur in presses:
-    events.append(((tick - SHIFT) / 240.0, 'keydown'))
-    events.append(((tick - SHIFT) / 240.0 + dur / 240.0, 'keyup'))
+    # rapid-fire keydown repeats at frame rate during the hold: GD registers
+    # jumps on keydown events, and XTEST keys don't autorepeat — without this,
+    # a press that arrives while airborne never chains into a jump on landing
+    start = (tick - SHIFT) / 240.0
+    end = start + dur / 240.0
+    if dur <= 40:
+        # short cube taps: rapid-fire keydown repeats so a press that arrives
+        # while airborne still chains into a jump on landing (XTEST keys don't
+        # autorepeat; GD registers jumps on keydown events)
+        t = start
+        while t < end:
+            events.append((t, 'keydown'))
+            events.append((min(t + 1.0/240.0, end), 'keyup'))
+            t += 1.0/60.0
+    else:
+        # long ship-thrust holds: sustained key state, thrust is level-triggered
+        events.append((start, 'keydown'))
+        events.append((end, 'keyup'))
 events.sort()
 from Xlib import X, display as xdisplay
 from Xlib.ext import xtest
