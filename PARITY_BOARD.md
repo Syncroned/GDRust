@@ -237,7 +237,14 @@ Remaining precise residuals:
    (can never encode valid physics; canonical replacements pass). Remaining
    ignored: platformer legacy leftward x3 (canonical leftward 30x30 passes; wide/
    fast LEFTWARD canonical fixtures NOT yet generated — probe templates exist),
-   ceiling_slope (no canonical yet), matches_platformer_slope_jump_oracle (real
+   ceiling_slope (CONFIRMED unvalidatable in the oracle harness this segment:
+canonical probe with gravity-portal flip + flat ceiling block row — the
+upside-down ceiling ride itself works (rises, lands at internal center 170,
+rides right), but ALL 8 slope orientations flush in the ceiling row leave
+the ride perfectly flat; the slice's slope collision never engages for
+ceiling contact. A protruding slope DOES kill crudely, so object solidity
+exists but the slope-surface response path is absent for ceiling orientation.
+Ceiling/rotated validation requires the real-game memory-trace path), matches_platformer_slope_jump_oracle (real
    residual, item 4), noncube ascent (item 1).
 3. Remaining strip-port items in RESEARCH.md (side strips partially validated by
    platformer_slope_left_wall passing; below-floor handoff, mirrored first-contact)
