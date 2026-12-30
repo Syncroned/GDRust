@@ -122,6 +122,15 @@ Live input-scripted replay against the real 2.2091 binary under Wine is WORKING:
 
 ---
 
+
+### First-jump impulse anomaly RESOLVED (no bug)
+Live-binary measurement via memory reader: single taps from unheld state apex
+at 168.8 for ALL hold durations 12-80ms (matches sim fresh-press 168.85 exactly);
+continuously-held-across-landing jumps apex 171.3-171.4 (matches sim already-held
+171.36 exactly). The oracle's two-path impulse model is exactly correct; hold
+duration does not affect apex (no hold-extension mechanic). Earlier "real taps
+apex 171.4" was an artifact of chained presses landing as held jumps.
+
 ## NEXT ACTIONS (execute top-down, do not skip without documenting why)
 
 1. ~~DEEP-LEVEL CAPTURE MINING~~ DONE-ish: fullscreen scripted runs captured

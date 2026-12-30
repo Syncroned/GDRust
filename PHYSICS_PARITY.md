@@ -275,3 +275,17 @@ addresses re-resolved per run). Uncontrolled-run comparison:
 Result: core cube physics is byte-level confirmed against the real binary.
 All earlier replay "divergences" were input-scheduling artifacts (xdotool hold
 latency and restart-alignment jitter), not physics differences.
+
+## First-jump impulse validation (live real binary, exact)
+
+Measured in the live 2.2091 binary via `/proc/pid/mem` trajectory capture (xdotool-scripted inputs):
+
+| Input pattern | Real apex | Sim apex | Match |
+|---|---|---|---|
+| Single tap from unheld state (holds 12–80ms) | 168.8 | 168.85 | exact |
+| Continuously-held-across-landing jump | 171.3–171.4 | 171.36 | exact |
+
+Conclusions:
+- The real game reproduces the oracle's fresh-press (10.964, apex 168.85) vs already-held (11.18, apex 171.36) impulse distinction exactly — the sim's edge-detection gate in `cube.rs` is correct.
+- Hold duration has no effect on tap apex: apex is fixed at impulse time; there is no hold-extension mechanic.
+- The earlier "real taps apex 171.4" observation was an artifact: chained presses that arrive while airborne land as already-held jumps (high impulse), which is correct behavior in both engines.
