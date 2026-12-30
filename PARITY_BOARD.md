@@ -102,8 +102,20 @@ Live input-scripted replay against the real 2.2091 binary under Wine is WORKING:
 - Block/structure edge-outline rendering unverified past x=1005 (needs deep-level
   real captures — see capture approach below).
 - Generated-glow exact dilation/blur filter (approximation now).
-- Middleground layer, transition timing, pad/ring activation flash visuals.
+- Middleground layer, transition timing.
 - In-level text object rendering verified only statically.
+- ringEffect radial emitter mode (engine is gravity-mode only); activation flash
+  is currently a synthetic expanding additive ring instead.
+
+### DONE (2026-12-30 night segment, interactive player)
+- Jump ring/pad activation flashes: kernel activation events (cube+noncube paths)
+  drained per step, expanding additive rings at activation points
+- Music playback: level-name/kA8 resolution against resources mp3s, starts at
+  first frame (attempt-start sync), restarts on respawn, killed on exit (ffplay)
+- In-level progress bar: screen-space dark backing + bright fill over level end x
+- Attempt-number splash: big-font rasterized, screen-center 1.2s fade, every attempt
+- shipDragEffect flight trail (Ship/Ufo/Swing), explodeEffect death burst —
+  both stock plist emitters
 
 ## TRIGGERS / CAMERA / SYSTEMS
 
