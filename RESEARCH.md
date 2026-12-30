@@ -824,3 +824,10 @@ proceeds in validated stages, each gated on the canonical platformer fixtures
   parsed rgb values (40/255, 62/255, 1.0 as doubles or floats) during SM gameplay
   and compare against the rendered violet — determines definitively whether the
   parse or the rendering path diverges.
+
+Live memory scan (2026-12-30): only ~7MB of the Wine process memory readable via
+/proc/pid/mem chunked reads (main heaps inaccessible), but within that coverage the
+byte triple (62,40,255) — the key-swapped SM bg color — appears once in heap memory
+while naive-parse (40,62,255) appears zero times. Weak but consistent evidence for
+the swapped interpretation. Proper scan requires ptrace-attach or scanning the full
+wine memory layout including large heap mappings.
