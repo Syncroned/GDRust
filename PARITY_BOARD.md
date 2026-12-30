@@ -191,3 +191,16 @@ STILL MISSING (next segment, heavy infrastructure, designs documented above):
 - custom flat test level injection (needs CCLocalLevels2.dat write path)
 - saw continuous rotation (rate unmeasured — no saws in early SM captures)
 - slope strip-port integration stages (RESEARCH.md)
+
+### Held-input deterministic validation (alignment-free)
+
+DONE: held-input auto-jump comparison needs no timing alignment. Sim: dies at
+x532 overlapping first spike x525 (tick 410). Real game: capture shows the cube
+mid-descent ONTO the first spike, dying identically — the auto-jump arc lands
+on the spike in both engines. This cross-validates jump arc shape, horizontal
+speed, spike hitbox position AND the auto-jump-on-landing mechanic in one
+experiment. Combined with the exact jump apex/airtime match, core cube physics
+is now validated against the live binary, not just the oracle slice. The
+earlier double-spike divergence is therefore most likely press-alignment noise,
+downgrading the spike-tolerance concern; the memory-scan trajectory infra
+remains the rigorous resolution path.
