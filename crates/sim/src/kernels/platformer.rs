@@ -374,8 +374,22 @@ impl PlatformerMotion {
                 // highest-priority active contact flag. Canonical ascent memory reads show
                 // both flags raised together, and the oracle force is the unreduced
                 // 1.4375 multiplier with input held in the climb direction.
-                if (self.slope_contact_a && !right_held)
-                    || (!self.slope_contact_a && self.slope_contact_b && !left_held)
+                // The reduction checks the input on the non-contact side; under
+                // horizontal mirroring the climb direction is leftward, so the
+                // held-input roles swap (canonical mirrored ascent keeps the full
+                // 1.4375 multiplier with the climb input held).
+                let climb_input_held = if self.slope_mirrored {
+                    left_held
+                } else {
+                    right_held
+                };
+                let other_input_held = if self.slope_mirrored {
+                    right_held
+                } else {
+                    left_held
+                };
+                if (self.slope_contact_a && !climb_input_held)
+                    || (!self.slope_contact_a && self.slope_contact_b && !other_input_held)
                 {
                     multiplier *= 0.800_000_012;
                 }

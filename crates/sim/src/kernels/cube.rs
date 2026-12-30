@@ -2707,7 +2707,7 @@ mod platformer_slope_tests {
     }
 
     #[test]
-    #[ignore = "canonical mirrored ascent matches through tick 46; the mirrored force-regime horizontal response diverges at first contact and needs the transcription port"]
+    #[ignore = "canonical mirrored ascent matches through tick 105 of 180 (cap cadence + strip ride included); same ~0.01-unit flat-ride drift residual as direction 0"]
     fn matches_platformer_slope_leftward_canonical_oracle() {
         assert_platformer_slope_trace_full(
             include_str!("../../../../fixtures/traces/platformer_cube_slope_leftward_canonical.json"),
@@ -2850,7 +2850,6 @@ mod platformer_slope_tests {
 
 
     #[test]
-    #[ignore = "matches through the zero-crossing tick, but the post-reversal penetration recovery requires the exact strip-based slope response port"]
     fn matches_platformer_slope_leftward_release_oracle() {
         let oracle: Trace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/platformer_cube_slope_left_release.json"
