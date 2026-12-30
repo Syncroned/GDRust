@@ -776,7 +776,7 @@ impl PlayApp {
                 .map(|channel| channel.rgba)
                 .unwrap_or([1.0, 1.0, 1.0, 1.0]);
             let tile_size = 600.0_f32;
-            let tile_y_offset = -48.6_f32;
+            let tile_y_offset = -8.3_f32;
             let parallax_left = view_left + center_x * 0.9;
             let first = (parallax_left / tile_size).floor() as i32 - 1;
             let last = ((parallax_left + view_width_units) / tile_size).ceil() as i32 + 1;
