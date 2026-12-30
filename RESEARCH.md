@@ -831,3 +831,13 @@ byte triple (62,40,255) — the key-swapped SM bg color — appears once in heap
 while naive-parse (40,62,255) appears zero times. Weak but consistent evidence for
 the swapped interpretation. Proper scan requires ptrace-attach or scanning the full
 wine memory layout including large heap mappings.
+
+Additional binary-analysis dead ends recorded (2026-12-30): zero rip-relative xrefs
+into the ENTIRE key-string table region (file 0x788000-0x78c000), exactly one qword
+pointer into the region which proved to be an unrelated UI string table entry. The
+level-key parse path therefore uses runtime-computed or wide-string references —
+resolving it needs dynamic analysis (debugger/x64dbg-style tracing on the running
+Wine process, or gdb attach with hardware watchpoints on the string memory) rather
+than static scanning. All measurements needed to validate the answer are in
+VISUAL_PARITY.md: real bg gridline tint ~(63,46,243) vs naive parse rgb(40,62,255)
+vs swap hypothesis rgb(62,40,255).
