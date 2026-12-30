@@ -19,7 +19,20 @@ args = sys.argv[1:]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import real_traj
 PID = real_traj.find_pid()
-XA, YA = real_traj.resolve_addrs(PID)
+# The scan needs to catch grounded moments; retry while the player cycles
+# deaths/respawns until the band matches.
+XA = YA = None
+for attempt in range(6):
+    try:
+        XA, YA = real_traj.resolve_addrs(PID)
+        if XA is not None:
+            break
+    except Exception:
+        pass
+    print(f'address scan attempt {attempt + 1} failed, retrying...')
+    time.sleep(2.0)
+if XA is None:
+    raise SystemExit('address scan failed after retries')
 for a in args:
     if a.endswith('.json'): SCRIPT = a
     elif a.endswith('.csv'): OUT = a
@@ -38,12 +51,20 @@ def rd(a):
     except OSError: return float('nan')
 
 print('waiting for respawn...')
-prev = rd(XA)
+# At death the position reads freeze at the death x, then reset to (0,0) for
+# ~50ms, then settle at the spawn plateau x~1.3/y105. The fire moment matching
+# the validated chain alignment is the first poll of that plateau: x<10 with
+# y back in range, after having seen x past 300 in the previous life.
+maxx = 0.0
 while True:
     x, y = rd(XA), rd(YA)
-    if x < 10 and prev > 300 and 100 < y < 112: break
-    prev = x; time.sleep(0.002)
+    if x == x:  # NaN guard
+        maxx = max(maxx, x)
+        if x < 10 and maxx > 300 and 100 < y < 112:
+            break
+    time.sleep(0.002)
 print('respawn detected, starting chain')
+print('CHAIN_START_WALL', time.time(), flush=True)
 
 # Direct XTEST injection with wall-clock scheduling: xdotool's sequential
 # event processing adds per-event latency that accumulates over an 80-event
