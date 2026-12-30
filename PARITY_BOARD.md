@@ -155,3 +155,21 @@ Live input-scripted replay against the real 2.2091 binary under Wine is WORKING:
   (death tick ~391 no-input), then x1005.
 - Speed normal: 311.58 u/s. Player screen-x frac ~0.3435. Ground rest y=105 world.
 - Official levels: base64url-of-GZIP, padding required, gzip level 6.
+
+### Replay-harness findings log (2025-12-30 segment)
+
+DONE:
+- Jump apex/air-time match real binary exactly (63.85 vs ~65 units, 0.421s both) — core cube gravity/impulse validated against live 2.2091.
+- Spike layout extracted: x525 single, x1005 single, x1455+1485 first pair.
+- Real-game replay confirms scripted runs clear spike 1+2 and reach the pair region (~4.15-4.25s survivals).
+
+OPEN — spike-tolerance experiment (NEXT ACTION, designed but not run):
+- In-sim survival window for the pair jump is ~80 ticks wide (1020-1098) — suspiciously wide vs real GD feel.
+- Real-game sweeps at p3=1020/1053/1090 all survive ~equally long — inconclusive because the restart-click-to-gameplay-start offset (currently guessed 0.5s) shifts ALL presses by an unknown constant.
+- DESIGNED FIX: author a custom flat test level — long corridor + single spike — replay press sweeps in both engines; death windows directly comparable with zero chaining and trivial alignment (measure first-jump timing in-frame as the offset probe). Level authoring: clone stereo-madness.gmd structure, strip objects, place one spike at x1500.
+- Alternative cheaper probe: measure exact death POSITION in death frames via bubble-center-to-spike-visual pixel offsets.
+
+ALSO QUEUED:
+- Extend press-chain auto-search past tick 3000 (sim-side) once tolerance question resolves.
+- Saw/gear continuous rotation not yet implemented (visual-only, no metadata — needs rate measurement from real captures).
+- Motion streak still slightly too prominent vs real game.
