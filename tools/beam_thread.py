@@ -10,7 +10,12 @@ MAXITER = int(sys.argv[3]) if len(sys.argv) > 3 else 300
 BEAM = 8
 EXTEND_TOP = 2
 ENDX = {'stereo-madness': 26384, 'back-on-track': 25005, 'polargeist': 27645,
-        'dry-out': 24907, 'base-after-base': 25665, 'time-machine': 29475, 'cycles': 24225}
+        'dry-out': 24907, 'base-after-base': 25665, 'time-machine': 29475, 'cycles': 24225,
+        'jumper': 26527, 'cant-let-go': 24707, 'blast-processing': 30645, 'xstep': 24973,
+        'clutterfunk': 29463, 'theory-of-everything': 25515, 'electroman': 26025,
+        'electrodynamix': 32715, 'hexagon-force': 30975, 'clubstep': 26623,
+        'geometrical-dominator': 32075, 'deadlocked': 35295, 'fingerdash': 27105,
+        'dash': 23745, 'theory-of-everything-2': 28751}
 lvl_name = os.path.basename(LEVEL).replace('.gmd','')
 endx = ENDX.get(lvl_name, 25000)
 
@@ -65,7 +70,7 @@ def variants(chain, t0, mode):
         for d in durs:
             out.append(sorted(chain + [f'{tt}:{d}'], key=key))
     # trim tail presses near death — pure deletion AND trim+re-add
-    for trim in (1, 2, 3, 4, 6):
+    for trim in (1, 2, 3, 4, 6, 9, 12):
         if len(chain) > trim:
             base = chain[:-trim]
             out.append(base)
