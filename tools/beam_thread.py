@@ -89,7 +89,7 @@ def batch_chunk(args):
 
 def batch_results(jobs):
     # split jobs into 10 chunks; each chunk runs in ONE sim process (level parsed once per chunk)
-    nch = 10
+    nch = 2
     chunks = [jobs[i::nch] for i in range(nch)]
     chunks = [c for c in chunks if c]
     order = []
@@ -256,7 +256,23 @@ while it < MAXITER:
         if sig in seen: continue
         seen.add(sig)
         nbeam.append((score, v))
-        if len(nbeam) >= BEAM: break
+        if len(nbeam) >= BEAM - 2: break
+    # diversity slots: structurally distinct chains at lower fitness survive, so
+    # valley-crossing intermediates (repositioned jump, missing the complementary
+    # tap) live long enough for pair-mutations to complete the combination.
+    def shape(v):
+        return (len(v), tuple(p.split(':')[1] for p in v[-3:]))
+    shapes = {shape(v) for _, v in nbeam}
+    added = 0
+    for score, v in cand:
+        if added >= 2: break
+        sig = ';'.join(v[-4:])
+        if sig in seen: continue
+        sh = shape(v)
+        if sh in shapes: continue
+        if score[0] < nbeam[0][0][0] - 400: continue  # not too far behind
+        seen.add(sig); shapes.add(sh)
+        nbeam.append((score, v)); added += 1
     beam = [canon(v) for _, v in nbeam]
     top = nbeam[0]
     save(top[1])
