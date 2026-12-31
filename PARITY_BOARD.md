@@ -944,3 +944,7 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - replay_mem_sync.py with the COMPLETED chain: real game followed to x4436 (median y-divergence 0.0 across the whole range; x100-1000 max-abs 2.3 units). Growing max-abs at arc edges (35-98) is input-cadence phase noise — the real binary quantizes input to 60fps frames while the sim chain is tick-exact — NOT physics error. Median-0.0 confirms exact physics wherever trajectories align.
 - Real spawn x is 19.5 (sim 0) — align by subtracting before comparing.
 - replay_positional.py was a redundant reinvention — replay_mem_sync is the canonical tool (y-address resolution, spawn detection). Validation runbook in handoff section above.
+
+## HANDOFF 32 — input quantization explains all real-game validation variance
+- Sim experiment: quantizing chain press starts to 60fps frame boundaries kills the chain early — and the depth depends on quantization PHASE: phase0 x4646, phase1 x2432, phase2 x10413, phase3 x1485. The real binary quantizes input per 60fps frame with random phase per attempt — fully explaining why real-game chain follows die at varying depths (x875-9416 historically) despite median-0.0 physics divergence.
+- CONCLUSION: physics exactness is confirmed; deeper real-game validation requires a quantization-ROBUST chain (survives all 4 phases). Synthesis approach: prefer holds over taps (auto-jump-on-landing absorbs phase shifts), then scan worst-phase survival. This is the top validation item for next segment.
