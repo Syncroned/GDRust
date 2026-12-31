@@ -725,9 +725,12 @@ SESSION HANDOFF 26 (REAL-GAME MEMORY VALIDATION INFRASTRUCTURE — MAJOR):
      Real survives — suggests real hazard test more permissive airborne, OR
      bounce cadence phase difference. NOT conclusively a bug: oracle-validated
      grounded spike death uses outer box.
-- KEY OPEN PHYSICS QUESTION: does real GD kill on OUTER box or INNER box
-  hazard overlap when AIRBORNE? Cube inner box is 9x9. Oracle probe needed:
-  falling cube with outer-overlap-but-not-inner over a spike.
+- RESOLVED (handoff 27): airborne hazard death uses the OUTER box — oracle
+  probe scan (tools/probe_airborne_hazard.js) kills falling players at center
+  y125.5-126 exactly when outer bottom (y-15) clips hitbox top y111, NOT at
+  inner-box boundary y115.5. Sim behavior confirmed correct; the continuous-
+  hold real-vs-sim survival difference is cadence phase, not a hitbox bug.
+  node is at ~/.nvm/versions/node/v24.22.3/bin/node.
 - The x525-spike hitbox y99-111 in sim is CORRECT: legacy object y15 but the
   SM floor surface is at y90, spike center effectively y105 (+90 baseline).
   Renders and collision agree.
