@@ -284,6 +284,7 @@ pub(crate) struct RenderLevelRequest {
     pub(crate) height: u32,
     pub(crate) ticks: u64,
     pub(crate) hold: bool,
+    pub(crate) presses: Option<String>,
     /// Optional free-camera center x for static composition captures; when set the
     /// player death freeze is disabled and the follow camera is overridden.
     pub(crate) camera_x: Option<f64>,
@@ -299,6 +300,7 @@ pub(crate) fn render_level_command(request: RenderLevelRequest) -> Result<()> {
         height,
         ticks,
         hold,
+        presses,
         camera_x,
     } = request;
 let package = LevelPackage::open(&path)
@@ -397,11 +399,31 @@ let mut explosion_spawned = false;
 // Motion streak ribbon: recent player positions sampled per tick, rendered as
 // rotated additive segments. Width/fade visually fitted against live captures.
 let mut trail_history: Vec<(f32, f32, u64)> = Vec::new();
+let press_schedule: Vec<(u64, u64)> = presses
+    .as_deref()
+    .map(|value| {
+        value
+            .split(',')
+            .filter_map(|entry| {
+                let entry = entry.trim();
+                if let Some((t, d)) = entry.split_once(':') {
+                    Some((t.parse::<u64>().ok()?, d.parse::<u64>().ok()?))
+                } else {
+                    Some((entry.parse::<u64>().ok()?, 8))
+                }
+            })
+            .collect()
+    })
+    .unwrap_or_default();
 for tick in 1..=ticks {
+    let scripted = press_schedule
+        .iter()
+        .any(|&(start, dur)| tick >= start && tick < start + dur);
+    let input_held = (hold && tick >= 2) || scripted;
     kernel.step(
         &mut player_state,
         InputState {
-            jump_held: hold && tick >= 2,
+            jump_held: input_held,
             player2_jump_held: false,
             move_left_held: false,
             move_right_held: false,

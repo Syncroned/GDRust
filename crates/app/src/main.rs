@@ -80,6 +80,9 @@ enum Command {
         /// Override the camera with a fixed center x for composition captures.
         #[arg(long)]
         camera_x: Option<f64>,
+        /// Scripted press schedule (start[:duration], comma separated, in ticks).
+        #[arg(long)]
+        presses: Option<String>,
     },
     /// Play a level interactively in a window (space/click jump, arrows platformer, R retry).
     Play {
@@ -433,6 +436,7 @@ fn main() -> Result<()> {
             ticks,
             hold,
             camera_x,
+            presses,
         } => render_level_command(RenderLevelRequest {
                 path,
                 assets,
@@ -443,6 +447,7 @@ fn main() -> Result<()> {
                 ticks,
                 hold,
                 camera_x,
+                presses,
             })?,
         Command::Play {
             path,
