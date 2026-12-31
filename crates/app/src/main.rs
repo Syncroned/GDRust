@@ -305,12 +305,14 @@ fn main() -> Result<()> {
                     .with_context(|| format!("failed to write {}", trace.display()))?;
             }
             let last = samples.last();
+            let max_abs_y = samples.iter().map(|s| s.y.abs()).fold(0.0_f64, f64::max);
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
                     "collision": stats,
                     "ticks_simulated": samples.len(),
                     "dead": state.dead,
+                    "max_abs_y": max_abs_y,
                     "camera": camera,
                     "final": last,
                     "triggers": {

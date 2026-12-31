@@ -981,3 +981,7 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 
 ## HANDOFF 39 — BASE-AFTER-BASE COMPLETE (fifth level) — first beam-driven completion
 - 78-press chain crosses x25665 — the beam threader (beam_thread.py) completed it end-to-end unattended. Beam now primary tool; auto_thread for easy stretches.
+
+## HANDOFF 40 — completion-cheese exploit found and guarded
+- The beam discovered a degenerate completion path in blast-processing: gravity-flip launch upward into open sky, x increasing forever at y134846+ — physically consistent behavior but not level traversal. OPEN PHYSICS QUESTION: does real GD have an extreme-height death? (unknown — needs real-binary validation; oracle is assembly-level, can't grep). Farm hardening: sim now reports max_abs_y in stdout JSON; beam fitness invalidates runs exceeding y1500 (legit official-level content stays below ~y400; validated completions cross at y161-267).
+- bp beam restarted fresh with the guard.

@@ -37,7 +37,10 @@ def run(args):
     try:
         out = json.loads(r.stdout)
         f = out['final']
-        return f['x'], f['tick'], out['dead'], f.get('mode','Cube')
+        x = f['x']
+        if out.get('max_abs_y', 0.0) > 1500.0:
+            x = min(x, 1.0)  # cheese guard: out-of-level flight invalidates the run
+        return x, f['tick'], out['dead'], f.get('mode','Cube')
     except Exception:
         return 0.0, 0, True, 'Cube'
 
