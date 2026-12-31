@@ -24,7 +24,7 @@ def run_batch(jobs):
     lines = []
     for chain in jobs:
         lines.append(f'42000\t{",".join(chain)}')
-    bf = '/tmp/cs_batch.txt'
+    bf = f'/tmp/cs_batch_{os.getpid()}.txt'
     open(bf, 'w').write('\n'.join(lines) + '\n')
     r = subprocess.run(['./target/release/gdrt', 'simulate-batch', LEVEL, '--batch-file', bf],
                        capture_output=True, text=True)

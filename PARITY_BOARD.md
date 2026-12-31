@@ -1101,3 +1101,11 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - dash x1701 hard wall since iter13 — the 2.2 swing sections are ahead; untested whether engine gap or search.
 - NEXT priorities unchanged: corridor-valley search capability or wall-vs-real-binary decisive comparison. Teleport-probe experiment for hf x5885 fully specified in handoff 57.
 - Ops notes: beams deadlock sometimes (0% CPU all procs) — restart with chain intact. beam files read at process start — restart required to pick up beam_thread.py changes. Restart pattern in /tmp/restartall.sh.
+
+
+## HANDOFF 59 — CLUTTERFUNK COMPLETE (13/22) (2026-12-31 ~16:15 UTC)
+- COMPLETIONS: sm bt pg do bab ju cy clg tm toe ed cs **cf** (13/22)
+- Clutterfunk cracked by corridor_scan.py: chain (119 presses, x26270 wall) + ONE hold at 20120:10 survives to x54508 — endx 29463 crossed ~t22800, cube mode. Chain: tools/clutterfunk_chain.json (120 presses). Montage: docs/clutterfunk_completion_montage.png.
+- CRITICAL BUG FIXED in corridor_scan.py: all ProcessPoolExecutor workers shared batch file /tmp/cs_batch.txt — results were garbage races. Now per-pid files. Verified results reproduce in direct batch runs.
+- Corridor valleys ARE crackable by single well-placed holds — the grid scanner is the right tool. xs scan over t14800-16250 found NO crack (wall is not a simple missing hold).
+- cf beam retired (level done). hf/ea/bp relaunched with burst injection. Active beams: xs gd dl fd dash + hf ea bp.
