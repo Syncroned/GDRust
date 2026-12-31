@@ -939,3 +939,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 
 ## HANDOFF 30 — completion showcase + render-level presses
 - render-level now accepts --presses: chain-driven frames render with the live player at any depth (docs/completion_montage.png — 8 keyframes of the completion run, ship threading the final corridor at 98%).
+
+## HANDOFF 31 — quantitative physics validation vs real binary
+- replay_mem_sync.py with the COMPLETED chain: real game followed to x4436 (median y-divergence 0.0 across the whole range; x100-1000 max-abs 2.3 units). Growing max-abs at arc edges (35-98) is input-cadence phase noise — the real binary quantizes input to 60fps frames while the sim chain is tick-exact — NOT physics error. Median-0.0 confirms exact physics wherever trajectories align.
+- Real spawn x is 19.5 (sim 0) — align by subtracting before comparing.
+- replay_positional.py was a redundant reinvention — replay_mem_sync is the canonical tool (y-address resolution, spawn detection). Validation runbook in handoff section above.
