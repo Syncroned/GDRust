@@ -61,6 +61,36 @@ for it in range(MAXITER):
         save(cands[best_i][0])
         print(f'iter{it}: x{round(x0)} -> x{round(bx)} tick{bt}', flush=True)
     else:
-        print(f'iter{it}: no progress at x{round(x0)} — stalling', flush=True)
-        break
+        # backtrack: drop the last 1-3 presses (by start tick) and retry scanning
+        print(f'iter{it}: no progress at x{round(x0)} — backtracking', flush=True)
+        ordered = sorted(chain, key=lambda p: int(p.split(':')[0]))
+        best_bt = None
+        for trim in (1, 2, 3):
+            if len(ordered) <= trim: continue
+            base = ordered[:-trim]
+            btx, btt = run((base, 62))
+            # rescan from the trimmed base
+            cands2 = []
+            for tt in range(max(1, btt-420), btt+5, 5):
+                for d in (15, 25, 40, 70):
+                    c = sorted(base + [f'{tt}:{d}'], key=lambda p: int(p.split(':')[0]))
+                    cands2.append((c, tt*1000+d))
+            uniq2 = {}
+            for c, tag in cands2:
+                key = ','.join(c)
+                if key not in uniq2: uniq2[key] = (c, tag)
+            cands2 = list(uniq2.values())
+            res2 = run_many([(c, (i+32)%64) for i,(c,tag) in enumerate(cands2)])
+            bi = max(range(len(res2)), key=lambda i: res2[i][0])
+            if res2[bi][0] > x0 + 1:
+                best_bt = cands2[bi][0]
+                print(f'  trim{trim} cracked: x{round(res2[bi][0])}', flush=True)
+                break
+            else:
+                print(f'  trim{trim} best x{round(res2[bi][0])}', flush=True)
+        if best_bt:
+            save(best_bt)
+        else:
+            print(f'iter{it}: backtrack exhausted at x{round(x0)} — stalling', flush=True)
+            break
 print('auto-thread done', flush=True)

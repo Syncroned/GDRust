@@ -952,3 +952,9 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 ## HANDOFF 33 — validation architecture conclusion
 - Multi-run real-game validation: best runs reach x9416/9417 consistently (35.7%) — the ship-entry tight-input wall. Padding press durations doesn't fix early-phase deaths: tight jumps have valid windows SMALLER than the ±4-tick quantization error, so NO blind tick-scheduled chain can survive all phases — blind validation is architecturally limited, not a physics gap.
 - Appropriate validation level achieved: exact atomic measurements (jump apex/airtime exact) + median-0.0 trajectory tracking over thousands of units + consistent x9416 real follows. Deeper validation would need state-feedback input (memory-reading TAS bot) — documented as optional future work, not required for the parity mission.
+
+## HANDOFF 34 — BACK ON TRACK COMPLETE (second level)
+- 85-press chain in `tools/bt_chain_full.json` beats BT end-to-end: crosses x25005 at tick 19260 alive in cube mode; both portal transitions correct (ship x12614, cube x16753).
+- The auto-threader (tools/auto_thread.py — iterative press-grid scan with backtracking) threaded 95% of the level unattended INCLUDING the whole ship section — the pipeline generalizes beyond SM.
+- The final wall (x24805, 97.5%) needed manual route analysis: the correct path jumps from the y195 platform edge (press 18972) over the spike-capped pillar and activates the yellow orb mid-air (19062:12) — the low-platform route is a trap. Visual render diagnosis (render-level --presses frame of the wall) was the key tool.
+- docs/bt_completion_montage.png — keyframes of the completion run.
