@@ -36,7 +36,7 @@ for it in range(MAXITER):
     # candidate scans: (a) add press in window before death; (b) shorten last long hold + re-press
     cands = []
     for tt in range(max(1, t0-350), t0+5, 6):
-        for d in (25, 40, 70):
+        for d in (6, 12, 25, 40, 70):
             c = sorted(chain + [f'{tt}:{d}'], key=lambda p: int(p.split(':')[0]))
             cands.append((c, tt*1000+d))
     # hold shortening variants: for each long hold ending near death
@@ -72,7 +72,7 @@ for it in range(MAXITER):
             # rescan from the trimmed base
             cands2 = []
             for tt in range(max(1, btt-420), btt+5, 5):
-                for d in (15, 25, 40, 70):
+                for d in (6, 12, 15, 25, 40, 70):
                     c = sorted(base + [f'{tt}:{d}'], key=lambda p: int(p.split(':')[0]))
                     cands2.append((c, tt*1000+d))
             uniq2 = {}

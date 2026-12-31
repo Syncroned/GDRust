@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Beam-search level completion threader.
+Expands candidate chains (add one press / trim tail presses) in parallel,
+keeps top-K by (survival x, death tick). Handles all modes via duration mix."""
+import json, subprocess, sys, os
+import concurrent.futures
+
+LEVEL, CHAINFILE = sys.argv[1], sys.argv[2]
+MAXITER = int(sys.argv[3]) if len(sys.argv) > 3 else 300
+BEAM = 8
+EXTEND_TOP = 2
+ENDX = {'stereo-madness': 26384, 'back-on-track': 25005, 'polargeist': 27645,
+        'dry-out': 24907, 'base-after-base': 25665, 'time-machine': 29475, 'cycles': 24225}
+lvl_name = os.path.basename(LEVEL).replace('.gmd','')
+endx = ENDX.get(lvl_name, 25000)
+
+def load():
+    return json.load(open(CHAINFILE))['presses']
+def save(chain):
+    json.dump({'presses': chain}, open(CHAINFILE, 'w'))
+
+def run(args):
+    presses, tag = args
+    tf = f'/tmp/beam_{tag}.json'
+    try: os.remove(tf)
+    except OSError: pass
+    last = max((int(p.split(':')[0]) for p in presses), default=0)
+    ticks = str(min(42000, last + 2600))
+    subprocess.run(['/home/ubuntu/repos/gd-runtime/target/release/gdrt','simulate',LEVEL,
+                    '--ticks',ticks,'--presses',','.join(presses),'--trace',tf], capture_output=True,
+                   cwd='/home/ubuntu/repos/gd-runtime')
+    try:
+        s = json.load(open(tf))
+        s = s['samples'] if isinstance(s,dict) and 'samples' in s else s
+        xs = max(x['x'] for x in s)
+        return xs, s[-1]['tick'], s[-1]['dead'], s[-1].get('mode','Cube')
+    except Exception:
+        return 0.0, 0, True, 'Cube'
+
+def variants(chain, t0, mode):
+    """candidate expansions of chain around death tick t0"""
+    out = []
+    def key(p): return int(p.split(':')[0])
+    # add-press candidates — duration mix depends on mode
+    if mode == 'Ball':
+        durs = (5, 7)
+    elif mode == 'Ship':
+        durs = (25, 45, 70)
+    else:
+        durs = (6, 10, 25, 70)
+    for tt in range(max(2, t0 - 460), t0 + 8, 5):
+        for d in durs:
+            out.append(sorted(chain + [f'{tt}:{d}'], key=key))
+    # trim tail presses near death (1-3)
+    for trim in (1, 2, 3, 4, 6):
+        if len(chain) > trim:
+            base = chain[:-trim]
+            for tt in range(max(2, t0 - 460), t0 + 8, 12):
+                for d in durs:
+                    out.append(sorted(base + [f'{tt}:{d}'], key=key))
+    # shorten the last long hold before death
+    keyc = sorted(chain, key=key)
+    for i in range(len(keyc) - 1, max(0, len(keyc) - 8), -1):
+        t, d = keyc[i].split(':'); t, d = int(t), int(d)
+        if d >= 25 and t < t0:
+            for cut in (d - 10, d - 20, 12):
+                if 4 <= cut < d:
+                    nc = keyc[:]; nc[i] = f'{t}:{cut}'
+                    for tt in range(t + cut, t0 + 8, 12):
+                        for nd in (6, 25, 70):
+                            out.append(sorted(nc + [f'{tt}:{nd}'], key=key))
+            break
+    return out
+
+beam = [load()]
+best_ever = None
+it = 0
+while it < MAXITER:
+    it += 1
+    # expand the top EXTEND_TOP beams
+    scored = []
+    base_meta = []
+    jobs = []
+    expansions = []
+    for bi, ch in enumerate(beam[:EXTEND_TOP]):
+        x0, t0, dead, mode0 = run((ch, f'base{it}_{bi}'))
+        base_meta.append((ch, x0, t0, mode0))
+        if x0 > endx:
+            print(f'COMPLETE x{x0:.0f}')
+            save(ch)
+            sys.exit(0)
+    for bi, (ch, x0, t0, mode0) in enumerate(base_meta):
+        for vi, v in enumerate(variants(ch, t0, mode0)):
+            expansions.append(v)
+            jobs.append((v, f'i{it}_b{bi}_v{vi}'))
+    with concurrent.futures.ProcessPoolExecutor(8) as ex:
+        results = list(ex.map(run, jobs, chunksize=6))
+    cand = []
+    for v, (x, t, dead, _m) in zip(expansions, results):
+        cand.append(((x, t), v))
+    # include untouched beams as candidates too
+    for ch, x0, t0, _m in base_meta:
+        cand.append(((x0, t0), ch))
+    cand.sort(key=lambda z: (-z[0][0], -z[0][1]))
+    # dedupe by chain signature
+    seen = set(); nbeam = []
+    for score, v in cand:
+        sig = ';'.join(v[-4:])
+        if sig in seen: continue
+        seen.add(sig)
+        nbeam.append((score, v))
+        if len(nbeam) >= BEAM: break
+    beam = [v for _, v in nbeam]
+    top = nbeam[0]
+    save(top[1])
+    print(f'iter{it}: x{top[0][0]:.0f} t{top[0][1]} presses={len(top[1])}', flush=True)
+    if best_ever and top[0] <= best_ever and it % 40 == 0:
+        print('plateau — widening beam', flush=True)
+        BEAM = min(16, BEAM + 4); EXTEND_TOP = min(6, EXTEND_TOP + 1)
+    best_ever = max(best_ever or top[0], top[0])
+print('beam done', flush=True)
