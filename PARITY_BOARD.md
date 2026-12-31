@@ -994,3 +994,6 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - ROOT CAUSE of all ball-corridor farm stalls (cycles x10801, bp x11263, would have hit xstep/clubstep/electrodynamix/hexagon-force/clutterfunk/toe): the ball kernel erased collision-set on_ground every tick — `state.on_ground = false` came AFTER collide_rectangular_objects_for_mode instead of before. The ball could only flip when resting on the empty floor/ceiling bounds (y105/y315), never on platform tops — so every platform-based ball corridor was unsurvivable in-sim regardless of input. Same pattern in spider. Symptom signature: ball hovering at constant y while flagged airborne (collision zeroes velocity but ground flag erased).
 - Fix: reset moved before the collision pass in both kernels. Validated: ball flips now register on bp platform tops (y145.8 -> 173.3 rise after press), death depth correlates with flip timing; 312 tests green.
 - LESSON for future mode work: any kernel post-collision reset of contact flags is suspect.
+
+## HANDOFF 43 — sim cost disparity: fingerdash 12x cycles cost per tick
+- fingerdash sims cost ~0.2s vs cycles 0.017s for the same tick count (heavy trigger/object workload — 2.1-era level). Beam iterations become 10+ minutes — fingerdash farmed poorly. Parked pending sim performance work (PERFORMANCE.md). Cheap levels first.
