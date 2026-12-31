@@ -964,3 +964,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - The auto-threader completed PG 97.5% fully unattended (iter0-113) — the completion pipeline is now generic and autonomous. Manual intervention needed only for route-level walls (BT endgame) and SM-class tight ship threading.
 - tools/farm_status.py — completion status across levels. Level extents: SM 26384, BT 25005, PG 27645, dry-out 24907, base-after-base 25665, time-machine 29475, cycles 24225.
 - NEXT: cycles (ball portal id47 at x9075 — first non-cube/ship mode coverage in the farm).
+
+## HANDOFF 36 — DRY-OUT COMPLETE (fourth level) + base-after-base stalled early
+- dry-out: 95 presses, crosses x24907 tick 19184 — but finished in SHIP mode: the cube portal at x21225 never fired (ship crossed below/above portal height). Same cube-only-style caveat as PG.
+- base-after-base: auto-threader STALLED at x5196 — a mirage jump to x23440 regressed. Needs beam treatment or manual analysis.
+- cycles beam grinding ball wall x10801 with expanded operators (pure-trim, fine retime).

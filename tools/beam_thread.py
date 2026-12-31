@@ -54,10 +54,11 @@ def variants(chain, t0, mode):
     for tt in range(max(2, t0 - 700), t0 + 8, step):
         for d in durs:
             out.append(sorted(chain + [f'{tt}:{d}'], key=key))
-    # trim tail presses near death (1-3)
+    # trim tail presses near death — pure deletion AND trim+re-add
     for trim in (1, 2, 3, 4, 6):
         if len(chain) > trim:
             base = chain[:-trim]
+            out.append(base)
             for tt in range(max(2, t0 - 460), t0 + 8, 12):
                 for d in durs:
                     out.append(sorted(base + [f'{tt}:{d}'], key=key))
@@ -66,7 +67,7 @@ def variants(chain, t0, mode):
     for i in range(len(keyc0) - 1, max(0, len(keyc0) - 7), -1):
         t, d = keyc0[i].split(':'); t, d = int(t), int(d)
         if t > t0 - 500:
-            for dt in (-40, -20, -10, 10, 20, 40):
+            for dt in (-40, -20, -10, -5, 5, 10, 20, 40):
                 if t + dt > 2:
                     nc = keyc0[:]; nc[i] = f'{t+dt}:{d}'
                     out.append(sorted(nc, key=key))
