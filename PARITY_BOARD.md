@@ -1116,3 +1116,11 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Deaths are tick-invariant across heavy input perturbation (documented diagnostic) — remaining walls are likely physics gaps or orb-activation-timing issues, not simple search valleys.
 - xs x21045 death frame (/tmp/xs_death.png, t16208): upside-down section, chains with hanging BLUE orbs + spike rows on inverted surface. Cube at y167 dies upside-down — the blue-orb threading section. Suspect: orb activation timing/hitbox while gravity-flipped, or chain-interaction. Render command pattern in tools.
 - NEXT decisive move: compare one wall against real 2.2091 binary (replay_mem_sync.py exists) OR deeper scan variants (multi-hold greedy won't start — single holds show zero improvement).
+
+
+## HANDOFF 61 — xs x21044 death is INPUT-INVARIANT MID-AIR: engine bug evidence (2026-12-31 ~18:30 UTC)
+- PROOF: dense-tap injection (every 12 ticks dur4 AND every 25 ticks dur6 across t15600-16300) produces IDENTICAL death x21044.603 t16210 ball-mode. Input cannot alter the outcome at all — death is engine-fixed, NOT a search valley.
+- Object audit at x20950-21150 (new tool: crates/level/examples/dumpx.rs — `dumpx LEVEL lo hi` dumps objects in x-range): NO hazard exists at death position. Ball dies at y~167 mid-air. Nearest objects: id61 spikes at y94 (bottom), id66 solid platforms y218/232 (hanging), id8 spike x21075 y287, id41/50/18 decorations. Nothing lethal at y167.
+- Upside-down ball section with blue orb chains (visible in /tmp/xs_death.png). Input-invariance + no-hazard-at-death-point = prime suspect: **gravity-flipped ball input handling broken** (flips ignored when inverted?) or missing blue-orb interaction that real gameplay requires to survive this section.
+- NEXT DECISIVE EXPERIMENT: build minimal probe — upside-down ball fixture, verify whether press input flips gravity when inverted. If broken, fix cracks xs (84%) and possibly several other inverted-section walls (bp x11642 is also upside-down ball!).
+- dumpx.rs built: `./target/release/examples/dumpx fixtures/official/LEVEL.gmd lo hi`.
