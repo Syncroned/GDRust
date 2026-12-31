@@ -50,19 +50,25 @@ if t0 is None:
 print('movement detected, x_start', round(x_start,1), '— firing chain')
 acts = []
 for t, d in events:
-    acts.append((t, 'down')); acts.append((t+d, 'up'))
+    acts.append((t/240.0, 'down')); acts.append(((t+d)/240.0, 'up'))
 acts.sort()
+# absolute-time busy-wait schedule: sub-ms input precision
+sched = [(t0 + at, kind) for at, kind in acts]
 ai = 0
 end_t = t0 + last_tick/240.0 + 8
 while time.time() < end_t:
     now = time.time()
-    ticknow = (now - t0) * 240
-    while ai < len(acts) and acts[ai][0] <= ticknow:
-        (xtest_keys.down if acts[ai][1]=='down' else xtest_keys.up)()
+    # fire all actions whose time has come (busy-wait precision)
+    while ai < len(sched) and sched[ai][0] <= now:
+        (xtest_keys.down if sched[ai][1]=='down' else xtest_keys.up)()
         ai += 1
+        now = time.time()
     x = read_x(mem)
     if x is not None:
-        traj.write('%.4f,%.2f,%.1f\n' % (now-t0, x, ticknow))
-    time.sleep(0.004)
+        traj.write('%.4f,%.2f,%.1f\n' % (now-t0, x, (now-t0)*240))
+    # tight spin when an action is imminent, else brief sleep
+    if ai < len(sched) and sched[ai][0] - time.time() < 0.01:
+        continue
+    time.sleep(0.002)
 traj.close()
 print('done, inputs fired:', ai)
