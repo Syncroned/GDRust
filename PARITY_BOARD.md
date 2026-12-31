@@ -706,6 +706,33 @@ SESSION HANDOFF 25 (SM chain frontier x20987 — wall analysis):
 - tools/search_chain_greedy.py params: MAXTICKS=40000, JITTER=(0,) —
   widen the window/jitter for harder sections.
 
+SESSION HANDOFF 26 (REAL-GAME MEMORY VALIDATION INFRASTRUCTURE — MAJOR):
+- MEMORY READER WORKING: player-x trackers in the live wine game (pid 948230)
+  at 0x9b42bc0468 (plus 03d4 / 04fc variants, ~5-unit interpolation offsets).
+  Found by scanmem delta-scanning (tools/memscan/scanmem.rs, rustc-built).
+  Increments exactly 311.6 u/s; resets on death. ADDRESSES ARE PROCESS-
+  LIFETIME ONLY — rescan after game restart. tools/record_real_x.py records.
+- tools/replay_sync.py: chain replay with memory-detected movement-start sync.
+  INPUTS WORK (continuous hold survives x2346 vs inputless ~x490) but discrete
+  tap timing through xdotool subprocess is imprecise (~5-15ms jitter each).
+- MEASURED DIVERGENCES (input-timing-independent):
+  1. inputless death at first spike x525: real ~x490-495 (memory-x) vs sim
+     x507.6. Sim matches oracle hitbox (6x12 at x522-528, outer box contact).
+     17-unit discrepancy — EITHER memory-x is not center-x (anchor unresolved)
+     or real hitbox effectively wider. ANCHOR PROBLEM IS THE BLOCKER.
+  2. continuous-hold death: real x2346 vs sim x535. Sim dies airborne at
+     y124.9 — outer box bottom 109.87 clips spike hitbox top y111 by 1.1u.
+     Real survives — suggests real hazard test more permissive airborne, OR
+     bounce cadence phase difference. NOT conclusively a bug: oracle-validated
+     grounded spike death uses outer box.
+- KEY OPEN PHYSICS QUESTION: does real GD kill on OUTER box or INNER box
+  hazard overlap when AIRBORNE? Cube inner box is 9x9. Oracle probe needed:
+  falling cube with outer-overlap-but-not-inner over a spike.
+- The x525-spike hitbox y99-111 in sim is CORRECT: legacy object y15 but the
+  SM floor surface is at y90, spike center effectively y105 (+90 baseline).
+  Renders and collision agree.
+- idle continuous-hold runs die at x2346 in real — check what's there next.
+
 CONTINUATION QUEUE:
 A2. x9416 REAL-GAME DEATH ROOT-CAUSED (2026-12-30 night): ship trajectory matches
    the real binary EXACTLY (+/-0.0 units!) over x7000-9366 — 2000+ units of

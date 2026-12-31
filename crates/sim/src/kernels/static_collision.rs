@@ -78,6 +78,9 @@ fn collide_rectangular_objects_for_mode_impl(
     let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, mode);
     for hazard in hazards.overlapping(outer) {
         if hazard.intersects_player_outer(outer) {
+            if std::env::var("GDRT_DEBUG_DEATH").is_ok() {
+                eprintln!("DEATH by hazard {:?} at x{} y{} outer{:?}", hazard, state.x, state.y, outer);
+            }
             state.dead = true;
             return false;
         }
@@ -126,6 +129,9 @@ fn collide_rectangular_objects_for_mode_impl(
     let inner = player_mode_inner_box_scaled(state.x, state.y, state.scale, mode);
     for solid in solids.overlapping(inner) {
         if boxes_overlap(inner, solid) && !solid.breakable {
+            if std::env::var("GDRT_DEBUG_DEATH").is_ok() {
+                eprintln!("DEATH by solid {:?} at x{} y{} inner{:?}", solid, state.x, state.y, inner);
+            }
             state.dead = true;
             return false;
         }
