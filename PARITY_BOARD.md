@@ -930,3 +930,9 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Key discoveries: ship portal entry requires mid-air crossing at portal height (jump-into-portal at 17682:30); hold-based presses (dur 70) are timing-robust because auto-jump-on-landing does the timing — same press works across ±12 tick windows; spike-channel ship threading cracked with hold 18148:70.
 - `tools/thread_ship.py` — rapid press-grid scanner (parallel sims, ~40s/scan) — the tool that cracked the endgame.
 - NEXT: real-game replay validation of the full chain (replay_sync.py — sub-ms input timing now); the memory-x anchor (+17.6 offset) is characterized.
+
+## HANDOFF 29 — positional replay infrastructure + open validation question
+- `tools/replay_positional.py` — position-triggered chain replay: fires each press when memory-x crosses the press target (immune to t0 jitter), predictive busy-wait scheduling (sub-unit precision confirmed: target 434.8 fired 432.7).
+- Real-game chain follow validated to memory-x ~875 (level ~890+) — 1.75x past inputless death — inputs confirmed working.
+- OPEN: real game stops progressing at memory-x ~875 (flat floor region x586-975 — no obstacles!). Hypotheses: (a) memory-x tracker is camera-x not player-x and freezes/desyncs at death, (b) input latency at 60fps frame boundaries (~4 ticks) shifts takeoffs, (c) real-vs-sim arc divergence cascading into airborne-at-press. The x875 death is physically impossible on flat floor — so the tracker itself is suspect. NEXT: verify tracker identity by comparing tracker behavior at a known death vs camera behavior; or extract y-tracker (23 candidates failed earlier).
+- Video capture of replay confirmed working (ffmpeg x11grab lossless, /tmp/pv/replay.mkv) — death explosion frames readable.
