@@ -20,23 +20,19 @@ lvl_name = os.path.basename(LEVEL).replace('.gmd','')
 endx = ENDX.get(lvl_name, 25000)
 
 def canon(chain):
-    # drop presses whose tick is fully shadowed by an earlier press's hold window —
-    # they produce zero input change but bloat chains and collapse beam diversity
+    # merge overlapping/touching hold windows into single continuous holds —
+    # jump input is a binary held/not-held stream, so overlapping presses are
+    # input-equivalent to one continuous hold. This is the true canonical form:
+    # without it the beam fills with junk near-duplicates and diversity collapses.
     def key(p): return int(p.split(':')[0])
-    out = []
-    for p in sorted(chain, key=key):
-        t, d = int(p.split(':')[0]), int(p.split(':')[1])
-        shadowed = False
-        for q in out:
-            qt, qd = int(q.split(':')[0]), int(q.split(':')[1])
-            if qt <= t < qt + qd:
-                # shadowed only if it doesn't extend beyond the covering hold
-                if t + d <= qt + qd:
-                    shadowed = True
-                    break
-        if not shadowed:
-            out.append(p)
-    return out
+    iv = sorted((int(p.split(':')[0]), int(p.split(':')[0]) + int(p.split(':')[1])) for p in chain)
+    merged = []
+    for s, e in iv:
+        if merged and s <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], e))
+        else:
+            merged.append((s, e))
+    return [f'{s}:{e - s}' for s, e in merged]
 
 def load():
     ps = canon(json.load(open(CHAINFILE))['presses'])
