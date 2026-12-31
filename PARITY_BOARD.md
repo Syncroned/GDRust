@@ -924,3 +924,9 @@ engine can play real GD levels start-to-finish; remaining physics fidelity
 questions are exactly the ones the memory-scan trajectory reader will answer.
 
 Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x final-press scan) does NOT complete the level. The final stretch (SM's closing ship corridor) likely needs continuous thrust modulation that the tap/hold-chain input model cannot express. Completion path: either extend input model with multi-segment thrust curves, or accept 99% as the validation ceiling for cube+ship traversal — the chain already exercises every mechanic in the level.
+
+## HANDOFF 28 — STEREO MADNESS COMPLETE (sim)
+- 70-press chain in `tools/sm_chain_full.json` beats SM end-to-end: crosses x26384 at tick 20321 alive in ship mode. All 3 portal transitions correct.
+- Key discoveries: ship portal entry requires mid-air crossing at portal height (jump-into-portal at 17682:30); hold-based presses (dur 70) are timing-robust because auto-jump-on-landing does the timing — same press works across ±12 tick windows; spike-channel ship threading cracked with hold 18148:70.
+- `tools/thread_ship.py` — rapid press-grid scanner (parallel sims, ~40s/scan) — the tool that cracked the endgame.
+- NEXT: real-game replay validation of the full chain (replay_sync.py — sub-ms input timing now); the memory-x anchor (+17.6 offset) is characterized.
