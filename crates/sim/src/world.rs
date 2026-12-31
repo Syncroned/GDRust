@@ -417,8 +417,11 @@ impl HazardObject {
 /// scanning the unindexed list.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CollisionList<T = SolidBox> {
-    items: Vec<T>,
-    cells: std::collections::HashMap<(i32, i32), Vec<usize>>,
+    // Static geometry is immutable once the level is built but the list is cloned into
+    // every per-mode kernel (and again per batch simulation). Arc-sharing keeps those
+    // clones at refcount cost; the rare runtime mutations (breakable blocks) copy-on-write.
+    items: std::sync::Arc<Vec<T>>,
+    cells: std::sync::Arc<std::collections::HashMap<(i32, i32), Vec<usize>>>,
     dynamic_items: std::sync::Arc<Vec<T>>,
     dynamic_cells: std::sync::Arc<std::collections::HashMap<(i32, i32), Vec<usize>>>,
 }
@@ -426,8 +429,8 @@ pub struct CollisionList<T = SolidBox> {
 impl<T> Default for CollisionList<T> {
     fn default() -> Self {
         Self {
-            items: Vec::new(),
-            cells: std::collections::HashMap::new(),
+            items: std::sync::Arc::new(Vec::new()),
+            cells: std::sync::Arc::new(std::collections::HashMap::new()),
             dynamic_items: std::sync::Arc::new(Vec::new()),
             dynamic_cells: std::sync::Arc::new(std::collections::HashMap::new()),
         }
@@ -452,12 +455,13 @@ where
         let bounds = object.bounds();
         let (min_x, max_x) = Self::cell_range(bounds.left, bounds.right);
         let (min_y, max_y) = Self::cell_range(bounds.bottom, bounds.top);
+        let cells = std::sync::Arc::make_mut(&mut self.cells);
         for x in min_x..=max_x {
             for y in min_y..=max_y {
-                self.cells.entry((x, y)).or_default().push(index);
+                cells.entry((x, y)).or_default().push(index);
             }
         }
-        self.items.push(object);
+        std::sync::Arc::make_mut(&mut self.items).push(object);
     }
 
     pub fn clear_dynamic(&mut self) {
@@ -499,18 +503,27 @@ where
                 }
             }
         }
-        indices.sort_unstable();
-        indices.dedup();
+        if indices.len() > 1 {
+            indices.sort_unstable();
+            indices.dedup();
+        }
+        // Dynamic collision objects exist only when move/rotate triggers reshaped the
+        // level — almost never in the official classic levels. The empty scan used to
+        // cost as much as the whole static pass on every query.
         let mut dynamic_indices = Vec::new();
-        for x in min_x..=max_x {
-            for y in min_y..=max_y {
-                if let Some(cell) = self.dynamic_cells.get(&(x, y)) {
-                    dynamic_indices.extend(cell.iter().copied());
+        if !self.dynamic_items.is_empty() {
+            for x in min_x..=max_x {
+                for y in min_y..=max_y {
+                    if let Some(cell) = self.dynamic_cells.get(&(x, y)) {
+                        dynamic_indices.extend(cell.iter().copied());
+                    }
                 }
             }
+            if dynamic_indices.len() > 1 {
+                dynamic_indices.sort_unstable();
+                dynamic_indices.dedup();
+            }
         }
-        dynamic_indices.sort_unstable();
-        dynamic_indices.dedup();
         indices
             .into_iter()
             .map(|index| self.items[index])
@@ -527,7 +540,7 @@ where
 impl CollisionList<SolidBox> {
     pub fn remove_object(&mut self, object: SolidBox) -> bool {
         let removed = if let Some(index) = self.items.iter().position(|item| *item == object) {
-            self.items.remove(index);
+            std::sync::Arc::make_mut(&mut self.items).remove(index);
             true
         } else {
             false
@@ -548,8 +561,8 @@ impl CollisionList<SolidBox> {
             removed_dynamic = true;
         }
         if removed {
-            self.cells.clear();
-            let items = std::mem::take(&mut self.items);
+            let items = std::mem::take(std::sync::Arc::make_mut(&mut self.items));
+            std::sync::Arc::make_mut(&mut self.cells).clear();
             for item in items {
                 self.push(item);
             }
@@ -571,7 +584,7 @@ impl<T> std::ops::Deref for CollisionList<T> {
     type Target = [T];
 
     fn deref(&self) -> &Self::Target {
-        &self.items
+        self.items.as_slice()
     }
 }
 

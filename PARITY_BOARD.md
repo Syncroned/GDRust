@@ -1006,3 +1006,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 ## HANDOFF 45 — CYCLES COMPLETE (seventh level) + mirror sprite mirroring implemented
 - 101-press chain crosses endx x24225 alive (final x27452), legitimate transitions Cube→Ball x9044→Ship x13454→Cube x17582→Ball x18134. Route crosses mirror portals at x18177/20265/22395 — valid because mirror is visual-only (handoff 44).
 - Renderer: mirror portals now mirror-image sprite geometry+textures correctly (rotation inversion + local-x negation in sprites.rs), completing the visual mirror implementation (position flip already existed).
+
+## HANDOFF 46 — sim performance: 3.1x batch speedup + batch mode + ball pair-flips
+- Root-caused sim cost: per-tick work dominates, NOT parse (earlier death-truncated benchmarks were meaningless). Two fixes landed: (1) `simulate-batch` subcommand — level parsed once, kernel cloned per chain, no per-tick sample cloning; (2) CollisionList static items/cells now Arc-shared so kernel clones cost refcounts not hashmap copies (16 per clone). Batch cost 29.5→9.43 ms/sim on xstep deep chains; single-sim exactness validated bit-identical. 312 tests green.
+- beam_thread.py upgraded: batch execution (10 parallel chunk processes) + Ball-mode corridor double-flip variants (t1 step 8, gaps 20-110 — single flips can't lift fitness alone, classic search deadlock).
+- GOTCHA: cargo invocations background after 10s and stack on the build lock — before benching or building, kill leftover cargo waiters; beams starve compiles 3-5x.

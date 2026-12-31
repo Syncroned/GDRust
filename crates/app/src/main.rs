@@ -47,6 +47,13 @@ enum Command {
         #[arg(long)]
         trace: Option<PathBuf>,
     },
+    /// Run many scripted-input simulations over one parsed level, one JSON line per chain.
+    /// Batch file lines: `<ticks>\t<comma-separated presses>` (presses may be empty).
+    SimulateBatch {
+        path: PathBuf,
+        #[arg(long)]
+        batch_file: PathBuf,
+    },
     /// Measure deterministic simulation throughput on a level.
     Bench {
         path: PathBuf,
@@ -330,6 +337,93 @@ fn main() -> Result<()> {
                     "warning": "trigger state now advances with gameplay, but dynamic trigger transforms are not yet coupled back into collision or live rendering; rotated/ceiling slope variants are not yet active"
                 }))?
             );
+        }
+        Command::SimulateBatch { path, batch_file } => {
+            let batch = std::fs::read_to_string(&batch_file)
+                .with_context(|| format!("failed to read {}", batch_file.display()))?;
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut template = GameplayKernel::normal_speed();
+            template.set_speed(start_speed(&package));
+            template.set_platformer(platformer_mode(&package));
+            configure_gameplay_kernel(&mut template, &collision);
+            let mut start_state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            template.set_start_mode(&mut start_state, start_mode(&package));
+            start_state.mini = header_value(&package, "kA3") == Some("1");
+            start_state.scale = if start_state.mini { 0.6 } else { 1.0 };
+            start_state.upside_down = header_value(&package, "kA11") == Some("1");
+            let template_scene = TriggerScene::from_level(&package.level);
+            let mut out = String::new();
+            for line in batch.lines() {
+                let (ticks_text, presses_text) = line.split_once('\t').unwrap_or((line, ""));
+                let ticks: u64 = ticks_text.trim().parse().unwrap_or(0);
+                let press_ticks: Vec<(u64, u64)> = presses_text
+                    .split(',')
+                    .filter_map(|entry| {
+                        let entry = entry.trim();
+                        if entry.is_empty() {
+                            return None;
+                        }
+                        if let Some((tick, duration)) = entry.split_once(':') {
+                            Some((tick.parse::<u64>().ok()?, duration.parse::<u64>().ok()?))
+                        } else {
+                            Some((entry.parse::<u64>().ok()?, 8))
+                        }
+                    })
+                    .collect();
+                let mut kernel = template.clone();
+                let mut state = start_state.clone();
+                let mut trigger_runtime = TriggerRuntime::new(template_scene.clone());
+                kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                let mut max_abs_y = 0.0_f64;
+                let mut last_tick = 0_u64;
+                for tick in 1..=ticks {
+                    let jump_held = press_ticks
+                        .iter()
+                        .any(|(press, duration)| tick >= *press && tick < press + duration);
+                    kernel.step(
+                        &mut state,
+                        InputState {
+                            jump_held,
+                            player2_jump_held: false,
+                            move_left_held: false,
+                            move_right_held: false,
+                        },
+                        1.0 / 240.0,
+                    );
+                    trigger_runtime.advance_with_player_input(
+                        state.x,
+                        state.y,
+                        1.0 / 240.0,
+                        false,
+                        jump_held,
+                    );
+                    kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                    max_abs_y = max_abs_y.max(state.y.abs());
+                    last_tick = tick;
+                    if state.dead {
+                        break;
+                    }
+                }
+                out.push_str(&serde_json::json!({
+                    "dead": state.dead,
+                    "max_abs_y": max_abs_y,
+                    "final": {
+                        "x": state.x,
+                        "y": state.y,
+                        "tick": last_tick,
+                        "mode": state.mode,
+                        "on_ground": state.on_ground,
+                        "upside_down": state.upside_down,
+                    }
+                }).to_string());
+                out.push('\n');
+            }
+            print!("{}", out);
         }
         Command::Bench {
             path,

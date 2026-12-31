@@ -49,6 +49,43 @@ def run(args):
     except Exception:
         return 0.0, 0, True, 'Cube'
 
+def batch_chunk(args):
+    chunk, tag = args
+    bf = f'/tmp/batch_{tag}.txt'
+    with open(bf, 'w') as f:
+        for presses, _ in chunk:
+            last = max((int(p.split(':')[0]) for p in presses), default=0)
+            ticks = min(42000, last + 2600)
+            f.write(f"{ticks}\t{','.join(presses)}\n")
+    r = subprocess.run(['/home/ubuntu/repos/gd-runtime/target/release/gdrt','simulate-batch',LEVEL,
+                        '--batch-file',bf], capture_output=True, cwd='/home/ubuntu/repos/gd-runtime')
+    out = []
+    lines = r.stdout.decode().splitlines()
+    for i in range(len(chunk)):
+        try:
+            o = json.loads(lines[i])
+            f_ = o['final']; x = f_['x']
+            if o.get('max_abs_y', 0.0) > 1500.0:
+                x = min(x, 1.0)
+            out.append((x, f_['tick'], o['dead'], f_.get('mode','Cube')))
+        except Exception:
+            out.append((0.0, 0, True, 'Cube'))
+    return out
+
+def batch_results(jobs):
+    # split jobs into 10 chunks; each chunk runs in ONE sim process (level parsed once per chunk)
+    nch = 10
+    chunks = [jobs[i::nch] for i in range(nch)]
+    chunks = [c for c in chunks if c]
+    order = []
+    with concurrent.futures.ProcessPoolExecutor(len(chunks)) as ex:
+        parts = list(ex.map(batch_chunk, [(c, f'{os.getpid()}_{ci}') for ci, c in enumerate(chunks)]))
+    res = {}
+    for chunk, part in zip(chunks, parts):
+        for job, r in zip(chunk, part):
+            res[id(job)] = r
+    return [res[id(j)] for j in jobs]
+
 def variants(chain, t0, mode):
     """candidate expansions of chain around death tick t0"""
     out = []
@@ -69,6 +106,16 @@ def variants(chain, t0, mode):
     for tt in range(max(2, t0 - 700), t0 + 8, step):
         for d in durs:
             out.append(sorted(chain + [f'{tt}:{d}'], key=key))
+    if mode == 'Ball':
+        # corridor double-flips: flip up early, flip back down 20-110 ticks later.
+        # single flips often can't improve fitness on their own (the pair is only
+        # survivable together), so the plain scan deadlocks on ball corridors.
+        for t1 in range(max(2, t0 - 700), t0 - 20, 8):
+            for gap in range(20, 120, 15):
+                t2 = t1 + gap
+                if t2 > t0 + 4:
+                    continue
+                out.append(sorted(chain + [f'{t1}:5', f'{t2}:5'], key=key))
     # trim tail presses near death — pure deletion AND trim+re-add
     for trim in (1, 2, 3, 4, 6, 9, 12):
         if len(chain) > trim:
@@ -128,8 +175,7 @@ while it < MAXITER:
         uniq.setdefault(tuple(v), (v, j))
     expansions = [u[0] for u in uniq.values()]
     jobs = [u[1] for u in uniq.values()]
-    with concurrent.futures.ProcessPoolExecutor(8) as ex:
-        results = list(ex.map(run, jobs, chunksize=6))
+    results = batch_results(jobs)
     cand = []
     for v, (x, t, dead, _m) in zip(expansions, results):
         cand.append(((x, t), v))
