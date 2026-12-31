@@ -170,6 +170,34 @@ def variants(chain, t0, mode):
                 if d + dd >= 3:
                     nc = keyc0[:]; nc[i] = f'{t}:{d+dd}'
                     out.append(sorted(nc, key=key))
+    # stochastic pair-mutations: walls often need two coordinated changes where
+    # neither alone improves fitness (e.g. re-time the positioning jump AND tap
+    # the orb). Sampled random pairs cover the joint space over iterations.
+    import random
+    rng = random.Random()
+    keyc2 = sorted(chain, key=key)
+    for _ in range(120):
+        nc = list(keyc2)
+        for _mut in range(2):
+            op = rng.random()
+            if op < 0.45 and nc:
+                # re-time a random recent press
+                idx = rng.randrange(max(0, len(nc) - 8), len(nc))
+                t, d = nc[idx].split(':'); t, d = int(t), int(d)
+                t = max(2, t + rng.choice((-30, -15, -6, -3, -1, 1, 3, 6, 15, 30)))
+                nc[idx] = f'{t}:{d}'
+            elif op < 0.7 and len(nc) > 3:
+                # delete a random press
+                idx = rng.randrange(max(0, len(nc) - 8), len(nc))
+                nc.pop(idx)
+            else:
+                # inject a tap in the death window
+                tt = rng.randrange(max(2, t0 - 700), t0 + 4)
+                dd = rng.choice((5, 6, 8, 12))
+                nc.append(f'{tt}:{dd}')
+        nc = canon(sorted(set(nc), key=key))
+        if nc != keyc2:
+            out.append(nc)
     # shorten the last long hold before death
     keyc = sorted(chain, key=key)
     for i in range(len(keyc) - 1, max(0, len(keyc) - 8), -1):
