@@ -49,9 +49,12 @@ def variants(chain, t0, mode):
     if mode == 'Ball':
         durs = (5, 7)
         step = 2
-    elif mode == 'Ship':
+    elif mode in ('Ship', 'Wave', 'Swing'):
         durs = (25, 45, 70)
         step = 5
+    elif mode in ('Ufo', 'Robot', 'Spider'):
+        durs = (5, 8, 14, 25)
+        step = 4
     else:
         durs = (6, 10, 25, 70)
         step = 5
