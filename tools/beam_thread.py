@@ -44,11 +44,14 @@ def variants(chain, t0, mode):
     # add-press candidates — duration mix depends on mode
     if mode == 'Ball':
         durs = (5, 7)
+        step = 2
     elif mode == 'Ship':
         durs = (25, 45, 70)
+        step = 5
     else:
         durs = (6, 10, 25, 70)
-    for tt in range(max(2, t0 - 460), t0 + 8, 5):
+        step = 5
+    for tt in range(max(2, t0 - 700), t0 + 8, step):
         for d in durs:
             out.append(sorted(chain + [f'{tt}:{d}'], key=key))
     # trim tail presses near death (1-3)
@@ -58,6 +61,15 @@ def variants(chain, t0, mode):
             for tt in range(max(2, t0 - 460), t0 + 8, 12):
                 for d in durs:
                     out.append(sorted(base + [f'{tt}:{d}'], key=key))
+    # re-time recent presses (essential for bang-bang modes)
+    keyc0 = sorted(chain, key=key)
+    for i in range(len(keyc0) - 1, max(0, len(keyc0) - 7), -1):
+        t, d = keyc0[i].split(':'); t, d = int(t), int(d)
+        if t > t0 - 500:
+            for dt in (-40, -20, -10, 10, 20, 40):
+                if t + dt > 2:
+                    nc = keyc0[:]; nc[i] = f'{t+dt}:{d}'
+                    out.append(sorted(nc, key=key))
     # shorten the last long hold before death
     keyc = sorted(chain, key=key)
     for i in range(len(keyc) - 1, max(0, len(keyc) - 8), -1):
@@ -101,7 +113,7 @@ while it < MAXITER:
     # include untouched beams as candidates too
     for ch, x0, t0, _m in base_meta:
         cand.append(((x0, t0), ch))
-    cand.sort(key=lambda z: (-z[0][0], -z[0][1]))
+    cand.sort(key=lambda z: (-z[0][0], -z[0][1], len(z[1])))
     # dedupe by chain signature
     seen = set(); nbeam = []
     for score, v in cand:
