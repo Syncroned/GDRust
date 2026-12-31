@@ -19,6 +19,30 @@ ENDX = {'stereo-madness': 26384, 'back-on-track': 25005, 'polargeist': 27645,
 lvl_name = os.path.basename(LEVEL).replace('.gmd','')
 endx = ENDX.get(lvl_name, 25000)
 
+# orb-aware injection: decode level, collect jump-ring positions (yellow 36,
+# blue 84, pink 141). Orb-chain walls need precise activation timing that
+# random mutations almost never hit — target them directly.
+def decode_orbs(path):
+    import re, base64, gzip
+    try:
+        x = open(path, encoding='utf8', errors='replace').read()
+        m = re.search(r'<k>k4</k><s>([^<]+)</s>', x)
+        raw = base64.urlsafe_b64decode(m.group(1) + '==')
+        try: s = gzip.decompress(raw).decode('utf8', errors='replace')
+        except Exception: s = raw.decode('utf8', errors='replace')
+        out = []
+        for o in s.split(';')[1:]:
+            p = o.split(',')
+            if len(p) < 6: continue
+            try: oid, ox, oy = int(p[1]), float(p[3]), float(p[5])
+            except Exception: continue
+            if oid in (36, 84, 141):
+                out.append((ox, oy))
+        return out
+    except Exception:
+        return []
+ORBS = decode_orbs(LEVEL)
+
 def canon(chain):
     # merge overlapping/touching hold windows into single continuous holds —
     # jump input is a binary held/not-held stream, so overlapping presses are
@@ -101,7 +125,7 @@ def batch_results(jobs):
             res[id(job)] = r
     return [res[id(j)] for j in jobs]
 
-def variants(chain, t0, mode):
+def variants(chain, t0, mode, x0=0.0):
     """candidate expansions of chain around death tick t0"""
     out = []
     def key(p): return int(p.split(':')[0])
@@ -170,6 +194,15 @@ def variants(chain, t0, mode):
                 if d + dd >= 3:
                     nc = keyc0[:]; nc[i] = f'{t}:{d+dd}'
                     out.append(sorted(nc, key=key))
+    # orb-targeted taps: for rings near the death point, inject precisely-timed
+    # activation taps (estimate pass tick from constant horizontal speed 1.2975/tick)
+    for ox, oy in ORBS:
+        if x0 - 750 < ox < x0 + 150:
+            t_est = t0 - (x0 - ox) / 1.2975
+            for dt in range(-30, 12, 4):
+                tt = int(t_est + dt)
+                if 2 <= tt:
+                    out.append(sorted(chain + [f'{tt}:6'], key=key))
     # stochastic pair-mutations: walls often need two coordinated changes where
     # neither alone improves fitness (e.g. re-time the positioning jump AND tap
     # the orb). Sampled random pairs cover the joint space over iterations.
@@ -230,7 +263,7 @@ while it < MAXITER:
             save(ch)
             sys.exit(0)
     for bi, (ch, x0, t0, mode0) in enumerate(base_meta):
-        for vi, v in enumerate(variants(ch, t0, mode0)):
+        for vi, v in enumerate(variants(ch, t0, mode0, x0)):
             v = canon(v)
             if len(set(v)) != len(v):
                 continue
