@@ -1058,3 +1058,11 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Remaining beams: bp (x11642 plateau), ea (x9639), cf (cracking x23014), xs (x21045).
 - Remaining untouched: hf, geometrical-dominator, deadlocked, fingerdash, toe2, dash — all slope-gated 2.x per census.
 - NEXT: (1) slope strip-port remains the physics critical path unlocking all 2.x levels; (2) 4 active beams grinding; (3) launch hf/dash once slopes land.
+
+
+## HANDOFF 54 — slope-gate advancement + slope-myth busted + fresh rethreads
+- Slope first-contact gate landed (commit): airborne snap requires inner-box leading-corner surface penetration inside the footprint (spider: outer-box); grounded riders unchanged. Elevated-arrival oracle-exact for ship/ball/ufo/robot; spider within 0.029. 312 tests green.
+- CRITICAL CORRECTION: the "2.x levels are slope-gated" census was WRONG. object.json types: most 409-500 ids are type-7 decoration or type-0 solid or type-2 hazard — NOT slopes. Real type-25 slopes in hexagon-force are only 483/484/492/493, all already imported. hexagon-force/fingerdash etc are mostly searchable NOW.
+- Launched hf + fingerdash beams; hf threading (x1676 iter13). Fresh-rethreaded bp/ea/xs (structural traps at x11642/x9639/x21045 for 240+ iterations each — backups in tools/*_chain_trapped.json).
+- Active beams: bp ea cf xs hf fd. cf cracking (x23518).
+- dash remains genuinely 2.2-gated (swing mode in normal gameplay etc) — parked.
