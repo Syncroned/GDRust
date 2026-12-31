@@ -117,14 +117,17 @@ def variants(chain, t0, mode):
         step = 4
     else:
         durs = (6, 10, 25, 70)
-        step = 5
+        step = 2
     def covered(tt, dd):
         for q in chain:
             qt, qd = int(q.split(':')[0]), int(q.split(':')[1])
             if qt <= tt and tt + dd <= qt + qd:
                 return True
         return False
-    for tt in range(max(2, t0 - 700), t0 + 8, step):
+    # fine granularity near death (tight windows), coarse further back
+    scan = [tt for tt in range(max(2, t0 - 700), t0 + 8) if tt % step == 0]
+    scan += [tt for tt in range(max(2, t0 - 1100), t0 - 700, 8)]
+    for tt in scan:
         for d in durs:
             if not covered(tt, d):
                 out.append(sorted(chain + [f'{tt}:{d}'], key=key))
