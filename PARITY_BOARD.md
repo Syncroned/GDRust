@@ -1109,3 +1109,10 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - CRITICAL BUG FIXED in corridor_scan.py: all ProcessPoolExecutor workers shared batch file /tmp/cs_batch.txt — results were garbage races. Now per-pid files. Verified results reproduce in direct batch runs.
 - Corridor valleys ARE crackable by single well-placed holds — the grid scanner is the right tool. xs scan over t14800-16250 found NO crack (wall is not a simple missing hold).
 - cf beam retired (level done). hf/ea/bp relaunched with burst injection. Active beams: xs gd dl fd dash + hf ea bp.
+
+
+## HANDOFF 60 — wall scan negatives + xs death visual (2026-12-31 ~17:15 UTC)
+- corridor_scan.py run over all active walls: gd t10200-11400, dl t5400-6400, fd t3000-3980, dash t800-1310 — ALL NEGATIVE. No single added hold cracks any of them. Clutterfunk was the only single-hold valley.
+- Deaths are tick-invariant across heavy input perturbation (documented diagnostic) — remaining walls are likely physics gaps or orb-activation-timing issues, not simple search valleys.
+- xs x21045 death frame (/tmp/xs_death.png, t16208): upside-down section, chains with hanging BLUE orbs + spike rows on inverted surface. Cube at y167 dies upside-down — the blue-orb threading section. Suspect: orb activation timing/hitbox while gravity-flipped, or chain-interaction. Render command pattern in tools.
+- NEXT decisive move: compare one wall against real 2.2091 binary (replay_mem_sync.py exists) OR deeper scan variants (multi-hold greedy won't start — single holds show zero improvement).
