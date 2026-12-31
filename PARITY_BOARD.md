@@ -958,3 +958,9 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - The auto-threader (tools/auto_thread.py — iterative press-grid scan with backtracking) threaded 95% of the level unattended INCLUDING the whole ship section — the pipeline generalizes beyond SM.
 - The final wall (x24805, 97.5%) needed manual route analysis: the correct path jumps from the y195 platform edge (press 18972) over the spike-capped pillar and activates the yellow orb mid-air (19062:12) — the low-platform route is a trap. Visual render diagnosis (render-level --presses frame of the wall) was the key tool.
 - docs/bt_completion_montage.png — keyframes of the completion run.
+
+## HANDOFF 35 — POLARGEIST COMPLETE (third level) + completion farm operational
+- PG chain in `tools/pg_chain_full.json` beats the level end-to-end: crosses x27645 at tick 21292. NOTE: completed in cube mode throughout — the ship portal never fired (cube crossed below portal height) — a legitimate physics-wise "cube-only" path but the intended ship route is unexercised for PG specifically. BT/SM cover the ship-corridor threading.
+- The auto-threader completed PG 97.5% fully unattended (iter0-113) — the completion pipeline is now generic and autonomous. Manual intervention needed only for route-level walls (BT endgame) and SM-class tight ship threading.
+- tools/farm_status.py — completion status across levels. Level extents: SM 26384, BT 25005, PG 27645, dry-out 24907, base-after-base 25665, time-machine 29475, cycles 24225.
+- NEXT: cycles (ball portal id47 at x9075 — first non-cube/ship mode coverage in the farm).
