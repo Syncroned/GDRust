@@ -997,3 +997,12 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 
 ## HANDOFF 43 — sim cost disparity: fingerdash 12x cycles cost per tick
 - fingerdash sims cost ~0.2s vs cycles 0.017s for the same tick count (heavy trigger/object workload — 2.1-era level). Beam iterations become 10+ minutes — fingerdash farmed poorly. Parked pending sim performance work (PERFORMANCE.md). Cheap levels first.
+
+## HANDOFF 44 — mirror portals are VISUAL-ONLY (oracle-validated); handoff 38 hypothesis retracted
+- The machine oracle reads the mirror flag (layer+0x418) ONLY in the sim.mirrored() accessor — nothing in physics/movement/collision ever reads it. Community knowledge concurs: mirror portals flip the screen horizontally; world-x keeps increasing, physics unchanged. The handoff-38 plan (x-movement sign flip, collision leading-edge flip) was WRONG — do not implement it.
+- CONSEQUENCE: cycles chain route crossing mirrors at x18177/20265/22395 is physically LEGITIMATE. Mirror levels (time-machine, clutterfunk, toe, electroman) are NOT physics-blocked — only rendering/camera flip is missing.
+- RENDERING TODO: when kernel mirrored state is active at render tick, flip the composed frame horizontally (player anchors at ~66% screen-x = mirror of the normal 34%). Implement in render-level + windowed player.
+
+## HANDOFF 45 — CYCLES COMPLETE (seventh level) + mirror sprite mirroring implemented
+- 101-press chain crosses endx x24225 alive (final x27452), legitimate transitions Cube→Ball x9044→Ship x13454→Cube x17582→Ball x18134. Route crosses mirror portals at x18177/20265/22395 — valid because mirror is visual-only (handoff 44).
+- Renderer: mirror portals now mirror-image sprite geometry+textures correctly (rotation inversion + local-x negation in sprites.rs), completing the visual mirror implementation (position flip already existed).

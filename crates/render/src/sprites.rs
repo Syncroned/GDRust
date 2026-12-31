@@ -338,8 +338,15 @@ fn push_sprite_vertices(
     scale_x: f32,
     scale_y: f32,
 ) {
-    let x_axis_angle = -instance.rotation_degrees.to_radians();
-    let y_axis_angle = -(instance.rotation_degrees + instance.rotation_delta_degrees).to_radians();
+    // Mirror portals flip the gameplay layer horizontally: positions are
+    // mirrored below, and the sprite geometry itself must mirror-image —
+    // rotation direction inverts (F·R(θ) = R(-θ)·F) and local x negates,
+    // which also mirror-images the texture through the corner uv mapping.
+    let mirror_world = camera.mirrored && !instance.screen_space;
+    let rotation_sign = if mirror_world { 1.0 } else { -1.0 };
+    let x_axis_angle = rotation_sign * instance.rotation_degrees.to_radians();
+    let y_axis_angle =
+        rotation_sign * (instance.rotation_degrees + instance.rotation_delta_degrees).to_radians();
     let x_basis_x = x_axis_angle.cos();
     let x_basis_y = x_axis_angle.sin();
     let y_basis_x = -y_axis_angle.sin();
@@ -355,6 +362,7 @@ fn push_sprite_vertices(
         (-hw, hh, 0.0, 0.0),
     ];
     for (lx, ly, mut u, mut v) in corners {
+        let lx = if mirror_world { -lx } else { lx };
         if instance.flip_x {
             u = 1.0 - u;
         }
