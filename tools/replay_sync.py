@@ -1,6 +1,9 @@
 """Synchronized chain replay: restarts the level, detects exact movement-start
 via memory reading, then fires chain inputs clocked from that moment."""
 import subprocess, time, json, struct, os, sys
+nsys = sys
+sys.path.insert(0, '/home/ubuntu/repos/gd-runtime/tools')
+import xtest_keys
 
 PID = 948230
 XADDR = 0x9b42bc0468
@@ -25,19 +28,23 @@ subprocess.run(['xdotool','mousemove',str(RX),str(RY),'click','1'])
 time.sleep(0.25)
 subprocess.run(['xdotool','mousemove',str(RX),str(RY),'click','1'])
 print('waiting for movement start')
-# poll x: wait until it drops low (reset) then starts increasing
-deadline = time.time() + 6
+# poll x: first wait for the reset (x drops low after restart), then the first increase
+deadline = time.time() + 8
+armed = False
 prev = None
 t0 = None
 x_start = None
 while time.time() < deadline:
     x = read_x(mem)
-    if x is not None and prev is not None and x - prev > 0.5 and x < 200:
-        t0 = time.time() - 0.008
+    if x is not None and x < 160:
+        armed = True
+    if armed and x is not None and prev is not None and 0.05 < x - prev and x < 220:
+        # require the player near spawn for a genuine start
+        t0 = time.time() - 0.004
         x_start = x
         break
     prev = x
-    time.sleep(0.004)
+    time.sleep(0.003)
 if t0 is None:
     print('ERROR: no movement detected'); sys.exit(1)
 print('movement detected, x_start', round(x_start,1), '— firing chain')
@@ -51,8 +58,7 @@ while time.time() < end_t:
     now = time.time()
     ticknow = (now - t0) * 240
     while ai < len(acts) and acts[ai][0] <= ticknow:
-        subprocess.run(['xdotool', 'keydown' if acts[ai][1]=='down' else 'keyup', 'space'],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        (xtest_keys.down if acts[ai][1]=='down' else xtest_keys.up)()
         ai += 1
     x = read_x(mem)
     if x is not None:
