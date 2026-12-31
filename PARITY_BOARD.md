@@ -936,3 +936,6 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Real-game chain follow validated to memory-x ~875 (level ~890+) — 1.75x past inputless death — inputs confirmed working.
 - OPEN: real game stops progressing at memory-x ~875 (flat floor region x586-975 — no obstacles!). Hypotheses: (a) memory-x tracker is camera-x not player-x and freezes/desyncs at death, (b) input latency at 60fps frame boundaries (~4 ticks) shifts takeoffs, (c) real-vs-sim arc divergence cascading into airborne-at-press. The x875 death is physically impossible on flat floor — so the tracker itself is suspect. NEXT: verify tracker identity by comparing tracker behavior at a known death vs camera behavior; or extract y-tracker (23 candidates failed earlier).
 - Video capture of replay confirmed working (ffmpeg x11grab lossless, /tmp/pv/replay.mkv) — death explosion frames readable.
+
+## HANDOFF 30 — completion showcase + render-level presses
+- render-level now accepts --presses: chain-driven frames render with the live player at any depth (docs/completion_montage.png — 8 keyframes of the completion run, ship threading the final corridor at 98%).
