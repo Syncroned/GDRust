@@ -1016,3 +1016,12 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - The beam was silently broken by input-equivalent chain bloat: overlapping presses (input-identical since jump is a binary held-stream) accumulated until beam diversity collapsed. cf chains were 86 presses = 3 input segments. Fix: canon() merges overlapping/touching holds into continuous windows at generation AND beam storage — input-preserving (validated bit-exact x on xs/bp/cf chains). Immediately cracked the ea x1753 and cf x1041 walls that junk-collapse had caused.
 - Mirror rendering validated visually: tm x10385 frame shows correct right-anchor (~62% screen-x) and leftward visual motion with trailing streak.
 - ROTATION DISCIPLINE: park levels whose wall resists 30+ clean iterations (bp x11639, xs x21045 both ball-corridor walls, symmetric collision code path suggests mechanics fine — genuine search difficulty).
+
+## HANDOFF 48 — wall census + pair-mutation operators (2026-12-31 ~19:00 UTC)
+- Beam upgrades this segment: fine scan granularity near death (step 2 cube), extended coarse scan window (t0-1100), stochastic pair-mutations (300/iter: re-time/delete/inject pairs, unseeded RNG). Pair-mutations cracked cf/hf/ed walls repeatedly — cf x14440, ed x27330 grinding toward completion.
+- WALL CENSUS (objects near wall x, decoded from .gmd):
+  - hexagon-force x5885: region dense with object 409 slope-corner pieces — SLOPE-PHYSICS GATED. Search will not crack it; needs the strip-port (RESEARCH.md lines ~780-805). Effectively parked regardless of beam activity.
+  - xstep x21045: 61/62/66 saw-blade corridor + 20/41/50 — ball corridor, legitimate search problem.
+  - clubstep x969: confirmed 3-orb chain (cyan→yellow→pink rings visible in render). No single tap in fall window helps (exhaustively scanned) — needs 3+ coordinated inputs. Legitimately hard demon choreography.
+  - ed x27330+: grinding forward with pair-mutations.
+- Farm: xs/ea/cf/hf/cs/ed/bp beams live. Watchdog logs /tmp/farm_status.log every 5min.
