@@ -19,8 +19,27 @@ ENDX = {'stereo-madness': 26384, 'back-on-track': 25005, 'polargeist': 27645,
 lvl_name = os.path.basename(LEVEL).replace('.gmd','')
 endx = ENDX.get(lvl_name, 25000)
 
+def canon(chain):
+    # drop presses whose tick is fully shadowed by an earlier press's hold window —
+    # they produce zero input change but bloat chains and collapse beam diversity
+    def key(p): return int(p.split(':')[0])
+    out = []
+    for p in sorted(chain, key=key):
+        t, d = int(p.split(':')[0]), int(p.split(':')[1])
+        shadowed = False
+        for q in out:
+            qt, qd = int(q.split(':')[0]), int(q.split(':')[1])
+            if qt <= t < qt + qd:
+                # shadowed only if it doesn't extend beyond the covering hold
+                if t + d <= qt + qd:
+                    shadowed = True
+                    break
+        if not shadowed:
+            out.append(p)
+    return out
+
 def load():
-    ps = json.load(open(CHAINFILE))['presses']
+    ps = canon(json.load(open(CHAINFILE))['presses'])
     seen = set(); out = []
     for p in ps:
         if p not in seen:
@@ -103,9 +122,16 @@ def variants(chain, t0, mode):
     else:
         durs = (6, 10, 25, 70)
         step = 5
+    def covered(tt, dd):
+        for q in chain:
+            qt, qd = int(q.split(':')[0]), int(q.split(':')[1])
+            if qt <= tt and tt + dd <= qt + qd:
+                return True
+        return False
     for tt in range(max(2, t0 - 700), t0 + 8, step):
         for d in durs:
-            out.append(sorted(chain + [f'{tt}:{d}'], key=key))
+            if not covered(tt, d):
+                out.append(sorted(chain + [f'{tt}:{d}'], key=key))
     if mode == 'Ball':
         # corridor double-flips: flip up early, flip back down 20-110 ticks later.
         # single flips often can't improve fitness on their own (the pair is only
@@ -166,6 +192,7 @@ while it < MAXITER:
             sys.exit(0)
     for bi, (ch, x0, t0, mode0) in enumerate(base_meta):
         for vi, v in enumerate(variants(ch, t0, mode0)):
+            v = canon(v)
             if len(set(v)) != len(v):
                 continue
             expansions.append(v)
@@ -191,7 +218,7 @@ while it < MAXITER:
         seen.add(sig)
         nbeam.append((score, v))
         if len(nbeam) >= BEAM: break
-    beam = [v for _, v in nbeam]
+    beam = [canon(v) for _, v in nbeam]
     top = nbeam[0]
     save(top[1])
     import shutil; shutil.copy(CHAINFILE, CHAINFILE + ".bak")
