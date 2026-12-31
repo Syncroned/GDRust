@@ -1083,3 +1083,11 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - ea beam exhausted 500 iters at x9639; hf relaunched fresh (back at x5885 — wall confirmed chain-independent).
 - Death facts: xs wall = upside-down cube y167; toe2 wall = ufo y372; hf = ship solid ramp corridor (verified passable geometry — valley class).
 - NEXT for future segments: (1) corridor-valley search capability is THE blocker for 6+ walls — candidates: backward chaining from past-wall positions, or community macro timing extraction as reference (not copy), or grid-scanner integration into beam for ship/ufo sections like SM's thread_ship; (2) test walls against the real 2.2091 binary with replay_mem_sync.py to separate physics gaps from search valleys decisively; (3) montage+commit on completions.
+
+
+## HANDOFF 57 — input-independent death anomaly at hf x5885 (2026-12-31 08:50 UTC)
+- CRITICAL DIAGNOSTIC: hf x5885 death is INPUT-INDEPENDENT — deleting/shrinking/shifting the final holds (3610, 4010, 4180) across wide ranges produces IDENTICAL death x5884.6 y375 t4186. Organic deaths never do this — either a funnel constraint or an engine bug.
+- Geometry facts: ceiling row of solid-161 blocks x5820-6000 y360-390. Slope 323 (60x30 type25) at x5880 surface ~240-270 — far below, cannot funnel. No invisible collision blocks. Spikes 458 low at y248-270.
+- The ship death y375 = center inside the block band, bottom-edge contact. INPUT INDEPENDENCE UNEXPLAINED — prime suspect: ship slope/ceiling contact behavior in the sim pinning the trajectory, or hitbox import for object 161/323 wrong. NEXT EXPERIMENT (cheap, decisive): teleport-probe harness — spawn ship at x5800 at controlled y values, zero input, measure which y survive to x6000. If NONE survive, engine gap proven; then compare same probe in real 2.2091.
+- Also: corridor_scan.py generalized grid scanner now in tools/ (batch mode, canon-aware) — reuses thread_ship methodology for any level/chain.
+- Farm state: xs x21045 (84%), gd x15417 (48%), dl x2767, toe2 x7304, cf x23518, bp x11642, hf rethreading.
