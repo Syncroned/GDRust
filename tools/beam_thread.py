@@ -234,10 +234,19 @@ def variants(chain, t0, mode, x0=0.0):
                 idx = rng.randrange(max(0, len(nc) - 8), len(nc))
                 nc.pop(idx)
             else:
-                # inject a tap in the death window
+                # inject in the death window: single tap, or a burst of 2-3 evenly
+                # spaced taps — ship/ufo corridor valleys require rhythmic press
+                # patterns that single-insertion mutations cannot assemble.
                 tt = rng.randrange(max(2, t0 - 700), t0 + 4)
-                dd = rng.choice((5, 6, 8, 12))
-                nc.append(f'{tt}:{dd}')
+                if rng.random() < 0.4:
+                    nb = rng.choice((2, 2, 3))
+                    spacing = rng.choice((15, 25, 40, 60))
+                    dd = rng.choice((5, 6, 8))
+                    for k in range(nb):
+                        nc.append(f'{tt + k * spacing}:{dd}')
+                else:
+                    dd = rng.choice((5, 6, 8, 12))
+                    nc.append(f'{tt}:{dd}')
         nc = canon(sorted(set(nc), key=key))
         if nc != keyc2:
             out.append(nc)
