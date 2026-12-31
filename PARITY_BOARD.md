@@ -1044,3 +1044,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Beam now decodes jump rings (ids 36 yellow/84 blue/141 pink) from the level at startup and injects precisely-timed activation taps for rings within [death_x-750, death_x+150]: pass-tick estimate = death_tick - (death_x - orb_x)/1.2975, scan dt -30..+10 step 4. CRACKED the electroman x8727 wall within 2 iterations after 100+ stalled — orb walls were the dominant systematic blocker.
 - cs x969 orb chain (rings at x833/945 y219, x889/1001 y345, x1045 y253, x1079 y149) still resisting — needs positioning changes BEFORE the fall plus precise orb timing (2+ coordination even with targeted taps).
 - hf beam killed — confirmed slope-gated (ship dies riding up object-409 slope geometry at x5884). hf dead until strip-port.
+
+## HANDOFF 52 — fresh-rethread breakthrough + duration-aware mutations (2026-12-31)
+- KEY LESSON: chains can become STRUCTURAL TRAPS — local optima whose early press structure (e.g. huge merged holds) makes the wall unreachable no matter how many mutations apply. cs x969 resisted 300+ iterations; a FRESH RETHREAD from empty chain cracked it in <15 iterations with orb-aware+duration-aware operators. When a wall resists 100+ iterations, rethread fresh (backup chain first to /tmp/). bp fresh rethread also underway after indefinite stall.
+- Duration-adjust added to pair-mutations (op 0.30-0.45): long holds can now shrink — required for hold-splitting orb chains.
+- Orb ids confirmed: 36 yellow, 84 blue, 141 pink — hitbox object_type 11/13/12 in object_hitboxes.json.
