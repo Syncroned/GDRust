@@ -15,7 +15,12 @@ lvl_name = os.path.basename(LEVEL).replace('.gmd','')
 endx = ENDX.get(lvl_name, 25000)
 
 def load():
-    return json.load(open(CHAINFILE))['presses']
+    ps = json.load(open(CHAINFILE))['presses']
+    seen = set(); out = []
+    for p in ps:
+        if p not in seen:
+            seen.add(p); out.append(p)
+    return out
 def save(chain):
     json.dump({'presses': chain}, open(CHAINFILE, 'w'))
 
@@ -103,6 +108,8 @@ while it < MAXITER:
             sys.exit(0)
     for bi, (ch, x0, t0, mode0) in enumerate(base_meta):
         for vi, v in enumerate(variants(ch, t0, mode0)):
+            if len(set(v)) != len(v):
+                continue
             expansions.append(v)
             jobs.append((v, f'i{it}_b{bi}_v{vi}'))
     with concurrent.futures.ProcessPoolExecutor(8) as ex:
