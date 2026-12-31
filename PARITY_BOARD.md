@@ -1066,3 +1066,12 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Launched hf + fingerdash beams; hf threading (x1676 iter13). Fresh-rethreaded bp/ea/xs (structural traps at x11642/x9639/x21045 for 240+ iterations each — backups in tools/*_chain_trapped.json).
 - Active beams: bp ea cf xs hf fd. cf cracking (x23518).
 - dash remains genuinely 2.2-gated (swing mode in normal gameplay etc) — parked.
+
+
+## HANDOFF 55 — seven-beam farm state (2026-12-31 09:00 UTC)
+- COMPLETIONS unchanged: sm bt pg do bab ju cy clg tm toe ed cs (12/22).
+- Beams: bp x11642 (wall: upside-down ball ceiling spikes — analyzed legit, needs earlier flip positioning), ea x9639 (restored trapped chain — rethread only reached x8727; orbs near wall absent, wall is x8835-8895 dense objects incl possible portal structures), cf x23518 (legit precision platforming — hanging blocks + saws), xs x18559 RETHREAD PROGRESSING WELL, hf x5885 (ship solid-block ramp corridor — legit geometry, ship-ascent valley), gd x971 threading, toe2 x4939 threading fast (zero move triggers — best prospect).
+- fingerdash PARKED (177 move triggers — per-candidate sim cost pathological, iter7 in 2h; chain in tools/fd_chain_parked.json).
+- Wall-slope solid import landed: directions 4-7 import as solid bboxes. hf broke x1711 wall right after — BUT hf chain predates binary rebuild (mixed state — fresh rethread may be needed if x5885 proves import-corrupted).
+- Move-trigger census: bp/ea/cf/xs/hf ZERO triggers — walls never trigger-dependent. gd 36, deadlocked 62, dash 235, toe2 0.
+- NEXT: (1) montage+commit on completions; (2) if xs stalls 50+ at same x, analyze wall; (3) deadlocked launch when a slot frees; (4) slope strip port remains the deep physics critical path (hf ship corridor may need slope-slide fidelity).
