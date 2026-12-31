@@ -1039,3 +1039,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - WATCHDOG /tmp/farmwatch.sh: status every 5min /tmp/farm_status.log, auto-restart dead beams, auto-commit+push every 30min. WARNING: never kill beams via grep patterns in an interactive shell — self-kills (cmdline contains pattern). Use script files like /tmp/fixfarm*.sh pattern.
 - ITERATION RATES: shallow walls (cs/hf/ea/bp) iterate fast (10-20 iters/10min); deep chains (cf/xs) ~1 iter/10min. Walls resisting 100+ iterations need either luck or the slope port.
 - NEXT-SEGMENT PRIORITIES: (1) slope strip-port per RESEARCH.md lines ~780-805 — unlocks hf + all 2.x levels, the single biggest unblock; (2) if walls crack, montage + commit completions; (3) fingerdash/deadlocked/toe2/dash all slope-gated 2.x — parked.
+
+## HANDOFF 51 — orb-aware injection breakthrough (2026-12-31)
+- Beam now decodes jump rings (ids 36 yellow/84 blue/141 pink) from the level at startup and injects precisely-timed activation taps for rings within [death_x-750, death_x+150]: pass-tick estimate = death_tick - (death_x - orb_x)/1.2975, scan dt -30..+10 step 4. CRACKED the electroman x8727 wall within 2 iterations after 100+ stalled — orb walls were the dominant systematic blocker.
+- cs x969 orb chain (rings at x833/945 y219, x889/1001 y345, x1045 y253, x1079 y149) still resisting — needs positioning changes BEFORE the fall plus precise orb timing (2+ coordination even with targeted taps).
+- hf beam killed — confirmed slope-gated (ship dies riding up object-409 slope geometry at x5884). hf dead until strip-port.
