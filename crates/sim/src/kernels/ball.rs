@@ -110,6 +110,12 @@ impl PhysicsKernel for BallKernel {
         let dy = (state.velocity_y * ((dt_frames * 0.9) as f32) as f64) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
+        // Ground contact must be freshly evaluated each tick: clear before the solid
+        // collision pass so its landing snap is authoritative, then let the empty
+        // floor/ceiling bounds add their own contact. Previously the reset came after
+        // the collision and erased solid-platform landings, so the ball could never
+        // flip off platform tops — every ball corridor in the official levels stalled.
+        state.on_ground = false;
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Ball);
         collide_rectangular_objects_for_mode(
             state,
@@ -118,7 +124,6 @@ impl PhysicsKernel for BallKernel {
             crate::GameMode::Ball,
         );
 
-        state.on_ground = false;
         let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
         let ceiling_center_y = self.ceiling_center_y + 15.0 * (1.0 - state.scale);
         if state.velocity_y <= 0.0 && state.y <= floor_center_y {

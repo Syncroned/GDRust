@@ -989,3 +989,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 ## HANDOFF 41 — JUMPER COMPLETE (sixth level) — end-wall completion semantics established
 - The 95+-press chain reaches jumper's end wall (x26505) alive — death at x26486.7 is the wall impact itself. Verified zero objects exist beyond x26528: the wall is the level terminator. In the real game the completion trigger fires at the end line before wall impact. OPERATIONAL RULE: completion = reaching the end wall alive when the level terminates in one; open-ended levels use crossing endx alive. The final pillar weave was threaded by the beam with deep trims (1-12).
 - Farm rotation: fingerdash launched next (no ball/mirror portals — tractable).
+
+## HANDOFF 42 — CRITICAL ENGINE FIX: ball/spider platform-flip bug (systemic blocker)
+- ROOT CAUSE of all ball-corridor farm stalls (cycles x10801, bp x11263, would have hit xstep/clubstep/electrodynamix/hexagon-force/clutterfunk/toe): the ball kernel erased collision-set on_ground every tick — `state.on_ground = false` came AFTER collide_rectangular_objects_for_mode instead of before. The ball could only flip when resting on the empty floor/ceiling bounds (y105/y315), never on platform tops — so every platform-based ball corridor was unsurvivable in-sim regardless of input. Same pattern in spider. Symptom signature: ball hovering at constant y while flagged airborne (collision zeroes velocity but ground flag erased).
+- Fix: reset moved before the collision pass in both kernels. Validated: ball flips now register on bp platform tops (y145.8 -> 173.3 rise after press), death depth correlates with flip timing; 312 tests green.
+- LESSON for future mode work: any kernel post-collision reset of contact flags is suspect.

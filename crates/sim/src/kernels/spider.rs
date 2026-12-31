@@ -112,6 +112,9 @@ impl PhysicsKernel for SpiderKernel {
         let dy = (state.velocity_y * ((dt_frames * 0.9) as f32) as f64) as f32;
         state.y = ((state.y as f32) + dy) as f64;
 
+        // Fresh ground evaluation per tick — see the ball kernel note; the reset
+        // must precede the collision pass, not erase its result afterward.
+        state.on_ground = false;
         destroy_breakable_side_contacts(state, &mut self.solids, crate::GameMode::Spider);
         collide_rectangular_objects_for_mode(
             state,
@@ -157,7 +160,6 @@ impl PhysicsKernel for SpiderKernel {
             }
         }
 
-        state.on_ground = false;
         if spider_pad_activated {
             state.on_ground = false;
         } else {
