@@ -146,6 +146,13 @@ def variants(chain, t0, mode):
             for tt in range(max(2, t0 - 460), t0 + 8, 12):
                 for d in durs:
                     out.append(sorted(base + [f'{tt}:{d}'], key=key))
+    # remove single presses at any depth — counterproductive mid-chain inputs
+    # are a known wall cause; tail trims can't reach them once later presses pile on
+    keyc1 = sorted(chain, key=key)
+    for i in range(max(0, len(keyc1) - 14), len(keyc1)):
+        t = int(keyc1[i].split(':')[0])
+        if t > t0 - 900:
+            out.append(keyc1[:i] + keyc1[i+1:])
     # re-time recent presses (essential for bang-bang modes)
     keyc0 = sorted(chain, key=key)
     for i in range(len(keyc0) - 1, max(0, len(keyc0) - 7), -1):
