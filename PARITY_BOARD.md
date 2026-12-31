@@ -1025,3 +1025,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
   - clubstep x969: confirmed 3-orb chain (cyan→yellow→pink rings visible in render). No single tap in fall window helps (exhaustively scanned) — needs 3+ coordinated inputs. Legitimately hard demon choreography.
   - ed x27330+: grinding forward with pair-mutations.
 - Farm: xs/ea/cf/hf/cs/ed/bp beams live. Watchdog logs /tmp/farm_status.log every 5min.
+
+## HANDOFF 49 — grind state + watchdog hardening (2026-12-31)
+- /tmp/farmwatch.sh runs in background: logs farm status every 5min to /tmp/farm_status.log, auto-restarts dead beams (unless completed), auto-commits+pushes chains every 30min. Level map inside: xs=xstep ea=electroman cf=clutterfunk hf=hexagon-force cs=clubstep ed=electrodynamix bp=blast-processing.
+- Pair-mutations at 300/iter. cf and ed grinding steadily: cf ~x22000/29463, ed ~x30400/32715 — both crack walls continuously but slowly (deep chains = minutes/iteration). Expect completions in hours, not minutes.
+- xs/ea/cs/bp walls unchanged despite intensified mutations — likely need 3+ input coordination (fitness-valley problem: intermediates get culled before complementary mutation applies). Ideas ranked: (a) diversity-preserving beam slots for valley-crossing intermediates, (b) orb-aware targeted injection from decoded level geometry, (c) triple-mutations. hf x5885 is slope-gated (physics gap — strip-port), not search.
