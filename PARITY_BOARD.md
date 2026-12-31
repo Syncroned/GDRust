@@ -1126,3 +1126,10 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - dumpx.rs built: `./target/release/examples/dumpx fixtures/official/LEVEL.gmd lo hi`.
 
 - CORRECTION/REFINEMENT: death final state: x21044.6 y201.02 airborne, upside_down=FALSE, ball. y201 + hitbox overlaps bottom edge (y210) of id66 solid 30x16 platform at y218 — death is collision with hanging-platform bottom corner while rising/falling past it, NOT mid-air nothing. Input-invariance partially explained: ball is airborne through the window (ball flips need surface contact). OPEN: whether corner-death here matches real 2.2091 or is engine hitbox error — needs real-binary comparison or inner/outer hitbox audit at platform corners. Also unexplained: upside_down=false in a section that appears inverted visually — possible gravity-portal/orb mismatch upstream.
+
+
+## HANDOFF 62 — pair-scan negative on xs; walls are physics-fidelity problems (2026-12-31 ~20:15 UTC)
+- tools/pair_scan_generic.py LEVEL CHAIN LO HI — generic two-press combo scanner (adapted from BT pair_scan). Run on xs t15400-16150: ALL pairs die identically x21044.6 t16210. Even 2-press combos cannot alter the outcome — the ball is airborne through the whole window and no input can matter.
+- CONCLUSION: xs wall is definitively not a search valley. The corner-death at the id66 platform bottom edge must be audited against real 2.2091 physics (inner/outer hitbox behavior at solid corners for ball mode). If real GD survives there (hitbox smaller, corner rounding, or landing instead of dying), fixing it cracks xs at 84%.
+- Same input-invariance pattern likely explains bp x11642 (also upside-down ball), dl x9539, hf x5885 — the farm's remaining walls are physics-fidelity gaps, not search problems. THE critical path forward: real-binary physics comparison at these exact positions, or hitbox/corner-response audit vs oracle.
+- hf beam exhausted 500 iterations no crack. Others grinding.
