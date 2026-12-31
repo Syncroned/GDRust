@@ -969,3 +969,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - dry-out: 95 presses, crosses x24907 tick 19184 — but finished in SHIP mode: the cube portal at x21225 never fired (ship crossed below/above portal height). Same cube-only-style caveat as PG.
 - base-after-base: auto-threader STALLED at x5196 — a mirage jump to x23440 regressed. Needs beam treatment or manual analysis.
 - cycles beam grinding ball wall x10801 with expanded operators (pure-trim, fine retime).
+
+## HANDOFF 37 — cycles ball corridor analysis + completion farm expansion
+- cycles STALLED at x10801: the ball corridor (x9075+) is a dense multi-height spike gauntlet (decode: deadly type-7 objects at ys 101-317 across x10300-11600) requiring COORDINATED multi-flip sequences. Proven resistant to: single-flip scans, beam search w/ retime+trim+pure-deletion, surface-contact-targeted flips (ball_thread.py — flips only valid at on-ground ticks per the engine's correct surface-only flip rule). The corridor entry state matters more than local timing — needs a real planner or ground-truth reference. tools/ball_thread.py is the surface-targeted scanner for future use.
+- Farm expanded: jumper + cant-let-go launched (cube+ship only — tractable). base-after-base beam progressing.
+- beam_thread.py major speedup: stdout-summary mode (no 4MB JSON traces) — iterations ~6x faster. IMPORTANT LESSON: never tie-break fitness by press count — it strips future-critical presses and collapses chains.
