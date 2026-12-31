@@ -26,14 +26,13 @@ def run(args):
     except OSError: pass
     last = max((int(p.split(':')[0]) for p in presses), default=0)
     ticks = str(min(42000, last + 2600))
-    subprocess.run(['/home/ubuntu/repos/gd-runtime/target/release/gdrt','simulate',LEVEL,
-                    '--ticks',ticks,'--presses',','.join(presses),'--trace',tf], capture_output=True,
+    r = subprocess.run(['/home/ubuntu/repos/gd-runtime/target/release/gdrt','simulate',LEVEL,
+                    '--ticks',ticks,'--presses',','.join(presses)], capture_output=True,
                    cwd='/home/ubuntu/repos/gd-runtime')
     try:
-        s = json.load(open(tf))
-        s = s['samples'] if isinstance(s,dict) and 'samples' in s else s
-        xs = max(x['x'] for x in s)
-        return xs, s[-1]['tick'], s[-1]['dead'], s[-1].get('mode','Cube')
+        out = json.loads(r.stdout)
+        f = out['final']
+        return f['x'], f['tick'], out['dead'], f.get('mode','Cube')
     except Exception:
         return 0.0, 0, True, 'Cube'
 
@@ -114,7 +113,7 @@ while it < MAXITER:
     # include untouched beams as candidates too
     for ch, x0, t0, _m in base_meta:
         cand.append(((x0, t0), ch))
-    cand.sort(key=lambda z: (-z[0][0], -z[0][1], len(z[1])))
+    cand.sort(key=lambda z: (-z[0][0], -z[0][1]))
     # dedupe by chain signature
     seen = set(); nbeam = []
     for score, v in cand:
@@ -126,6 +125,7 @@ while it < MAXITER:
     beam = [v for _, v in nbeam]
     top = nbeam[0]
     save(top[1])
+    import shutil; shutil.copy(CHAINFILE, CHAINFILE + ".bak")
     print(f'iter{it}: x{top[0][0]:.0f} t{top[0][1]} presses={len(top[1])}', flush=True)
     if best_ever and top[0] <= best_ever and it % 40 == 0:
         print('plateau — widening beam', flush=True)
