@@ -1133,3 +1133,12 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - CONCLUSION: xs wall is definitively not a search valley. The corner-death at the id66 platform bottom edge must be audited against real 2.2091 physics (inner/outer hitbox behavior at solid corners for ball mode). If real GD survives there (hitbox smaller, corner rounding, or landing instead of dying), fixing it cracks xs at 84%.
 - Same input-invariance pattern likely explains bp x11642 (also upside-down ball), dl x9539, hf x5885 — the farm's remaining walls are physics-fidelity gaps, not search problems. THE critical path forward: real-binary physics comparison at these exact positions, or hitbox/corner-response audit vs oracle.
 - hf beam exhausted 500 iterations no crack. Others grinding.
+
+
+## HANDOFF 63 — INVARIANCE PROOF WAS WRONG: xs wall is searchable, needs coordinated retiming (2026-12-31 ~23:00 UTC)
+- CORRECTED: the input-invariance evidence (handoffs 61-62) is INVALID — dense-tap and pair-scan probes only ADDED presses; they never removed the chain's own press at t16145 dur78 which flips gravity at x20960 and directly causes the platform-underside death.
+- Trace analysis: ball flips False→True at t15543 stays inverted, then chain press 16145:78 flips False at x20960 → rightside-up ball hits underside of hanging platforms (id66 y218-232, bottom edge y210) at y201 → death x21044 t16210. Mechanically correct death; wrong route.
+- Removing the flip press: ball stays inverted, dies EARLIER at x20983 y315 — rises into ceiling spike row (id61 spikes y308-326 zone). So the corridor requires precise routing BETWEEN ceiling spikes and platform undersides.
+- Retime sweep t16145-16300 × durs 8/20/40/78 ALL die (16145 → x21044 best, later → x20983). Single-press retiming cannot crack it. Needs coordinated multi-press routing through the inverted corridor (the rhythmic tap-pattern class the burst injection targets, but targeted at replacing the existing 16145 press).
+- IMPLICATION FOR ALL WALLS: deletion-sensitive probes must be part of wall analysis. The proper probe: remove EACH press within 600 ticks before death and measure x delta. Walls where NO single removal nor addition changes anything are truly engine-fixed. xs fails that test — it's a genuine hard search valley (corridor class).
+- NEXT: (1) write delete-scan tool (probe removal of each press near death) — cheap, high value; (2) apply to all walls to reclassify; (3) beam mutation operators should include targeted removal+replacement of presses in the death window.
