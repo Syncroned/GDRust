@@ -1091,3 +1091,13 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - The ship death y375 = center inside the block band, bottom-edge contact. INPUT INDEPENDENCE UNEXPLAINED — prime suspect: ship slope/ceiling contact behavior in the sim pinning the trajectory, or hitbox import for object 161/323 wrong. NEXT EXPERIMENT (cheap, decisive): teleport-probe harness — spawn ship at x5800 at controlled y values, zero input, measure which y survive to x6000. If NONE survive, engine gap proven; then compare same probe in real 2.2091.
 - Also: corridor_scan.py generalized grid scanner now in tools/ (batch mode, canon-aware) — reuses thread_ship methodology for any level/chain.
 - Farm state: xs x21045 (84%), gd x15417 (48%), dl x2767, toe2 x7304, cf x23518, bp x11642, hf rethreading.
+
+
+## HANDOFF 58 — farm steady-state + burst injection results (2026-12-31 ~14:30 UTC)
+- COMPLETIONS: sm bt pg do bab ju cy clg tm toe ed cs (12/22) — unchanged this stretch.
+- Burst-pattern injection (rhythmic 2-3 tap mutations) LANDED and cracked clutterfunk x24190→x26270 within 10 iterations of restart. All beams restarted with it (chains auto-preserved in tools/*_chain_full.json).
+- Active beams + exact walls: cf x26270 t20233 (89%), xs x21045 t16210 (84%), gd x15417 t11359 (48%), dl x9539 t6397, fd x5162 t3976, dash x1701 t1310.
+- Iteration cost at deep chains is now 10-30+ min/iteration (1000+ candidates × seconds each, nch=2) — the deep-chain cost explosion documented before. gd/dl/fd especially slow.
+- dash x1701 hard wall since iter13 — the 2.2 swing sections are ahead; untested whether engine gap or search.
+- NEXT priorities unchanged: corridor-valley search capability or wall-vs-real-binary decisive comparison. Teleport-probe experiment for hf x5885 fully specified in handoff 57.
+- Ops notes: beams deadlock sometimes (0% CPU all procs) — restart with chain intact. beam files read at process start — restart required to pick up beam_thread.py changes. Restart pattern in /tmp/restartall.sh.
