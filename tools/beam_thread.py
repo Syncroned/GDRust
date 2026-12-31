@@ -176,7 +176,7 @@ def variants(chain, t0, mode):
     import random
     rng = random.Random()
     keyc2 = sorted(chain, key=key)
-    for _ in range(120):
+    for _ in range(300):
         nc = list(keyc2)
         for _mut in range(2):
             op = rng.random()
