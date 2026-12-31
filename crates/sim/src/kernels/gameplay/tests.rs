@@ -2138,7 +2138,7 @@
     }
 
     #[test]
-    #[ignore = "canonical elevated-arrival descent exposes missing surface-precision landing: sim snaps the ship onto the slope bbox top corner (y135) at the first bbox overlap tick, while the oracle ship (inner bottom 120.07 vs true surface <120 at contact x) falls past the corner. Needs the slope support-snap to evaluate the exact surface height at the contact x rather than bbox top — part of the strip port. Airborne DEATH geometry decoded quantization-exact though: cube t15 and wave t17 both die the first tick the inner-box leading corner enters the solid triangle (cube inner right 85.97/85 alive-dead boundary, wave 85.57/84.27)"]
+    #[ignore = "elevated-arrival descent now oracle-exact for ship/ball/ufo/robot (first-contact gate: airborne snap requires inner-box leading-corner surface penetration inside the footprint; spider support is outer-box driven). Residual: spider rests 0.029 below the crest cap (y133.471 vs 133.5, cap-vs-uncapped target selection in the extrapolated region) and wave remaining. Airborne DEATH geometry decoded quantization-exact: cube t15 and wave t17 both die the first tick the inner-box leading corner enters the solid triangle"]
     fn noncube_elevated_arrival_slopes_match_canonical_oracle_traces() {
         for (mode, fixture) in [
             (GameMode::Ship, include_str!("../../../../../fixtures/traces/ship_slope45_downhill_elevated_canonical.json")),

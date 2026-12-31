@@ -109,6 +109,7 @@ pub struct GameplayKernel {
     noncube_slope_cap_cooldown: u8,
     noncube_slope_ascending: bool,
     noncube_slope_contact_ticks: u32,
+    noncube_slope_grace_ticks: u32,
     flying_touched_rings: Vec<bool>,
     previous_jump_held: bool,
     previous_player2_jump_held: bool,
@@ -336,6 +337,7 @@ impl GameplayKernel {
             noncube_slope_cap_cooldown: 0,
             noncube_slope_ascending: false,
             noncube_slope_contact_ticks: 0,
+            noncube_slope_grace_ticks: 0,
             flying_touched_rings: Vec::new(),
             previous_jump_held: false,
             previous_player2_jump_held: false,
@@ -1282,6 +1284,51 @@ impl GameplayKernel {
                         } else {
                             1.0
                         };
+            // First-contact penetration gate (canonical elevated-arrival analysis): the
+            // original only engages the surface snap when the body actually penetrates the
+            // sloped surface — evaluated at the leading edge clamped into the bounding box,
+            // never the extrapolated/capped target. Without this an airborne player crossing
+            // above the shallow end of the triangle is snapped up onto the bbox-top cap the
+            // moment the outer box overlaps, instead of falling past the corner into the
+            // solid-triangle death the oracle shows. Ground-level foot entry still engages
+            // immediately: the surface there rises infinitesimally above the floor the
+            // instant the leading edge crosses the boundary.
+            let lead_x_local = slope
+                .local_x(outer.right)
+                .clamp(slope.bounds.left, slope.bounds.right);
+            let surface_at_lead = slope.surface_y(lead_x_local);
+            let bottom_local = y_local - radius;
+            // Grounded riders engage on outer-box contact (the oracle climbs onto the
+            // slope foot while the center is still outside the footprint). Airborne first
+            // contact is inner-box driven instead: the leading bottom corner must actually
+            // reach the surface line inside the footprint — the canonical elevated-arrival
+            // oracle falls past the bbox corner with its outer box clipping the triangle
+            // and never engages, dying only when the inner corner enters the solid.
+            let inner_half = match self.active_mode {
+                crate::GameMode::Wave => 1.5,
+                crate::GameMode::Spider => 4.05,
+                _ => 4.5,
+            } * state.scale;
+            let inner_lead_world = state.x + inner_half;
+            let inner_lead_local = slope.local_x(inner_lead_world);
+            let inner_lead_inside = inner_lead_local >= slope.bounds.left
+                && inner_lead_local <= slope.bounds.right;
+            let surface_at_inner_lead = slope.surface_y(inner_lead_local);
+            let inner_bottom_local = y_local - inner_half;
+            // Spider support is outer-box driven airborne: the canonical elevated spider
+            // snaps onto the crest cap while its inner leading corner is still outside the
+            // footprint, matching outer-box surface penetration instead.
+            let airborne_penetrating = if self.active_mode == crate::GameMode::Spider {
+                let outer_lead_local = slope.local_x(outer.right);
+                outer_lead_local >= slope.bounds.left
+                    && outer_lead_local <= slope.bounds.right
+                    && bottom_local < slope.surface_y(outer_lead_local)
+            } else {
+                inner_lead_inside && inner_bottom_local < surface_at_inner_lead
+            };
+            let first_contact_penetrating = self.noncube_slope_grace_ticks > 0
+                || state.on_ground
+                || airborne_penetrating;
             let can_snap = !cap_suppressed
                 && !past_floor_endpoint
                 && if was_on_slope {
@@ -1289,7 +1336,7 @@ impl GameplayKernel {
                         && !stationary_target
                         && !(vy_local > 0.0 && target_local < y_local)
                 } else {
-                    y_local < target_local
+                    y_local < target_local && first_contact_penetrating
                 };
             if can_snap {
                 if was_on_slope {
@@ -1408,9 +1455,11 @@ impl GameplayKernel {
         }
         if contacted {
             self.noncube_slope_contact_ticks = self.noncube_slope_contact_ticks.saturating_add(1);
+            self.noncube_slope_grace_ticks = 8;
         } else {
             self.noncube_slope_contact_ticks = 0;
             self.noncube_slope_ascending = false;
+            self.noncube_slope_grace_ticks = self.noncube_slope_grace_ticks.saturating_sub(1);
         }
         self.noncube_on_slope = contacted;
     }
