@@ -1049,3 +1049,12 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - KEY LESSON: chains can become STRUCTURAL TRAPS — local optima whose early press structure (e.g. huge merged holds) makes the wall unreachable no matter how many mutations apply. cs x969 resisted 300+ iterations; a FRESH RETHREAD from empty chain cracked it in <15 iterations with orb-aware+duration-aware operators. When a wall resists 100+ iterations, rethread fresh (backup chain first to /tmp/). bp fresh rethread also underway after indefinite stall.
 - Duration-adjust added to pair-mutations (op 0.30-0.45): long holds can now shrink — required for hold-splitting orb chains.
 - Orb ids confirmed: 36 yellow, 84 blue, 141 pink — hitbox object_type 11/13/12 in object_hitboxes.json.
+
+
+## HANDOFF 53 — CLUBSTEP COMPLETE (12/22)
+- Clubstep (the first official Demon) completed end-to-end via fresh-rethread beam: 79-press chain, x27915 alive past endx 26623 in Ship mode at tick 21500.
+- tools/clubstep_chain.json + docs/clubstep_completion_montage.png committed.
+- COMPLETIONS: sm bt pg do bab ju cy clg tm toe ed cs (12 of 22).
+- Remaining beams: bp (x11642 plateau), ea (x9639), cf (cracking x23014), xs (x21045).
+- Remaining untouched: hf, geometrical-dominator, deadlocked, fingerdash, toe2, dash — all slope-gated 2.x per census.
+- NEXT: (1) slope strip-port remains the physics critical path unlocking all 2.x levels; (2) 4 active beams grinding; (3) launch hf/dash once slopes land.
