@@ -151,9 +151,14 @@ def variants(chain, t0, mode):
     for i in range(len(keyc0) - 1, max(0, len(keyc0) - 7), -1):
         t, d = keyc0[i].split(':'); t, d = int(t), int(d)
         if t > t0 - 500:
-            for dt in (-40, -20, -10, -5, 5, 10, 20, 40):
+            for dt in (-40, -20, -10, -5, -3, -2, -1, 1, 2, 3, 5, 10, 20, 40):
                 if t + dt > 2:
                     nc = keyc0[:]; nc[i] = f'{t+dt}:{d}'
+                    out.append(sorted(nc, key=key))
+            # micro-adjust tap duration — jump height fine control for tight clearances
+            for dd in (-3, -2, -1, 1, 2, 3):
+                if d + dd >= 3:
+                    nc = keyc0[:]; nc[i] = f'{t}:{d+dd}'
                     out.append(sorted(nc, key=key))
     # shorten the last long hold before death
     keyc = sorted(chain, key=key)
