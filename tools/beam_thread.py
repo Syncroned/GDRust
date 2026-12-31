@@ -213,11 +213,21 @@ def variants(chain, t0, mode, x0=0.0):
         nc = list(keyc2)
         for _mut in range(2):
             op = rng.random()
-            if op < 0.45 and nc:
+            if op < 0.30 and nc:
                 # re-time a random recent press
                 idx = rng.randrange(max(0, len(nc) - 8), len(nc))
                 t, d = nc[idx].split(':'); t, d = int(t), int(d)
                 t = max(2, t + rng.choice((-30, -15, -6, -3, -1, 1, 3, 6, 15, 30)))
+                nc[idx] = f'{t}:{d}'
+            elif op < 0.45 and nc:
+                # re-duration a random recent press — hold-splitting requires
+                # shortening long holds, without it orb chains are unreachable
+                idx = rng.randrange(max(0, len(nc) - 8), len(nc))
+                t, d = nc[idx].split(':'); t, d = int(t), int(d)
+                if d > 30:
+                    d = max(5, d - rng.choice((10, 25, 60, 120, 200)))
+                else:
+                    d = max(4, d + rng.choice((-3, -1, 1, 3, 8)))
                 nc[idx] = f'{t}:{d}'
             elif op < 0.7 and len(nc) > 3:
                 # delete a random press
