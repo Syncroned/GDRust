@@ -1075,3 +1075,11 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - Wall-slope solid import landed: directions 4-7 import as solid bboxes. hf broke x1711 wall right after — BUT hf chain predates binary rebuild (mixed state — fresh rethread may be needed if x5885 proves import-corrupted).
 - Move-trigger census: bp/ea/cf/xs/hf ZERO triggers — walls never trigger-dependent. gd 36, deadlocked 62, dash 235, toe2 0.
 - NEXT: (1) montage+commit on completions; (2) if xs stalls 50+ at same x, analyze wall; (3) deadlocked launch when a slot frees; (4) slope strip port remains the deep physics critical path (hf ship corridor may need slope-slide fidelity).
+
+
+## HANDOFF 56 — rethread convergence proof + farm state (2026-12-31 08:20 UTC)
+- PROOF: fresh rethreads converge to IDENTICAL walls — xs hit x21045 again (rethread iter164, healthier 69-press chain vs trapped 107), hf hit x5885 again in 111 iters. These walls are chain-independent: either fitness valleys (ship/ufo/uwc-corridor class) or physics gaps. bp x11642, ea x9639, cf x23518, toe2 x7304 same class.
+- xs x21045 = 84% — closest active completion. gd x15415 = 48% then stalled. dl x2632 threading.
+- ea beam exhausted 500 iters at x9639; hf relaunched fresh (back at x5885 — wall confirmed chain-independent).
+- Death facts: xs wall = upside-down cube y167; toe2 wall = ufo y372; hf = ship solid ramp corridor (verified passable geometry — valley class).
+- NEXT for future segments: (1) corridor-valley search capability is THE blocker for 6+ walls — candidates: backward chaining from past-wall positions, or community macro timing extraction as reference (not copy), or grid-scanner integration into beam for ship/ufo sections like SM's thread_ship; (2) test walls against the real 2.2091 binary with replay_mem_sync.py to separate physics gaps from search valleys decisively; (3) montage+commit on completions.
