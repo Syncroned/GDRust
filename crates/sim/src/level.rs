@@ -632,8 +632,6 @@ impl StaticLevelCollision {
                 );
                 match direction {
                     // Vertical-response floor/ceiling orientations are active collision.
-                    // Axis-swapped wall orientations (4-7) still need original-evidence
-                    // traversal behavior before they can be imported.
                     Some(0..=3) => {
                         if !dynamic_collision {
                             out.slopes.push(SlopeObject {
@@ -642,6 +640,17 @@ impl StaticLevelCollision {
                             });
                         }
                         out.stats.imported_slopes += 1;
+                    }
+                    // Axis-swapped wall orientations (4-7) import as solid bounding boxes
+                    // pending strip-port evidence: the triangle's bbox is strictly closer
+                    // to the original wall response than no collision at all — hexagon-force
+                    // builds climbable/descendable staircases from rot-90 pieces whose step
+                    // union approximates the bbox union.
+                    Some(4..=7) => {
+                        if !dynamic_collision {
+                            out.solids.push(collision_box);
+                        }
+                        out.stats.imported_solids += 1;
                     }
                     _ => {
                         out.stats.unsupported_objects += 1;
@@ -971,14 +980,16 @@ mod tests {
         );
         let collision = StaticLevelCollision::from_level(&level);
         // Unrotated, 180-degree and flipped slopes import with their decompiled direction;
-        // the 90-degree wall orientation remains unsupported.
+        // the 90-degree wall orientation imports as a solid bounding box pending strip-port
+        // evidence (bbox is strictly closer than no collision).
         assert_eq!(collision.stats.imported_slopes, 3);
         assert_eq!(collision.slopes[0].bounds.left, 85.0);
         assert_eq!(collision.slopes[0].bounds.right, 115.0);
         assert_eq!(collision.slopes[0].direction, 0);
         assert_eq!(collision.slopes[1].direction, 3);
         assert_eq!(collision.slopes[2].direction, 2);
-        assert_eq!(collision.stats.unsupported_objects, 1);
+        assert_eq!(collision.stats.unsupported_objects, 0);
+        assert_eq!(collision.solids.len(), 1);
     }
 
     #[test]
