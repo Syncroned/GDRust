@@ -123,6 +123,11 @@ while it < MAXITER:
                 continue
             expansions.append(v)
             jobs.append((v, f'i{it}_b{bi}_v{vi}'))
+    uniq = {}
+    for v, j in zip(expansions, jobs):
+        uniq.setdefault(tuple(v), (v, j))
+    expansions = [u[0] for u in uniq.values()]
+    jobs = [u[1] for u in uniq.values()]
     with concurrent.futures.ProcessPoolExecutor(8) as ex:
         results = list(ex.map(run, jobs, chunksize=6))
     cand = []
