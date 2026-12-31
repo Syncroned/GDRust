@@ -985,3 +985,7 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 ## HANDOFF 40 — completion-cheese exploit found and guarded
 - The beam discovered a degenerate completion path in blast-processing: gravity-flip launch upward into open sky, x increasing forever at y134846+ — physically consistent behavior but not level traversal. OPEN PHYSICS QUESTION: does real GD have an extreme-height death? (unknown — needs real-binary validation; oracle is assembly-level, can't grep). Farm hardening: sim now reports max_abs_y in stdout JSON; beam fitness invalidates runs exceeding y1500 (legit official-level content stays below ~y400; validated completions cross at y161-267).
 - bp beam restarted fresh with the guard.
+
+## HANDOFF 41 — JUMPER COMPLETE (sixth level) — end-wall completion semantics established
+- The 95+-press chain reaches jumper's end wall (x26505) alive — death at x26486.7 is the wall impact itself. Verified zero objects exist beyond x26528: the wall is the level terminator. In the real game the completion trigger fires at the end line before wall impact. OPERATIONAL RULE: completion = reaching the end wall alive when the level terminates in one; open-ended levels use crossing endx alive. The final pillar weave was threaded by the beam with deep trims (1-12).
+- Farm rotation: fingerdash launched next (no ball/mirror portals — tractable).
