@@ -978,3 +978,6 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 ## HANDOFF 38 — mirror portal audit: UNIMPLEMENTED (blocks 5 levels)
 - Mirror portals (ids 45/46) set GameplayKernel.mirrored but NOTHING reads it — direction reversal, camera flip and mirrored collision leading-edges are all unimplemented. Blocks time-machine, clutterfunk, theory-of-everything, electroman, electrodynamix completions. Implement when the farm reaches time-machine: (1) x-movement sign flip per tick, (2) collision leading-edge flip, (3) camera mirror anchor, (4) oracle probes for validation (harness may not cover mirror — check).
 - beam_thread.py hardened: dedupe chains on load, skip duplicate-press variants (duplicate presses were polluting chains — e.g. clg accumulated 5 copies of the same press).
+
+## HANDOFF 39 — BASE-AFTER-BASE COMPLETE (fifth level) — first beam-driven completion
+- 78-press chain crosses x25665 — the beam threader (beam_thread.py) completed it end-to-end unattended. Beam now primary tool; auto_thread for easy stretches.
