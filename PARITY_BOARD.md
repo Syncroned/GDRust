@@ -1515,3 +1515,38 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
 - Valley-confirmed static walls (same x on both physics): xs x21045, ea x9639,
   hf x5885, toe2 x7304, dash x1701 — their beams were killed to free cores;
   re-attack them with route-targeted tools, not brute force.
+
+## Handoff 100 — cs wall decoded: demon saw-column threading
+- cs x11133 wall: two yellow pads x10966-11007 (now firing correctly, apex 330 in
+  my sim = oracle-exact) launch the player into a vertical SAW COLUMN at
+  x11147-11155 — circular hazards centered internal y255/285/315/345/375/405/435
+  with ~26u vertical gaps. Player outer box is 30 tall — threading requires
+  diagonal pass-through exploiting circular hitbox geometry. Genuine demon
+  difficulty (clubstep IS a demon). The old-physics completion likely used a
+  non-pad route (pads never fired then); both routes remain open to the beam.
+- Probe data: pad arcs from x10970-10990 all die at x11132-11133 y270-301 —
+  outer box contacting the saw column. Arc height at the column is
+  takeoff-position-dependent, so a correct takeoff may thread a gap — but the
+  margin is demon-tier.
+- MPC validation: mpc-thread works on SM (x2596/2000 ticks alive from scratch),
+  running on fd from tick1 with wall waypoints — the experiment that decides
+  whether closed-loop control cracks routing walls.
+- xs confirmed uncrackable by per-tick greedy methods: constant-input lookahead
+  can't represent flip-flip sequences; needs sequence-planning search.
+
+## Handoff 101 — complete wall characterization table (all 9 remaining walls)
+| level | wall x | class | evidence |
+|---|---|---|---|
+| xs | x21045 | inverted-ball slab-underside flip maze — multi-flip sequence valley | visual decode; single/pair scans negative; MPC can't represent flip-flip |
+| gd | x15415 | pure rectangular, 4 hazards — search valley | collision-dump slopes=0 |
+| dl | x9539 | pure rectangular, 15 hazards — search valley | slopes=0 |
+| fd | x5162 | pad-route planning (pad fixed+oracle-exact; needs low-platform approach arc) | probe_full.js oracle proof |
+| dash | x1701 | STRUCTURAL DATA GAP: 0 solids import near wall — 2.2 object classes missing | hitbox table lacks ids |
+| bp | x11642 | orb-cued saw corridor (ball); 1 pad nearby | visual decode; corr scan negative |
+| ea | x9639 | pure rectangular, 8 hazards — search valley | slopes=0 |
+| hf | x5885 | 3 slopes at wall — possible slope physics gap + ship corridor | slopes=3 |
+| toe2 | x7304 | 17 SLOPES at wall — slope physics critical path; death is small-hazard contact | slopes=17, debug death capture |
+- cs x11133 rethread wall: demon saw-column threading (handoff 100).
+- STRATEGIC CONCLUSION: slope strip port (task 9) is the physics critical path for
+  toe2+hf; 2.2 object extraction unblocks dash; the rectangular valleys need either
+  massive search time or sequence-planning search tooling (beyond per-tick greedy).
