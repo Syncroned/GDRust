@@ -263,6 +263,33 @@ fn step_once(
 }
 
 
+
+/// Rollout comparison. In waypoint mode the score (which encodes ordered waypoint
+/// progress) dominates everything — survival-time-first ordering is exactly the
+/// route-blindness failure mode: a rollout that dies after crossing a waypoint must
+/// beat one that survives longer on the wrong route.
+fn outcome_better(cand: &RolloutOutcome, inc: &RolloutOutcome, wp_mode: bool) -> bool {
+    if wp_mode {
+        if (cand.2 - inc.2).abs() > 1e-6 {
+            return cand.2 > inc.2;
+        }
+        if cand.0 != inc.0 {
+            return cand.0 > inc.0;
+        }
+        return cand.1 > inc.1;
+    }
+    if cand.0 != inc.0 {
+        return cand.0 > inc.0;
+    }
+    if cand.0 == 1 {
+        return cand.2 > inc.2 + 1e-9;
+    }
+    if cand.1 != inc.1 {
+        return cand.1 > inc.1;
+    }
+    cand.2 > inc.2 + 1e-9
+}
+
 fn mpc_waypoints() -> &'static Vec<(f64, f64)> {
     use std::sync::OnceLock;
     static WP: OnceLock<Vec<(f64, f64)>> = OnceLock::new();
@@ -316,17 +343,7 @@ fn greedy_rollout(
                 let outcome = greedy_rollout(&kernel, &state, &trigger_runtime, action, horizon - htick, depth - 1);
                 let better = match best {
                     None => true,
-                    Some(b) => {
-                        if outcome.0 != b.0 {
-                            outcome.0 > b.0
-                        } else if outcome.0 == 1 {
-                            outcome.2 > b.2 + 1e-9
-                        } else if outcome.1 != b.1 {
-                            outcome.1 > b.1
-                        } else {
-                            outcome.2 > b.2 + 1e-9
-                        }
-                    }
+                    Some(b) => outcome_better(&outcome, &b, !wps.is_empty()),
                 };
                 if better {
                     best = Some(outcome);
@@ -829,17 +846,13 @@ fn main() -> Result<()> {
                     let outcome = (action, survived, survived_ticks, x);
                     let better = match &best {
                         None => true,
-                        Some((_, survived_b, death_tick, x_b)) => {
-                            let (_, cand_survived, cand_death_tick, cand_x) = outcome;
-                            if cand_survived != *survived_b {
-                                cand_survived > *survived_b
-                            } else if cand_survived == 1 {
-                                cand_x > *x_b + 1e-9
-                            } else if cand_death_tick != *death_tick {
-                                cand_death_tick > *death_tick
-                            } else {
-                                cand_x > *x_b + 1e-9
-                            }
+                        Some((_, s_b, t_b, x_b)) => {
+                            let wp_mode = !mpc_waypoints().is_empty();
+                            outcome_better(
+                                &(outcome.1, outcome.2, outcome.3),
+                                &(*s_b, *t_b, *x_b),
+                                wp_mode,
+                            )
                         }
                     };
                     if better {
