@@ -334,7 +334,7 @@ while it < MAXITER:
         else:
             cand.append(((x0, t0), ch))
     if WP_ON:
-        cand.sort(key=lambda z: (-z[0][0], z[0][1], -z[0][2], -z[0][3]))
+        cand.sort(key=lambda z: (-z[0][0], -z[0][1], -z[0][2], -z[0][3]))
     else:
         cand.sort(key=lambda z: (-z[0][0], -z[0][1]))
     # dedupe by chain signature
