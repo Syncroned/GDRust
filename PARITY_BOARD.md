@@ -1251,3 +1251,6 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
   - the y115 landing zone (x5094-5103) yields NO forward arcs — isolated-probe dead end; real routes chain momentum (running jumps off edges) which standstill probes miss.
 - Route-planner v1 concept PROVEN: wall-crossing arcs exist and are discoverable geometrically. Full implementation needs graph search over momentum-continuous arcs — arc-scan is the primitive.
 - NEXT implementation step: extend arc-scan with moving-start states (x-velocity, airborne entry, jump-off-edge variants) and automate the graph BFS; alternatively feed wall-crossing takeoff positions to the beam as waypoint-biased mutation targets.
+
+## HANDOFF 76b — sustained-hold probe result (2027-01-01 ~09:00 UTC)
+- Held-input (auto-rejump hopping) probes across the lava section: only one marginal crossing (x5130 y135 -> x5200, dies just after). Blind hopping doesn't traverse — the section needs individually timed jumps. Consistent with legitimate difficulty conclusion.
