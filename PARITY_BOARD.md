@@ -1502,3 +1502,16 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   the oracle — pads fire on outer-box overlap even when entombed under thin slabs
   (inner box never touches). This is the oracle ordering truth: activations
   preempt resolution; impulses are never same-tick-cancelled.
+
+## Handoff 99 — farm state on fixed physics
+- VERIFIED COMPLETE on fixed physics (12/22): sm bt do cy tm ed (unregressed) +
+  bab ju toe cf pg clg (rethreaded). cf even deeper than before (x31957).
+- In flight: cs rethreading deep (x11133), bp rethreaded back to wall x11642,
+  fd fresh rethread launched from empty chain (old chain broke at x3617 on new
+  physics — heavy early pad usage), fdwp3 waypoint beam on old chain, xswp
+  waypoint beam (underside waypoints 21030/21100/21160 y285), xs pair-scan.
+- xs corridor single-insertion scan negative (t15800-16220) — multi-flip valley
+  confirmed again even on fixed physics.
+- Valley-confirmed static walls (same x on both physics): xs x21045, ea x9639,
+  hf x5885, toe2 x7304, dash x1701 — their beams were killed to free cores;
+  re-attack them with route-targeted tools, not brute force.
