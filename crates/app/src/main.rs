@@ -634,6 +634,7 @@ fn main() -> Result<()> {
                     }
                 };
                 let mut last_tick = resume_boundary;
+                let mut last_sync_x = f64::NEG_INFINITY;
                 let mut trace: Vec<(u64, f64, f64)> = Vec::new();
                 let mut next_checkpoint = resume_boundary + CHECKPOINT_STRIDE;
                 for tick in (resume_boundary + 1)..=ticks {
@@ -657,7 +658,14 @@ fn main() -> Result<()> {
                         false,
                         jump_held,
                     );
-                    kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                    // Dynamic collision geometry only changes when the scene is dirty
+                    // (tween/area activity or a fresh trigger fire); otherwise entries
+                    // are static and only the player-window fringe matters. Resyncing
+                    // every 400 units keeps full coverage inside the +/-1000 window.
+                    if trigger_runtime.scene_dirty() || (state.x - last_sync_x).abs() > 400.0 {
+                        kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                        last_sync_x = state.x;
+                    }
                     max_abs_y = max_abs_y.max(state.y.abs());
                     last_tick = tick;
                     if trace_stride > 0 && tick % trace_stride == 0 {
