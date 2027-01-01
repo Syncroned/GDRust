@@ -1296,7 +1296,7 @@ impl GameplayKernel {
             let lead_x_local = slope
                 .local_x(outer.right)
                 .clamp(slope.bounds.left, slope.bounds.right);
-            let surface_at_lead = slope.surface_y(lead_x_local);
+            let _surface_at_lead = slope.surface_y(lead_x_local);
             let bottom_local = y_local - radius;
             // Grounded riders engage on outer-box contact (the oracle climbs onto the
             // slope foot while the center is still outside the footprint). Airborne first

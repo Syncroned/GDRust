@@ -1564,3 +1564,18 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   Beam mutation grinding is the only in-motion cracker for these.
 - fd sim cost measured: 6x SM per-tick (triggers) — not pathological; fd MPC
   threading from tick1 is the live routing experiment (slow due to trigger cost).
+
+## Handoff 103 — SHIFT-SCAN BREAKTHROUGH: press re-timing cracks walls insertions can't
+- tools/shift_scan.py + shift_greedy.py: systematic per-press timing shifts
+  (±2/4/6/10/15 ticks) + duration variants, greedy application. FIRST RESULT:
+  fd x3617 wall (dead to insertion/pair scans, beam-stuck for hours) cracked in
+  one scan — press#17 t2743 shifted -4 → x3816. This is the missing search
+  operator: beams mutate randomly and rarely hit precise re-timings; insertion
+  scans only ADD presses; shifts re-time existing ones.
+- Funnel lesson reinforced: input variations that don't change outcome mean the
+  player is already committed (airborne/fixed arc) — the decision point is the
+  last grounded contact, reachable only by re-timing earlier presses.
+- shift_greedy now running on all 8 valley walls + cs in parallel.
+- fd perf: fd has 2003 dynamic bindings (SM has 0) — batch sim 36x SM cost.
+  sync-skip optimization landed but ineffective when looping tweens keep the
+  scene dirty (fd constantly dirty). Completions still verified ALIVE after it.
