@@ -1579,3 +1579,11 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
 - fd perf: fd has 2003 dynamic bindings (SM has 0) — batch sim 36x SM cost.
   sync-skip optimization landed but ineffective when looping tweens keep the
   scene dirty (fd constantly dirty). Completions still verified ALIVE after it.
+
+## Handoff 105 — completion chain protection
+- WORKFLOW BUG FIXED: rethread beams / auto-checkpoints overwrite completed chain
+  files with partial rethread state. pg/bab/clg/toe completions were clobbered;
+  restored from milestone commits and re-verified COMPLETE on fixed physics.
+- CANONICAL completions now frozen in tools/completions/<slug>.json — beams must
+  never write there. 12 verified: sm bt pg do bab ju cy clg tm toe ed cf.
+  cs pending rethread (wall x10832-11133 demon saw-column).
