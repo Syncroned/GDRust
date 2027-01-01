@@ -794,9 +794,21 @@ fn main() -> Result<()> {
                     })
                 })
                 .collect();
+            let pads: Vec<_> = collision
+                .pads
+                .iter()
+                .filter(|p| p.collision.left <= x1 + 60.0 && p.collision.right >= x0 - 60.0)
+                .map(|p| {
+                    serde_json::json!({
+                        "kind": format!("{:?}", p.kind),
+                        "l": p.collision.left, "r": p.collision.right,
+                        "b": p.collision.bottom, "t": p.collision.top,
+                    })
+                })
+                .collect();
             println!(
                 "{}",
-                serde_json::json!({"solids": solids, "hazards": hazards, "slopes": slopes, "dynamic": dynamic})
+                serde_json::json!({"solids": solids, "hazards": hazards, "slopes": slopes, "dynamic": dynamic, "pads": pads})
             );
         }
         Command::ArcScan {

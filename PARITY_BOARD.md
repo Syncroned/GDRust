@@ -1435,3 +1435,26 @@ NEXT ACTIONS (in order):
 3. If confirmed, the wall becomes a standard route-search problem: waypoint = pillar top x5055 y195, then pad does the rest.
 
 The x1268 over-activation deaths with inflation prove pads are heavily interactive in fd — when correct activation implemented, all fd physics before the wall must be revalidated (pads firing correctly may ALSO change the prefix trajectory!).
+
+## Handoff 96 — fd wall: FULL ROUTE DECODED, pad exists in level data
+- id35 pad x9 instances confirmed in fingerdash. The pad route fully decoded:
+  approach platform x4900-4915 ride-y195 (top y180, SAME height as pillar) → jump
+  from its edge → the natural full arc from y195 lands EXACTLY on the pillar top
+  x5045 y195 → pad (x5042-5067 hitbox y180-184) fires → pad arc apexes y330,
+  clears overhead spike (spike top 265) by 46u → lands on platforms x5213+.
+  ORACLE-PROVEN end-to-end fragment (/tmp/probe_fdpad.js).
+- Why every search failed: chain currently arrives at the wall region on a HIGH arc
+  (apex y245) landing on the small high blocks x4965+ at y203 — the descent bottoms
+  at y203, missing the pad zone (needs bottom ≤184, i.e. center ≤199) by 4-6u.
+  Correct route requires riding the LOW platform x4900-4915 first, which requires
+  restructuring the approach chain recursively — beyond local mutation reach.
+- fdwp3 beam relaunched with correct 3-waypoint chain:
+  WP_X="4907,195;5055,195;5225,191" (low platform → pillar/pad → landing).
+- collision-dump now outputs `pads` array (x-filtered static pad list) — added to
+  verify whether the x5055 pad actually imports into collision.pads.
+- OPEN: verify pad imports (collision-dump --x0 5040 --x1 5070 after rebuild);
+  verify my-sim pad arc matches oracle (once pad confirmed present, fabricated
+  y195 probes at x5044-5060 should apex ~330 not 205 — earlier probes apexed 205
+  = pad did NOT fire even though probes rode through the zone — INVESTIGATE:
+  either pad missing from import (grouped→dynamic? unsupported?), or the
+  overlap is edge-touching only, or arc-scan kernel path lacks the pad).
