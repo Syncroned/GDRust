@@ -312,7 +312,7 @@ fn wp_score(target: usize, best_dist: f64, x: f64, wps: &[(f64, f64)]) -> f64 {
     if target >= wps.len() {
         return target as f64 * 1e6 + x;
     }
-    let d = if best_dist.is_finite() { best_dist } else { 1e5 };
+    let d = if best_dist.is_finite() && best_dist < 1e30 { best_dist } else { 1e5 };
     target as f64 * 1e6 - d + x * 1e-3
 }
 
