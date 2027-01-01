@@ -695,19 +695,14 @@ impl StaticLevelCollision {
                 out.stats.imported_speed_portals += 1;
             } else if let Some(kind) = pad_kind {
                 if !dynamic_collision {
-                    // The original activates pads on proximity, not hitbox overlap: the machine
-                    // oracle fires a ground-resting pad for player bottoms up to ~32 units above
-                    // the pad center (dead zone between 32 and 34). Inflate the activation rect
-                    // upward for upright pads, downward for flipped ones.
-                    let mut activation = collision_box;
-                    if (rotation - 180.0).abs() < 45.0 {
-                        activation.bottom -= 30.0;
-                    } else {
-                        activation.top += 30.0;
+                    let mut probe_activation = collision_box;
+                    if std::env::var("GDRT_PAD_PROBE").is_ok() {
+                        probe_activation.bottom -= 8.0;
+                        probe_activation.top += 8.0;
                     }
                     out.pads.push(JumpPad {
                         kind,
-                        collision: activation,
+                        collision: probe_activation,
                     });
                 }
                 out.stats.imported_pads += 1;
