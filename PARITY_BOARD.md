@@ -1597,3 +1597,16 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
 - LESSON: 2.2 levels layer themed deco over invisible-standard collision; missing
   hitbox ids in 2.2 levels are usually visual-only. dash needs no extraction for
   collision — the wall is search-class like the others.
+
+## Handoff 107 — orb visuals fixed (user-reported texture issues)
+- ROOT CAUSE: interactive jump orbs 36/84/141/1022 had NO visual entries in
+  object.json — rendered as flat solid fallback circles everywhere. Authored
+  proper entries: 36→ring_01 (yellow), 141→ring_03 (pink), 84→gravring_01 (cyan
+  gravity orb), 1022→ring_02 (red), each base+glow layered.
+- SECOND BUG: orb textures have baked-in colors but were multiplied by the level
+  color channel (cyan in clubstep) erasing the white ring — fixed_rgb [1,1,1]
+  now bypasses tinting. Verified: yellow/pink orbs now render as correct rings.
+- The solid cyan circles in clubstep are CORRECT — d_ball_01 decoration textures
+  are solid opaque circles by design (soft glowing balls in gameplay).
+- object.json + animations.json now vendored into repo at assets/ (were external
+  references) — render commands should prefer repo copy going forward.
