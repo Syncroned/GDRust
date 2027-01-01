@@ -54,6 +54,25 @@ enum Command {
         #[arg(long)]
         batch_file: PathBuf,
     },
+    /// Scan jump-arc reachability: fabricate a grounded player at each x in a range and
+    /// simulate a single-press jump through real level geometry, reporting where each arc
+    /// lands or dies. Route-planning infrastructure: exact arcs without analytic physics.
+    ArcScan {
+        path: PathBuf,
+        #[arg(long)]
+        x0: f64,
+        #[arg(long)]
+        x1: f64,
+        #[arg(long, default_value_t = 3.0)]
+        step: f64,
+        #[arg(long)]
+        y: f64,
+        #[arg(long, default_value_t = 200)]
+        ticks: u64,
+        /// Press timing offset within each probe (jump delay after fabrication).
+        #[arg(long, default_value_t = 2)]
+        press_tick: u64,
+    },
     /// Greedy model-predictive input threading: starting from a scripted-input prefix,
     /// decide jump_held per tick by cloning the simulation and evaluating both input
     /// choices over a constant-input lookahead horizon, choosing survival then progress.
@@ -571,6 +590,85 @@ fn main() -> Result<()> {
                     }
                 }).to_string());
                 out.push('\n');
+            }
+            print!("{}", out);
+        }
+        Command::ArcScan {
+            path,
+            x0,
+            x1,
+            step,
+            y,
+            ticks,
+            press_tick,
+        } => {
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut template = GameplayKernel::normal_speed();
+            template.set_speed(start_speed(&package));
+            template.set_platformer(platformer_mode(&package));
+            configure_gameplay_kernel(&mut template, &collision);
+            let template_scene = TriggerScene::from_level(&package.level);
+            let mut out = String::new();
+            let mut x = x0;
+            while x <= x1 {
+                let mut kernel = template.clone();
+                let mut state = PlayerState {
+                    x,
+                    y,
+                    on_ground: true,
+                    ..PlayerState::default()
+                };
+                template.set_start_mode(&mut state, start_mode(&package));
+                state.x = x;
+                state.y = y;
+                state.on_ground = true;
+                state.mini = header_value(&package, "kA3") == Some("1");
+                state.scale = if state.mini { 0.6 } else { 1.0 };
+                let mut trigger_runtime = TriggerRuntime::new(template_scene.clone());
+                kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                let mut landing = None;
+                let mut death = None;
+                let mut apex = state.y;
+                for tick in 1..=ticks {
+                    let jump_held = tick >= press_tick && tick < press_tick + 8;
+                    kernel.step(
+                        &mut state,
+                        InputState {
+                            jump_held,
+                            player2_jump_held: false,
+                            move_left_held: false,
+                            move_right_held: false,
+                        },
+                        1.0 / 240.0,
+                    );
+                    trigger_runtime.advance_with_player_input(
+                        state.x,
+                        state.y,
+                        1.0 / 240.0,
+                        false,
+                        jump_held,
+                    );
+                    kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                    apex = apex.max(state.y);
+                    if state.dead {
+                        death = Some((tick, state.x, state.y));
+                        break;
+                    }
+                    if tick > press_tick + 4 && state.on_ground {
+                        landing = Some((tick, state.x, state.y));
+                        break;
+                    }
+                }
+                out.push_str(&serde_json::json!({
+                    "x0": x,
+                    "apex": apex,
+                    "landing": landing,
+                    "death": death,
+                }).to_string());
+                out.push('\n');
+                x += step;
             }
             print!("{}", out);
         }
