@@ -1193,3 +1193,10 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - MAJOR: dash level objects id2593/id2596/id2597 (scaled 1.876x block/slope structures forming the level architecture) are MISSING from object_hitboxes.json AND absent from gdplayer-source object.json entirely — 2.2-era object classes with no reference data. Missing hitboxes = invisible/missing collision geometry. id1022 (type29) also absent from object.json.
 - Implication: dash (and other 2.2-heavy levels: fingerdash, geometrical-dominator, deadlocked partially) have incomplete collision imports — walls there are confounded by missing geometry, not just search. Extracting 2.2 object hitbox data requires reversing the 2.2091 binary object tables — large work item, now documented as the blocker for those levels.
 - xs/bp walls are different in kind: geometry fully imported, physics correct, pure precision-search valleys (orb-cued threading / 500-unit inverted maze).
+
+
+## HANDOFF 70 — wall triage complete: all four kinds mapped (2027-01-02 ~07:45 UTC)
+- REMINDER/CONFIRMATION: dynamic_collision.rs IS wired (move/scale/toggle couple into collision, test passes) — the sim warning text is stale. gd's wall is NOT a trigger-collision gap.
+- Death triage per wall: bp x11642 = id61 ceiling-spike graze descending inverted (xs class corridor). fd x5162 = id8 spike-tip graze x5142-5148 y129-141, player y154 falling past — precision needle. gd x15417 = solid wall face x15418-15420 y120-150 internal (level y30-60) — deep inner overlap, either legitimate wall-route precision or wrong-state approach. dl x9539: NO debug death message — death cause unknown (not hazard/solid — possibly out-of-bounds or missing print path) — investigate first if picked up.
+- dash x1701 = rotated (180°) id8 spike x1717 level-y327, marginal 0.2-unit graze — precision needle with real geometry. 2.2 object classes 2593/2596/2597/1022 missing from hitbox data but not implicated in the x1701 death itself.
+- beams + autocommit loop running (30min cadence, /tmp/autocommit.sh).
