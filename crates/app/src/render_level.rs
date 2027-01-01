@@ -966,20 +966,18 @@ if let Some(background_image) = background_image {
         .get(&1000)
         .map(|channel| channel.rgba)
         .unwrap_or([1.0, 1.0, 1.0, 1.0]);
-    // 2.2 tiles the background texture at native density with horizontal REPEAT
-    // rather than stretching one tile across the view. At hd density the texture
-    // spans 512 world units per repeat; tiles cover the view in both dimensions.
-    // Empirically fitted against live 2.2091 windowed captures: the mosaic
-    // scale matches at ~600 world units per texture repeat. The exact value is
-    // resolution-quality dependent in the real game (screen-scale-factor logic
-    // in CCDirector); this is the closest constant for typical render sizes.
-    let tile_size = 600.0_f32;
+    // 2.2 tiles the background texture with horizontal REPEAT. Measured against
+    // a SIGSTOP-frozen, memory-position-calibrated real 2.2091 fullscreen frame
+    // (2560x1920, 5.333px/u): the uhd texture repeat spans 3072 screen px, i.e.
+    // exactly 576.0 world units (fit correlation 0.84 across the full strip),
+    // and the zero-constant parallax-0.9 phase then matches within 0.8 units.
+    let tile_size = 576.0_f32;
     // Texture-row anchoring against the real fullscreen capture: the bg
     // texture's bright plateau (image rows 1536-1792) sits just above the
     // ground line in real gameplay, pinning world y=90 to texture row ~1574
     // (tile fraction 0.231 from the tile bottom). Verified self-consistent
     // across three independent row luminance ratios.
-    let tile_y_offset = -8.3_f32;
+    let tile_y_offset = -40.0_f32;
     let parallax_left = view_left + camera_center_x * 0.9;
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
