@@ -9,9 +9,17 @@ LEVEL, CHAINFILE = sys.argv[1], sys.argv[2]
 MAXITER = int(sys.argv[3]) if len(sys.argv) > 3 else 300
 BEAM = 8
 import os as _os
-WPX = float(_os.environ.get('WP_X', '0'))
-WPY = float(_os.environ.get('WP_Y', '0'))
-WP_ON = WPX > 0
+WPS = []
+for pair in _os.environ.get('WP_X', '').split(';'):
+    if not pair:
+        continue
+    px, py = pair.split(',')
+    WPS.append((float(px), float(py)))
+if not WPS and _os.environ.get('WP_Y'):
+    WPS = [(float(_os.environ.get('WP_X', '0')), float(_os.environ.get('WP_Y', '0')))]
+WPX = WPS[0][0] if WPS else 0
+WPY = WPS[0][1] if WPS else 0
+WP_ON = len(WPS) > 0 and WPX > 0
 EXTEND_TOP = 2
 ENDX = {'stereo-madness': 26384, 'back-on-track': 25005, 'polargeist': 27645,
         'dry-out': 24907, 'base-after-base': 25665, 'time-machine': 29475, 'cycles': 24225,
@@ -112,17 +120,25 @@ def batch_chunk(args):
             if o.get('max_abs_y', 0.0) > 1500.0:
                 x = min(x, 1.0)
             if WP_ON:
+                widx = 0
                 dist = 1e9
-                crossed = 0
                 for tr in o.get('trace', []):
                     _tt, tx, ty = tr
-                    if tx < WPX - 250:
+                    if widx >= len(WPS):
+                        break
+                    wx, wy = WPS[widx]
+                    if tx < wx - 250:
                         continue
-                    dd = abs(tx - WPX) + abs(ty - WPY)
+                    dd = abs(tx - wx) + abs(ty - wy)
                     if dd < dist:
                         dist = dd
-                    if tx > WPX + 30:
-                        crossed = 1
+                    if dd < 45:
+                        widx += 1
+                        dist = 1e9 if widx < len(WPS) else 0.0
+                if widx < len(WPS) and dist == 1e9:
+                    # never entered window of current waypoint: score by raw x proximity
+                    dist = 200.0
+                crossed = widx
                 out.append((x, f_['tick'], o['dead'], f_.get('mode','Cube'), dist, crossed))
             else:
                 out.append((x, f_['tick'], o['dead'], f_.get('mode','Cube'), 0.0, 0))
