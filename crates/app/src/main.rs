@@ -10,8 +10,8 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use gd_level::{LevelPackage, inspect_package};
 use gd_sim::{
-    FollowCamera, GameMode, GameplayKernel, InputState, LevelRuntime, PhysicsKernel, PlayerSpeed, PlayerState,
-    StaticLevelCollision, TriggerRuntime, TriggerScene,
+    world::CollisionBounds, world::SolidBox, FollowCamera, GameMode, GameplayKernel, InputState, LevelRuntime, PhysicsKernel, PlayerSpeed,
+    PlayerState, StaticLevelCollision, TriggerRuntime, TriggerScene,
 };
 
 #[derive(Parser)]
@@ -57,6 +57,14 @@ enum Command {
     /// Scan jump-arc reachability: fabricate a grounded player at each x in a range and
     /// simulate a single-press jump through real level geometry, reporting where each arc
     /// lands or dies. Route-planning infrastructure: exact arcs without analytic physics.
+    /// Dump solid/hazard collision rectangles overlapping an x range (route-planner input).
+    CollisionDump {
+        path: PathBuf,
+        #[arg(long)]
+        x0: f64,
+        #[arg(long)]
+        x1: f64,
+    },
     ArcScan {
         path: PathBuf,
         #[arg(long)]
@@ -666,6 +674,58 @@ fn main() -> Result<()> {
                 out.push('\n');
             }
             print!("{}", out);
+        }
+        Command::CollisionDump { path, x0, x1 } => {
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let area = SolidBox {
+                left: x0,
+                right: x1,
+                bottom: -1e5,
+                top: 1e5,
+                breakable: false,
+                ice: false,
+            };
+            let solids: Vec<_> = collision
+                .solids
+                .overlapping(area)
+                .iter()
+                .map(|b| serde_json::json!({"l": b.left, "r": b.right, "b": b.bottom, "t": b.top}))
+                .collect();
+            let hazards: Vec<_> = collision
+                .hazards
+                .overlapping(area)
+                .iter()
+                .map(|h| {
+                    let b = h.bounds();
+                    serde_json::json!({"l": b.left, "r": b.right, "b": b.bottom, "t": b.top})
+                })
+                .collect();
+            let slopes: Vec<_> = collision
+                .slopes
+                .overlapping(area)
+                .iter()
+                .map(|s| {
+                    let b = &s.bounds;
+                    serde_json::json!({"l": b.left, "r": b.right, "b": b.bottom, "t": b.top})
+                })
+                .collect();
+            let dynamic: Vec<_> = collision
+                .dynamic_bindings
+                .iter()
+                .filter(|d| d.x >= x0 - 60.0 && d.x <= x1 + 60.0)
+                .map(|d| {
+                    serde_json::json!({
+                        "x": d.x, "y": d.level_y, "w": d.width, "h": d.height,
+                        "shape": format!("{:?}", d.shape),
+                    })
+                })
+                .collect();
+            println!(
+                "{}",
+                serde_json::json!({"solids": solids, "hazards": hazards, "slopes": slopes, "dynamic": dynamic})
+            );
         }
         Command::ArcScan {
             path,

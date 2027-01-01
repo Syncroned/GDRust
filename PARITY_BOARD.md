@@ -1359,3 +1359,26 @@ WHY ALL SCANS FAILED: cube jump arcs are fixed-shape (hold duration irrelevant) 
 KEY UNRESOLVED: exact floor-A end x and exact hazard x-span — need solid-rect dump (route-planner step1, handoff 75). ALSO unexplored: jumps timed EARLIER (T<3928, takeoff before x5100) arcing over hazard-free airspace and descending onto floor B directly (apex hazard check needed vs elevated objects x5084-5100 y267-306 level), and the possibility the correct route uses different inputs BEFORE t3756 entirely (route-planning, not threading).
 
 NEXT SEGMENT PRIORITY: implement solid-rect dump + exact-arc graph BFS (handoff 75 spec) — blind scanning is now PROVEN exhausted on fd. The geometry data above is the planner's test case.
+
+## Handoff 90 — 2027-01-01 16:40 UTC: fd wall REOPENED as possible engine gap — exhaustive arc impossibility proven
+
+TOOLS ADDED: `gdrt collision-dump LEVEL --x0 X --x1 X` — outputs static solids/hazards/slopes AND dynamic bindings (the fd wall geometry is ALL dynamic bindings — static dump alone misses everything).
+
+DECODED GEOMETRY (level coords; internal=level+90):
+- Continuous spike bed 6x12 at level y45: x4995/5025/5085/5115/5145/5175/5205
+- ONE overhead spike: x5125 level y169 (hitbox 6x12 → internal spans x5122-5128, y253-265)
+- Ride surface: small static blocks tops internal y188-190, END x5089 — last physical takeoff surface
+- Landing zone: thin platforms level y65-66 tops, first x5213-5243, repeating every 30u
+
+EXHAUSTIVE ARC SCAN (arc-scan x5055-5092 step1, real collision, press at tick2): ALL 38 takeoff positions die x5107-5115 — leading-edge contact with hazard left edge x5122 (player center +15 = exactly 5122). Every arc is still in RISING phase at the hazard (apex unreachable before x5122) — the fixed cube arc cannot stay low enough: death contact center y238.8-264 all above the pass-through requirement. Takeoffs after x5092 don't exist (no surface). Earlier takeoffs put the arc even higher at the hazard. NO physically grounded arc passes.
+
+CONCLUSION — TWO POSSIBILITIES, BOTH ENGINE-RELEVANT:
+1. The spike hitbox is wrong (too tall/big) — id8 [2,0.2,0.4,30,30,0,0] gives 6x12 but the real game's spike hitbox underside may be higher/smaller. Earlier hitbox-shrink probe shrunk WIDTH only and proved nothing about this height-contact death. VERIFY against x64 machine oracle hitbox logic — DECISIVE and cheap.
+2. The route is genuinely different (not a jump over the bed at all) — but no alternative surface exists in the dump.
+
+If the oracle hitbox matches 6x12, then the real game's lava jump is impossible too — impossible, since real players beat fingerdash — so EITHER hitbox is wrong OR move triggers move the spike/bed as the player approaches (id901 x5115 y435 targets some group — CHECK what group the x5125 spike is in and whether a move trigger displaces it!). THE MOVE-TRIGGER HYPOTHESIS IS NOW PRIMARY: the wall geometry may be IN THE WRONG PLACE at runtime because trigger execution is incomplete/wrong — the static dump positions are INITIAL positions.
+
+NEXT ACTIONS (priority order):
+1. Extract group membership of x5125 spike + all move triggers targeting that group; simulate what the trigger timeline does to it at t3800-3980. The trigger runtime IS implemented — the question is whether positions are correct at runtime. Add move-trigger POSITION validation to collision-dump: dump binding positions AFTER advancing trigger runtime to tick T (--at-tick flag).
+2. x64 oracle extraction of id8 hitbox truth.
+3. If spike moves away in real game, wall is a trigger-execution gap — task 10 becomes the critical path for fd/dash/2.x levels.
