@@ -1610,3 +1610,16 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   are solid opaque circles by design (soft glowing balls in gameplay).
 - object.json + animations.json now vendored into repo at assets/ (were external
   references) — render commands should prefer repo copy going forward.
+
+## Handoff 108 — child-object compositing implemented (user-reported animated/glow issues)
+- ROOT CAUSE OF SAW/COMPOSITE BLOB RENDERING: 879 of 1545 objects are composite
+  multi-part objects whose `children` arrays were completely unrendered — saws
+  lost their mirrored second half, gear wheels lost inner cogs, complex
+  decorations lost most detail. Implemented expand_child_sprites(): children
+  authored in content-relative center coordinates convert to standard sprite
+  parts with z-ordered insertion (negative z behind object parts).
+- Orb visuals fixed same round: 36/84/141/1022 authored with ring/gravring
+  textures + fixed_rgb white (baked texture colors must not be channel-tinted).
+- Verified on clubstep: spikewheels now composite with inner cogs, orbs render
+  as correct rings with centers, saw assemblies show full layered detail.
+- object.json schema note: children can be explicit null — serde Option needed.

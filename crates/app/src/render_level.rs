@@ -339,6 +339,12 @@ let supplemental_visual_count = {
         library_ref.frame(name).map(|frame| (frame.width(), frame.height()))
     })
 };
+let expanded_child_count = {
+    let library_ref = &library;
+    gd_render::assets::expand_child_sprites(&mut visuals, |name| {
+        library_ref.frame(name).map(|frame| (frame.width(), frame.height()))
+    })
+};
 let font_id = header_value(&package, "kA18")
     .and_then(|value| value.parse::<u32>().ok())
     .filter(|id| *id <= 59)

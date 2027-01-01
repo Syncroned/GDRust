@@ -24,6 +24,38 @@ pub struct ObjectVisuals {
     /// color rather than a level color channel (e.g. legacy face decorations).
     #[serde(default)]
     pub fixed_rgb: Option<[f32; 3]>,
+    /// Composite child sprites (e.g. the mirrored second half of a saw blade).
+    /// These are authored in a different coordinate convention than `sprites`
+    /// and are expanded into regular sprite parts by `expand_child_sprites`.
+    #[serde(default)]
+    pub children: Option<Vec<ObjectChild>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ObjectChild {
+    pub texture_name: String,
+    #[serde(default)]
+    pub x: f32,
+    #[serde(default)]
+    pub y: f32,
+    #[serde(default)]
+    pub content_x: f32,
+    #[serde(default)]
+    pub content_y: f32,
+    #[serde(default)]
+    pub rot: f32,
+    #[serde(default = "one")]
+    pub scale_x: f32,
+    #[serde(default = "one")]
+    pub scale_y: f32,
+    #[serde(default)]
+    pub flip_x: bool,
+    #[serde(default)]
+    pub flip_y: bool,
+    #[serde(default)]
+    pub z: i32,
+    #[serde(default)]
+    pub color_channel: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -101,6 +133,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         default_primary_channel: 0,
         default_secondary_channel: -1,
         fixed_rgb: None,
+        children: None,
     });
     // Validated against live 2.2091 Stereo Madness captures: object 17 renders as the
     // circular rod-ball face texture (white circle with two eye cutouts), not the bare
@@ -130,6 +163,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         // renders in the classic fixed GD green rgb(125,255,0) regardless of
         // zone color channels.
         fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
+        children: None,
     });
     // The longer pin decorations (objects 15, 16) are the same composite:
     // thin rod plus a face-cap at the tip. rod widths: 6.5 and 6.
@@ -155,6 +189,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
             default_primary_channel: 1004,
             default_secondary_channel: -1,
             fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
+            children: None,
         });
     }
 }
@@ -245,6 +280,7 @@ fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVi
                     .and_then(serde_json::Value::as_i64)
                     .unwrap_or(-1) as i32,
                 fixed_rgb: None,
+                children: None,
             },
         );
     }
@@ -311,10 +347,74 @@ pub fn supplement_missing_visuals(
             default_primary_channel: 0,
             default_secondary_channel: -1,
             fixed_rgb: None,
+            children: None,
         });
         added += 1;
     }
     added
+}
+
+/// Expand composite child sprites into regular sprite parts. Children are authored
+/// with their center positioned in a content-relative coordinate space (origin at the
+/// object's content top-left, positive y downward); negative-z children render behind
+/// the object's own parts, positive-z in front. Conversion validated visually against
+/// the saw blade two-half composite.
+pub fn expand_child_sprites(
+    visuals: &mut HashMap<u32, ObjectVisuals>,
+    frame_size: impl Fn(&str) -> Option<(u32, u32)>,
+) -> usize {
+    let mut expanded = 0;
+    for visual in visuals.values_mut() {
+        let Some(children) = visual.children.clone() else {
+            continue;
+        };
+        if children.is_empty() {
+            continue;
+        }
+        let mut behind = Vec::new();
+        let mut front = Vec::new();
+        for child in &children {
+            let Some((fw, fh)) = frame_size(&child.texture_name) else {
+                continue;
+            };
+            let w = fw as f32 * 0.5 * child.scale_x;
+            let h = fh as f32 * 0.5 * child.scale_y;
+            let cx = child.x - child.content_x * 0.5;
+            let cy = child.y - child.content_y * 0.5;
+            let part = ObjectSprite {
+                texture_name: child.texture_name.clone(),
+                role: child
+                    .color_channel
+                    .clone()
+                    .unwrap_or_else(|| "base".to_string()),
+                x: cx - w * 0.5,
+                y: cy - h * 0.5,
+                w,
+                h,
+                rot: child.rot,
+                sx: child.scale_x,
+                sy: child.scale_y,
+                flip_x: child.flip_x,
+                flip_y: child.flip_y,
+                off: [0.0, 0.0],
+                keep_upright: false,
+            };
+            if child.z < 0 {
+                behind.push(part);
+            } else {
+                front.push(part);
+            }
+            expanded += 1;
+        }
+        if !behind.is_empty() || !front.is_empty() {
+            let mut sprites = behind;
+            sprites.append(&mut visual.sprites);
+            sprites.extend(front);
+            visual.sprites = sprites;
+        }
+        visual.children = None;
+    }
+    expanded
 }
 
 #[derive(Debug, Clone, Deserialize)]
