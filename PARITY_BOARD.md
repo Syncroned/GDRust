@@ -1309,3 +1309,15 @@ Implementation (main.rs): greedy_rollout now tracks ordered waypoint progress in
 FIRST LIVE TEST: fd from tick 3800 with correct-route prefix (/tmp/fdwp_prefix.txt), horizon 60 depth 1, waypoint "5145,240" (the high-route crossing point right after the overhead hazard x5122-5128). Debug output confirms correct behavior: scores = -dist+x*1e-3 improving as rollouts approach. ~2.6s/tick on fd (177 move triggers) — 600-tick run ETA ~25min, log /tmp/fd_mpcwp.log. The key question it answers: does greedy per-tick control with waypoint fitness thread the precision window that mutation/fuzz/beam all failed? After crossing at x5145+ score reverts to plain x (waypoint list exhausted) — handoff 77 says post-window landing survives x5436+ unaided.
 
 KNOWN LIMITATION: at long range both actions score near-identically (x-progress input-independent) — tie-break keeps current input; inputs only diverge near the window where arcs differ. That's correct behavior, not a bug.
+
+## Handoff 87 — 2027-01-01 15:25 UTC: waypoint-MPC first live results + scoring fixes
+
+TWO BUGS FIXED in waypoint-MPC (both committed):
+1. Ordering: survival-time-first comparison reproduced the route-blindness it was meant to fix — a rollout dying after crossing a waypoint must beat longer survival on the wrong route. In waypoint mode score now dominates everything (outcome_better helper).
+2. -inf inversion: crossing a waypoint then dying before approaching the next scored f64::MIN (best_dist=MAX passes is_finite) — WORSE than not crossing, actively repelling the route at the critical moment. Fixed: best_dist >= 1e30 treated as 1e5.
+
+FIRST LIVE RESULT (2wp "5145,240;5225,191"): ordering fix works — MPC climbed to the high route (y236 at x5123 vs y154 trench before). BUT diagnostic at t3900-3929 shows the player riding a floor at y203 with ALL rollouts dying within 17-34 ticks. Root cause: incomplete waypoint chain — the route requires FIRST gaining the high platform at wp 5037,255 (the beam_wp chain's first waypoint), which puts the takeoff at y255 per handoff 77. y203 is a lower wrong floor. MPC missing the first waypoint never climbed.
+
+CURRENT RUN: 3wp chain "5037,255;5145,240;5225,191" horizon 110 depth 1 from t3800. Decisive zone reached ~15min in. Watch /tmp/fd_mpcwp.log: if y values near x5037 reach ~255 the platform gain worked.
+
+LESSON for waypoint placement: waypoints must form a COMPLETE chain from wherever the controlled segment starts — skipping an intermediate surface silently strands the controller on a lower parallel route, and greedy has no way to know.
