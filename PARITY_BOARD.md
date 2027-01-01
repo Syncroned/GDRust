@@ -1382,3 +1382,15 @@ NEXT ACTIONS (priority order):
 1. Extract group membership of x5125 spike + all move triggers targeting that group; simulate what the trigger timeline does to it at t3800-3980. The trigger runtime IS implemented — the question is whether positions are correct at runtime. Add move-trigger POSITION validation to collision-dump: dump binding positions AFTER advancing trigger runtime to tick T (--at-tick flag).
 2. x64 oracle extraction of id8 hitbox truth.
 3. If spike moves away in real game, wall is a trigger-execution gap — task 10 becomes the critical path for fd/dash/2.x levels.
+
+## Handoff 91 — 2027-01-01 16:50 UTC: PIVOT — fd wall is likely a TRIGGER-EXECUTION gap, not geometry threading
+
+KEY INCONSISTENCY FOUND: the no-input trace RIDES at y203 from x5063 to x5115 — but the collision dump shows rideable static blocks END at x5089 and no dynamic solid bindings exist at x5085-5115. Since the player provably rides there, runtime collision geometry DIFFERS from initial-position data: move triggers are actively repositioning geometry through this whole section. CONCLUSION: the entire static-position analysis (handoff 90 geometry) describes INITIAL positions only. The x5125 overhead spike's RUNTIME position depends on trigger execution correctness — in real gameplay it may move up/away as the player approaches (standard fingerdash lava-section design: platforms and hazards slide).
+
+IMPLICATIONS:
+1. The exhaustive arc impossibility (handoff 90) is against MY runtime collision — which is only correct if trigger execution is correct. If the trigger timeline displaces the overhead spike in the real game but not in my engine (wrong/incomplete trigger exec), the wall is an ENGINE GAP — task 10 (triggers) is the fd/dash critical path.
+2. The consistent-death evidence across tools proves nothing about trigger correctness — all tools share the same possibly-wrong trigger runtime.
+3. VALIDATION PATH: memory-scan trajectory comparison against the real 2.2091 binary through this section (infrastructure exists, tools/replay_mem_sync.py) — even one clean run showing the real player passing x5125 at y240+ alive (or the spike visually displaced in real-game captures) settles it. Alternative cheaper: render my runtime scene at t3900+ and compare object positions vs real-game video frames of the same section.
+4. Everything documented in handoffs 88-90 about scan impossibility remains true RELATIVE TO MY COLLISION — the question is whether my collision matches the real game at runtime.
+
+NEXT SEGMENT: (a) add --at-tick T to collision-dump advancing the trigger runtime before dumping (shows what MY sim actually has at runtime, ground truth for route planning); (b) extract move-trigger timelines for the wall-section groups and hand-verify against the original game's behavior in a video frame; (c) if trigger exec is right and spike doesn't move, extract exact id8 hitbox from x64 oracle.
