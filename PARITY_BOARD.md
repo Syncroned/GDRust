@@ -1623,3 +1623,10 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
 - Verified on clubstep: spikewheels now composite with inner cogs, orbs render
   as correct rings with centers, saw assemblies show full layered detail.
 - object.json schema note: children can be explicit null — serde Option needed.
+
+## Handoff 109 — custom-level injection crash (open)
+- Injecting official-level k4 data as a custom level into CCLocalLevels.dat
+  crashes the game at boot (2.2.2091/wine12). Official-level inner format likely
+  differs from editor-level format. The .gdlvl per-file scan exists but injected
+  files don't display in My Levels without valid profile; minimal empty
+  CCGameManager.dat also crashes. SM capture path remains the working channel.
