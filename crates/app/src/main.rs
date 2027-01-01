@@ -64,6 +64,13 @@ enum Command {
         x0: f64,
         #[arg(long)]
         x1: f64,
+        /// Advance the trigger runtime to this tick (linear x progression) before dumping,
+        /// so move-trigger-displaced geometry shows at runtime positions.
+        #[arg(long)]
+        at_tick: Option<u64>,
+        /// Scripted inputs replayed while advancing (drives the true x trajectory).
+        #[arg(long)]
+        presses: Option<String>,
     },
     ArcScan {
         path: PathBuf,
@@ -296,6 +303,18 @@ fn outcome_better(cand: &RolloutOutcome, inc: &RolloutOutcome, wp_mode: bool) ->
         return cand.1 > inc.1;
     }
     cand.2 > inc.2 + 1e-9
+}
+
+
+fn kernel_sync_for_dump(collision: &mut StaticLevelCollision, trigger_runtime: &TriggerRuntime) {
+    collision.solids.clear_dynamic();
+    collision.hazards.clear_dynamic();
+    gd_sim::apply_dynamic_collision(
+        &collision.dynamic_bindings,
+        &trigger_runtime.scene,
+        &mut collision.solids,
+        &mut collision.hazards,
+    );
 }
 
 fn mpc_waypoints() -> &'static Vec<(f64, f64)> {
@@ -675,10 +694,63 @@ fn main() -> Result<()> {
             }
             print!("{}", out);
         }
-        Command::CollisionDump { path, x0, x1 } => {
+        Command::CollisionDump {
+            path,
+            x0,
+            x1,
+            at_tick,
+            presses,
+        } => {
             let package = LevelPackage::open(&path)
                 .with_context(|| format!("failed to load {}", path.display()))?;
-            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut collision = StaticLevelCollision::from_level(&package.level);
+            if let Some(target) = at_tick {
+                let scene = TriggerScene::from_level(&package.level);
+                let mut trigger_runtime = TriggerRuntime::new(scene);
+                let press_ticks: Vec<(u64, u64)> = presses
+                    .unwrap_or_default()
+                    .split(',')
+                    .filter_map(|entry| {
+                        let entry = entry.trim();
+                        if entry.is_empty() {
+                            return None;
+                        }
+                        if let Some((tick, duration)) = entry.split_once(':') {
+                            Some((tick.parse::<u64>().ok()?, duration.parse::<u64>().ok()?))
+                        } else {
+                            Some((entry.parse::<u64>().ok()?, 8))
+                        }
+                    })
+                    .collect();
+                let mut kernel = GameplayKernel::normal_speed();
+                kernel.set_speed(start_speed(&package));
+                configure_gameplay_kernel(&mut kernel, &collision);
+                let mut state = PlayerState {
+                    y: 105.0,
+                    ..PlayerState::default()
+                };
+                kernel.set_start_mode(&mut state, start_mode(&package));
+                for tick in 1..target {
+                    let jump_held = press_ticks
+                        .iter()
+                        .any(|(press, duration)| tick >= *press && tick < press + duration);
+                    kernel.step(
+                        &mut state,
+                        InputState {
+                            jump_held,
+                            player2_jump_held: false,
+                            move_left_held: false,
+                            move_right_held: false,
+                        },
+                        1.0 / 240.0,
+                    );
+                    trigger_runtime.advance_with_player_input(state.x, state.y, 1.0 / 240.0, false, jump_held);
+                    if state.dead {
+                        break;
+                    }
+                }
+                kernel_sync_for_dump(&mut collision, &trigger_runtime);
+            }
             let area = SolidBox {
                 left: x0,
                 right: x1,

@@ -1394,3 +1394,23 @@ IMPLICATIONS:
 4. Everything documented in handoffs 88-90 about scan impossibility remains true RELATIVE TO MY COLLISION — the question is whether my collision matches the real game at runtime.
 
 NEXT SEGMENT: (a) add --at-tick T to collision-dump advancing the trigger runtime before dumping (shows what MY sim actually has at runtime, ground truth for route planning); (b) extract move-trigger timelines for the wall-section groups and hand-verify against the original game's behavior in a video frame; (c) if trigger exec is right and spike doesn't move, extract exact id8 hitbox from x64 oracle.
+
+## Handoff 92 — 2027-01-01 17:10 UTC: fd window fully decoded to a 0.4-15u margin + hitbox-offset hypothesis
+
+COMPLETE TIMING SCAN (winscan5, T3900-3949 single press D8):
+- T3900-3932: jumps FIRE while grounded — deaths progress smoothly x5107.5→5124.4 — ALL leading-edge overhead-hazard contacts (y238.3-260.4 — rising arcs clipping underside). Support ends exactly at T3932→3933 boundary (player x ~5107).
+- T3933+: press does NOT fire (airborne/falling) — trench death x5162 y154.
+- THE LAST POSSIBLE JUMP (T3932) dies at x5124.4 y238.4 — player top 253.4 vs hazard underside 253 — MARGIN OF ONLY 0.4u!! One tick earlier T3931: same. The window is not quite threadable by ANY jump timing — margin short by under 15u (death contact band).
+
+KEY PROVEN FACTS:
+- Ride support ends x~5107 (not x5088 as static dump suggested — something supports x5089-5107, possibly move-triggered, but jumps DO fire there so it IS grounded solid)
+- Landing platforms x5213.5-5243.5 tops y160.5 — reachable in principle (jump range sufficient)
+- Cube arcs fixed shape; takeoff timing is the only degree of freedom; exhaustively scanned — impossibility margin 0.4-15u
+
+ORACLE FACTS (machine-translated binary probes):
+- Spike death at x83.09 when hitbox spans 97-103: death fires FIRST tick of outer-box overlap — real game DOES use outer-player-box vs spike-hitbox. My engine matches.
+- rot0 vs rot180 spike death identical in probe (but probe design was flawed — side contact dominated, vertical sensitivity untested)
+
+LEADING REMAINING HYPOTHESIS: spike hitboxes in the real game are NOT centered on the object — they hug the spike's BASE. For the ceiling spike (pointing down) the hitbox would sit at its top, leaving the lower tip region non-lethal — player arcs clipping the tip survive. My sim centers all hitboxes. If true this is a systematic hitbox-placement engine gap affecting every spike in the game. NEXT PROBE (decisive, cheap): oracle — jump arc passing UNDER a ceiling-mounted rot180 spike scanning its y height finely; find exact underside kill height; compare against centered-6x12 prediction (underside = center-6) vs base-hugging prediction (underside = center+something). If they differ → implement hitbox vertical offsets per object rotation → fd window likely opens.
+
+ALSO UNTESTED: pad id35 x5055 y92 — imported as PadKind::Yellow (type8) — but pad top internal y184 vs player ride bottom y188-190 — NEVER FIRES. In the real game does the pad fire? If yes, the entire wall analysis changes (pad-arc route). Check pad placement/oracle pad-hitbox behavior — pads may have larger trigger hitboxes than 25x4 visual.
