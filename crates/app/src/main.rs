@@ -262,6 +262,33 @@ fn step_once(
     kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
 }
 
+
+fn mpc_waypoints() -> &'static Vec<(f64, f64)> {
+    use std::sync::OnceLock;
+    static WP: OnceLock<Vec<(f64, f64)>> = OnceLock::new();
+    WP.get_or_init(|| {
+        std::env::var("GDRT_MPC_WP")
+            .unwrap_or_default()
+            .split(';')
+            .filter_map(|pair| {
+                let (x, y) = pair.split_once(',')?;
+                Some((x.parse::<f64>().ok()?, y.parse::<f64>().ok()?))
+            })
+            .collect()
+    })
+}
+
+fn wp_score(target: usize, best_dist: f64, x: f64, wps: &[(f64, f64)]) -> f64 {
+    if wps.is_empty() {
+        return x;
+    }
+    if target >= wps.len() {
+        return target as f64 * 1e6 + x;
+    }
+    let d = if best_dist.is_finite() { best_dist } else { 1e5 };
+    target as f64 * 1e6 - d + x * 1e-3
+}
+
 /// Simulate `horizon` ticks from a clone of the given state. When `depth` is zero the input
 /// is held constant at `first_action`; otherwise each rollout tick greedily chooses the input
 /// with the better lower-depth rollout outcome — competent multi-input continuation, which a
@@ -278,6 +305,9 @@ fn greedy_rollout(
     let mut state = state.clone();
     let mut trigger_runtime = trigger_runtime.clone();
     let mut held = first_action;
+    let wps = mpc_waypoints();
+    let mut target = 0usize;
+    let mut best_dist = f64::MAX;
     for htick in 0..horizon {
         if depth > 0 && htick > 0 {
             let mut best: Option<RolloutOutcome> = None;
@@ -306,11 +336,21 @@ fn greedy_rollout(
             held = chosen;
         }
         step_once(&mut kernel, &mut state, &mut trigger_runtime, held);
+        if target < wps.len() {
+            let (wx, wy) = wps[target];
+            let d = ((state.x - wx).powi(2) + (state.y - wy).powi(2)).sqrt();
+            if d < 45.0 {
+                target += 1;
+                best_dist = f64::MAX;
+            } else if d < best_dist {
+                best_dist = d;
+            }
+        }
         if state.dead {
-            return (0, htick, state.x);
+            return (0, htick, wp_score(target, best_dist, state.x, wps));
         }
     }
-    (1, horizon, state.x)
+    (1, horizon, wp_score(target, best_dist, state.x, wps))
 }
 
 fn main() -> Result<()> {

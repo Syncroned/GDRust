@@ -1301,3 +1301,11 @@ CONCLUSION: mutation/fuzz/corridor search generation is exhausted. The remaining
 4. Physics parity critical path items (slope strip port interior response, triggers, camera, visual parity) — all independent of the walls.
 
 NEXT SEGMENT: implement either waypoint-MPC or the route-planner. Do NOT spend more cycles tuning mutation parameters — the evidence says the fitness landscape is what it is.
+
+## Handoff 86 — 2027-01-01 14:40 UTC: waypoint-guided MPC implemented and live
+
+Implementation (main.rs): greedy_rollout now tracks ordered waypoint progress internally (target index advances when within 45u, min-dist tracked per target) and returns a SCORE in place of raw x in RolloutOutcome. Score = target*1e6 - dist + x*1e-3 (x alone when GDRT_MPC_WP unset — zero behavior change). Env GDRT_MPC_WP="x,y;x,y" internal coords. All existing comparison logic unchanged since it already ranked by .2.
+
+FIRST LIVE TEST: fd from tick 3800 with correct-route prefix (/tmp/fdwp_prefix.txt), horizon 60 depth 1, waypoint "5145,240" (the high-route crossing point right after the overhead hazard x5122-5128). Debug output confirms correct behavior: scores = -dist+x*1e-3 improving as rollouts approach. ~2.6s/tick on fd (177 move triggers) — 600-tick run ETA ~25min, log /tmp/fd_mpcwp.log. The key question it answers: does greedy per-tick control with waypoint fitness thread the precision window that mutation/fuzz/beam all failed? After crossing at x5145+ score reverts to plain x (waypoint list exhausted) — handoff 77 says post-window landing survives x5436+ unaided.
+
+KNOWN LIMITATION: at long range both actions score near-identically (x-progress input-independent) — tie-break keeps current input; inputs only diverge near the window where arcs differ. That's correct behavior, not a bug.
