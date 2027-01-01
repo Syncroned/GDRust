@@ -1321,3 +1321,23 @@ FIRST LIVE RESULT (2wp "5145,240;5225,191"): ordering fix works — MPC climbed 
 CURRENT RUN: 3wp chain "5037,255;5145,240;5225,191" horizon 110 depth 1 from t3800. Decisive zone reached ~15min in. Watch /tmp/fd_mpcwp.log: if y values near x5037 reach ~255 the platform gain worked.
 
 LESSON for waypoint placement: waypoints must form a COMPLETE chain from wherever the controlled segment starts — skipping an intermediate surface silently strands the controller on a lower parallel route, and greedy has no way to know.
+
+## Handoff 88 — 2027-01-01 16:00 UTC: fd window FULLY decoded — single-jump impossibility proven
+
+SCAN EVIDENCE (winscan2-4, all in /tmp/winscan*.py):
+1. Chain press 3864:34 is JUNK — outcomes identical with/without it. 3931:xx is the real routing input.
+2. Scan of 992 variants (T3928-3989 x D4-60) from correct prefix: ZERO survivors past x5175. Only two outcome classes: trench death x5162 y154 t3976 (855 variants) or hazard death x5120-5124 y238.8 t3941-3947. Death outcomes quantize into 5-6 distinct positions — trajectory space degenerate.
+3. SCAN RANKING LESSON: max-x sorting HID the high-route outcomes (x5124 < trench x5162) — the first scans' "all identical" was a misread. Any future scan must CLASSIFY by death fingerprint, never rank by x alone.
+
+ROUTE STRUCTURE DECODED:
+- The floor at internal y203 passes UNDER the overhead hazard (underside y253-265, player top y218 — 35u clearance) — the hazard only kills if you JUMP while beneath it (deaths y238.8 = hazard underside contact).
+- The floor ENDS somewhere after x5128 — no-input run falls into trench and dies x5162 y154.
+- arc-scan "crossing arcs" (takeoff x5139-5160 level-y135-180) were FABRICATED grounded starts — no evidence a physical takeoff surface exists there. NOTHING has ever actually crossed the window — not beam, not chain, not MPC, not scans.
+- Press timing affects outcome only if fired while GROUNDED — presses while airborne/falling are wasted (no buffering except holding-through-landing: long durations DO fire on landing, proven by 3931:89 vs no-press difference).
+
+OPEN QUESTIONS (next segment, in order):
+1. Where exactly does the floor end? Trace grounded/airborne transitions in no-input run (batch 3rd field trace_stride — write lines "ticks\tpresses\tstride", trace field in output).
+2. Is there a takeoff surface at x5139-5160 at all? Dump solid rects x5080-5220 (route-planner step 1, handoff 75).
+3. If floor ends before x5139: the crossing arc must jump BEFORE the edge, pass the trench, land x5199+. Jump arcs cover ~130u from takeoff — edge-x + 130 >= 5199 needed. Scan T 3931-3943 jumps with LONG holds already negative — BUT correct play may need jump that starts BEFORE the hazard zone ends while staying low — impossible since jumping under hazard kills. CONTRADICTION — unless the jump fires EXACTLY at floor edge past x5128 with arc staying below y238 until x5128 — jump apex geometry: apex 63.85u at ~50 ticks — at x+65 the arc is still low early: from takeoff x5135: at x5128+ hmm.
+4. ALTERNATIVE: hold-jump buffered THROUGH the floor edge — press while grounded, keep holding — cube auto-rejumps on each landing? No — single continuous hold = one jump per landing.
+5. Possibly the route uses the y255 upper platform (beam_wp waypoints) — the platform gain requires a jump BEFORE x5037 timed to land ON it. Then ride it — but its surface y255 means player center y270 — INSIDE hazard band y253-265?? Then the upper platform CANNOT extend into the hazard zone — it must end before x5122, requiring a drop-down-then-jump sequence. Decode geometry first (solid dump) before more blind scans.
