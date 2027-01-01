@@ -1202,3 +1202,8 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - beams + autocommit loop running (30min cadence, /tmp/autocommit.sh).
 
 - ADDENDUM (70b) dl x9539 resolved: WAVE death — wave ascending at internal y129 hits underside (bottom edge y130) of id94 solid block x9525 level-y55. Legitimate wave-corridor death (wave dies on any solid contact). No debug print because wave solid deaths use a different path — noted for tooling. ALL SIX WALLS NOW CLASSIFIED: physics-correct precision valleys (xs/bp inverted ball corridors, fd spike graze, dl wave corridor, dash rotated-spike graze, gd solid wall face). No engine gaps remain in the death analysis — the plateau is purely search difficulty. Beams + autocommit continue.
+
+## HANDOFF 71 — prefix-checkpoint caching: 13x beam iteration speedup (2027-01-01 ~05:30 UTC)
+- simulate-batch now snapshots (kernel, state, trigger runtime) clones at 500-tick boundaries keyed by FNV hash of exact pre-boundary press events; later batch lines resume from deepest matching boundary. Bit-identical output verified against isolated single-line runs (xstep chain variants).
+- Measured: xs beam 1 iter/min → ~13 iter/min; gd ~1 iter/day → ~7 in 9min. Beams pick up the new binary automatically on next batch invocation (no restart needed).
+- This directly attacks the deep-wall iteration-cost explosion documented in earlier handoffs. If valleys remain uncracked after this volume of search, the case for directed/non-local search (backward chaining) becomes conclusive.
