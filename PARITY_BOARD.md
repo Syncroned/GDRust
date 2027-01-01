@@ -1587,3 +1587,13 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
 - CANONICAL completions now frozen in tools/completions/<slug>.json — beams must
   never write there. 12 verified: sm bt pg do bab ju cy clg tm toe ed cf.
   cs pending rethread (wall x10832-11133 demon saw-column).
+
+## Handoff 106 — dash collision hypothesis FALSIFIED and reverted
+- The 2593-2603 spider-theme objects coexist with id1/503/504 standard solids at
+  the same positions — they are 2.2 DECORATION SKIN overlays, not collision.
+  Provisional solid hitboxes reverted (they added phantom 56x56 blocking walls,
+  death moved earlier x1701→x1267 proving corruption). dash's x1701 wall is a
+  legitimate search/gameplay problem on correct pre-existing collision.
+- LESSON: 2.2 levels layer themed deco over invisible-standard collision; missing
+  hitbox ids in 2.2 levels are usually visual-only. dash needs no extraction for
+  collision — the wall is search-class like the others.
