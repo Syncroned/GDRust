@@ -1254,3 +1254,7 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 
 ## HANDOFF 76b — sustained-hold probe result (2027-01-01 ~09:00 UTC)
 - Held-input (auto-rejump hopping) probes across the lava section: only one marginal crossing (x5130 y135 -> x5200, dies just after). Blind hopping doesn't traverse — the section needs individually timed jumps. Consistent with legitimate difficulty conclusion.
+
+## HANDOFF 77 — fd post-crossing survival confirmed; route-not-physics final (2027-01-01 ~09:20 UTC)
+- Post-crossing probes: from fabricated takeoff x5145 internal-y255 (level y165), a single 8-tick jump lands safe at x5220; continued input reaches x5436+. The level is fully survivable past the wall — the ONLY missing piece is reaching the crossing takeoff state (x5139-5160, level y130-165). The chain reaches x5141 at level y94 — 40-70 units too low, dies in the trench. Route-not-physics definitively confirmed for fd.
+- WAYPOINT-TARGETED SEARCH spec (unimplemented, next concrete tool): batch output only carries final state, so waypoint-passage fitness needs either (a) per-tick trajectory output added to simulate-batch (cheap: optional per-line trace flag writing positions every N ticks), then fitness = closest-approach to waypoint (x5145, level y150), or (b) chained arc-scan probes as the evaluation loop. Option (a) plus waypoint-shaped beam fitness is the recommended implementation — moderate size, directly attacks all cube-section walls.
