@@ -1630,3 +1630,43 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   differs from editor-level format. The .gdlvl per-file scan exists but injected
   files don't display in My Levels without valid profile; minimal empty
   CCGameManager.dat also crashes. SM capture path remains the working channel.
+
+## Handoff 110 — negative-test session (2027-01-01 late) — methodology + corrections
+- NEW INSTRUMENT (tools/chain_capture.py): wall-clock-scheduled xdotool chain
+  replay + synchronized memory x/y logging + simultaneous video capture. Chain
+  inputs DO reach the game via xdotool keydown/keyup (python-xlib XTEST does
+  NOT work — use xdotool). Reaches x1435+ in real SM. Memory addresses
+  resolved by real_traj.resolve_addrs per game session (stale across restarts).
+  CRITICAL GOTCHA: xdotool keydown works only when the GD window has focus —
+  do NOT run windowactivate inside the capture loop (it broke input in tests).
+- CORRECTION of earlier session claims: `--camera-x` in render-level is the
+  camera CENTER, not left edge (render_level.rs:545). The "missing spike"
+  and "glow-texture kills object" findings were artifacts of a 240-unit
+  misalignment. Spikes render correctly.
+- VERIFIED calibration: real GD fullscreen 2560x1920 renders 360 world units
+  vertically (5.333 px/u); player fixed at screen px x≈892 → 167.3u from
+  camera left edge; camera center = memory-x + 73 when player x is memory-x
+  (CIRCULAR — see anomaly).
+- OPEN ANOMALY (measured 3 independent ways): real-game spike at data-x 525
+  appears ~42-44 units LEFT of where the sim renders it relative to the
+  memory-x calibrated player position. Cube-relative measurement (calibration-
+  free): real spike-to-cube separation 279px (52.3u) vs data-position
+  prediction 505px (94.7u). Hypotheses: (a) memory-x leads render-world-x by
+  a constant; (b) object placement conversion wrong; (c) camera model wrong.
+  Underground stripes cross-correlation -47px vs spike -237px — inconclusive
+  (stripe periodicity ambiguous). NEXT: measure x1455/1485 spike-pair
+  separation in deep frames (synced7.mkv + chainlog.csv captured, alignment
+  partial: video death 5.9s ≈ log t4.4 + 1.5 offset) — separation should be
+  exactly 160px/30u if no compression; then cube-relative landmark test at
+  multiple depths.
+- Mosaic bg: edge THICKNESS matches real (~8-10px transitions both) but tile
+  arrangement/positions mismatch — tile_size 600 fitted value suspect; real
+  texture repeat estimated ~573u from one tile measurement — needs proper
+  multi-landmark fitting. Parallax factor 0.9 unverified.
+- Ground line: real bright rows ~8px wide vs sim ~4px — modest width gap;
+  vertical framing matches within 4px (ground row real 1432 vs sim 1436).
+- Wine crash root cause SOLVED: VM memory starvation from farm simulate-batch
+  processes (4GB each from prefix caching) — wine mmap fails. Not data corruption.
+  NOTE: unbounded beam memory is structural — needs a cache cap or beam diet.
+- Clubstep custom-level injection still not displaying in My Levels (game
+  never initializes profile under wine; injection format unvalidated).
