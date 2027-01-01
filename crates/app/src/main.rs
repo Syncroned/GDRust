@@ -358,6 +358,37 @@ fn main() -> Result<()> {
             start_state.upside_down = header_value(&package, "kA11") == Some("1");
             let template_scene = TriggerScene::from_level(&package.level);
             let mut out = String::new();
+            // Prefix-checkpoint cache: batch lines in beam/fuzz workloads share long identical
+            // press prefixes. Checkpointing (kernel, state, trigger runtime) clones at fixed tick
+            // boundaries lets later lines resume from the deepest boundary whose pre-boundary
+            // press events match exactly, instead of resimulating the shared prefix every time.
+            const CHECKPOINT_STRIDE: u64 = 500;
+            type CheckpointKey = (u64, u64);
+            #[allow(clippy::type_complexity)]
+            let mut checkpoints: std::collections::HashMap<
+                CheckpointKey,
+                (GameplayKernel, PlayerState, TriggerRuntime, f64),
+            > = std::collections::HashMap::new();
+            fn presses_hash(presses: &[(u64, u64)], boundary: u64) -> u64 {
+                // FNV-1a over events starting at or before the boundary. Events starting exactly
+                // at the boundary are included because they are already active during that tick.
+                let mut events: Vec<(u64, u64)> = presses
+                    .iter()
+                    .copied()
+                    .filter(|(press, _)| *press <= boundary)
+                    .collect();
+                events.sort_unstable();
+                let mut hash = 0xcbf29ce484222325_u64;
+                for (press, duration) in events {
+                    for value in [press, duration] {
+                        for byte in value.to_le_bytes() {
+                            hash ^= u64::from(byte);
+                            hash = hash.wrapping_mul(0x100000001b3);
+                        }
+                    }
+                }
+                hash
+            }
             for line in batch.lines() {
                 let (ticks_text, presses_text) = line.split_once('\t').unwrap_or((line, ""));
                 let ticks: u64 = ticks_text.trim().parse().unwrap_or(0);
@@ -375,13 +406,34 @@ fn main() -> Result<()> {
                         }
                     })
                     .collect();
-                let mut kernel = template.clone();
-                let mut state = start_state.clone();
-                let mut trigger_runtime = TriggerRuntime::new(template_scene.clone());
-                kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
-                let mut max_abs_y = 0.0_f64;
-                let mut last_tick = 0_u64;
-                for tick in 1..=ticks {
+                let mut resume_boundary = 0_u64;
+                let mut resumed: Option<(GameplayKernel, PlayerState, TriggerRuntime, f64)> =
+                    None;
+                if ticks > CHECKPOINT_STRIDE {
+                    let mut boundary = ticks / CHECKPOINT_STRIDE * CHECKPOINT_STRIDE;
+                    while boundary >= CHECKPOINT_STRIDE {
+                        let key = (boundary, presses_hash(&press_ticks, boundary));
+                        if let Some(snapshot) = checkpoints.get(&key) {
+                            resume_boundary = boundary;
+                            resumed = Some(snapshot.clone());
+                            break;
+                        }
+                        boundary -= CHECKPOINT_STRIDE;
+                    }
+                }
+                let (mut kernel, mut state, mut trigger_runtime, mut max_abs_y) = match resumed {
+                    Some(snapshot) => snapshot,
+                    None => {
+                        let mut kernel = template.clone();
+                        let mut state = start_state.clone();
+                        let trigger_runtime = TriggerRuntime::new(template_scene.clone());
+                        kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                        (kernel, state, trigger_runtime, 0.0)
+                    }
+                };
+                let mut last_tick = resume_boundary;
+                let mut next_checkpoint = resume_boundary + CHECKPOINT_STRIDE;
+                for tick in (resume_boundary + 1)..=ticks {
                     let jump_held = press_ticks
                         .iter()
                         .any(|(press, duration)| tick >= *press && tick < press + duration);
@@ -405,6 +457,13 @@ fn main() -> Result<()> {
                     kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
                     max_abs_y = max_abs_y.max(state.y.abs());
                     last_tick = tick;
+                    if tick == next_checkpoint && !state.dead {
+                        let key = (tick, presses_hash(&press_ticks, tick));
+                        checkpoints.entry(key).or_insert_with(|| {
+                            (kernel.clone(), state.clone(), trigger_runtime.clone(), max_abs_y)
+                        });
+                        next_checkpoint += CHECKPOINT_STRIDE;
+                    }
                     if state.dead {
                         break;
                     }
