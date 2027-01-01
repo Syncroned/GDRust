@@ -1230,3 +1230,14 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 - CONCLUSION: the remaining walls are legitimate GD difficulty — route-planning problems where max-x-fitness search gets trapped in dead-end routes (fitness resists the x-regression a correct route sometimes requires). This is a search-methodology limitation, not engine divergence. Consistent with all prior evidence (oracle agreement, MPC exact-tick convergence, input-invariance of deaths).
 - IMPLICATIONS for completion farm: beams will not crack these. What would: route-planning search (fitness shaped by geometric corridor analysis), human-route knowledge extraction, or acceptance — the engine faithfully reproduces official-level difficulty, which is itself strong validation of physics parity.
 - The completion farm state: 13/22 beaten. Remaining 9 all walled at legitimate-difficulty positions. Beams still grinding (xs/bp hit caps; relaunching is futile by mutation but harmless).
+
+## HANDOFF 75 — route-planner spec (the completion unlock) + farm state (2027-01-01 ~08:15 UTC)
+- Farm state: 9 beams + wide-beam fd experiment (BEAM 64/EXTEND_TOP 8 in tools/beam_wide.py) grinding. All walls unmoved; mutation search futility is now thoroughly proven (see handoff 74).
+- ROUTE PLANNER SPEC (unbuilt — the correct next major tool):
+  1. Dump solid collision rects per region: extend crates/sim/examples/dumphaz.rs pattern for type0 solids.
+  2. Exact jump arcs: do NOT approximate — extract per-frame constants from crates/sim/src/kernels/cube.rs (jump_velocity_per_frame/gravity_per_frame via PlayerSpeed::cube_jump_velocity()/cube_gravity()) and numerically integrate arcs at 240Hz with the same integration order as the kernel. Or better: add a gdrt arc-probe mode that simulates a jump from a fabricated state (mode/y/on_ground given) inside the REAL level geometry — exact by construction.
+  3. Graph: nodes = platform top surfaces (x-span, y); edges = jump-arc reachability (takeoff x in source span, landing on target top, no solid-side/hazard intersection along arc). BFS over graph yields route = sequence of (takeoff-x, platform) waypoints.
+  4. Input synthesis: convert waypoints to press ticks (takeoff-x / speed). Validate via simulate; repair failures locally with corridor_scan.
+  5. Modes beyond cube need their own arc models (ball flip arcs, ship thrust); cube-only v1 covers fd/gd/ea walls partially.
+- Alternative cheaper experiment documented: fitness shaping that rewards platform-top landings (on_ground events at new x positions) rather than pure max-x — attacks the same trap without full planning.
+- fd trajectory data (chain, level y = internal-90): enters lava section x4674 y86, peaks x4934 y176, descends x5141 y94, dies x5162 in trench spike bed. Correct route stays on grass platform tops visible in docs/fd_wall_section.png.
