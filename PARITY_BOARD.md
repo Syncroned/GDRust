@@ -1550,3 +1550,17 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
 - STRATEGIC CONCLUSION: slope strip port (task 9) is the physics critical path for
   toe2+hf; 2.2 object extraction unblocks dash; the rectangular valleys need either
   massive search time or sequence-planning search tooling (beyond per-tick greedy).
+
+## Handoff 102 — dash extraction requirements + scan negatives
+- dash wall x1701 object census: id503x14 (type7 deco), id8x9 spikes, id2593x8,
+  id2596x8, id2597x6, id2598x2 — the solid geometry is ids 2593/2596/2597/2598,
+  ALL MISSING from every reference (community HIT_TABLE to id4540, object.json).
+  Extraction requires the live-binary memory-scan path: inject test objects into
+  the 2.2091 client (tools/inject_levels.py + make_test_level.py exist), scan
+  object memory at type@0x3a0/mults@0x394-398/base@0x2fc-300 (offsets proven).
+  Multi-hour deep task — queued.
+- Corridor scan negatives on fixed physics: xs, bp, cs, ea all negative for
+  single insertions — confirms multi-press coordinated valleys across the board.
+  Beam mutation grinding is the only in-motion cracker for these.
+- fd sim cost measured: 6x SM per-tick (triggers) — not pathological; fd MPC
+  threading from tick1 is the live routing experiment (slow due to trigger cost).
