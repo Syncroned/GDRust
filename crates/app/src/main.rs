@@ -54,6 +54,21 @@ enum Command {
         #[arg(long)]
         batch_file: PathBuf,
     },
+    /// Greedy model-predictive input threading: starting from a scripted-input prefix,
+    /// decide jump_held per tick by cloning the simulation and evaluating both input
+    /// choices over a constant-input lookahead horizon, choosing survival then progress.
+    /// Closed-loop control analogous to human play, unlike open-loop beam search.
+    MpcThread {
+        path: PathBuf,
+        #[arg(long, default_value_t = 42000)]
+        ticks: u64,
+        #[arg(long)]
+        presses: Option<String>,
+        #[arg(long, default_value_t = 1)]
+        from_tick: u64,
+        #[arg(long, default_value_t = 100)]
+        horizon: u64,
+    },
     /// Measure deterministic simulation throughput on a level.
     Bench {
         path: PathBuf,
@@ -200,6 +215,81 @@ fn start_speed(package: &LevelPackage) -> PlayerSpeed {
     }
 }
 
+
+
+/// Outcome of a simulated rollout: (survived, ticks survived, final x).
+type RolloutOutcome = (u8, u64, f64);
+
+fn step_once(
+    kernel: &mut GameplayKernel,
+    state: &mut PlayerState,
+    trigger_runtime: &mut TriggerRuntime,
+    jump_held: bool,
+) {
+    kernel.step(
+        state,
+        InputState {
+            jump_held,
+            player2_jump_held: false,
+            move_left_held: false,
+            move_right_held: false,
+        },
+        1.0 / 240.0,
+    );
+    trigger_runtime.advance_with_player_input(state.x, state.y, 1.0 / 240.0, false, jump_held);
+    kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+}
+
+/// Simulate `horizon` ticks from a clone of the given state. When `depth` is zero the input
+/// is held constant at `first_action`; otherwise each rollout tick greedily chooses the input
+/// with the better lower-depth rollout outcome — competent multi-input continuation, which a
+/// constant-input rollout cannot represent.
+fn greedy_rollout(
+    kernel: &GameplayKernel,
+    state: &PlayerState,
+    trigger_runtime: &TriggerRuntime,
+    first_action: bool,
+    horizon: u64,
+    depth: u32,
+) -> RolloutOutcome {
+    let mut kernel = kernel.clone();
+    let mut state = state.clone();
+    let mut trigger_runtime = trigger_runtime.clone();
+    let mut held = first_action;
+    for htick in 0..horizon {
+        if depth > 0 && htick > 0 {
+            let mut best: Option<RolloutOutcome> = None;
+            let mut chosen = held;
+            for action in [false, true] {
+                let outcome = greedy_rollout(&kernel, &state, &trigger_runtime, action, horizon - htick, depth - 1);
+                let better = match best {
+                    None => true,
+                    Some(b) => {
+                        if outcome.0 != b.0 {
+                            outcome.0 > b.0
+                        } else if outcome.0 == 1 {
+                            outcome.2 > b.2 + 1e-9
+                        } else if outcome.1 != b.1 {
+                            outcome.1 > b.1
+                        } else {
+                            outcome.2 > b.2 + 1e-9
+                        }
+                    }
+                };
+                if better {
+                    best = Some(outcome);
+                    chosen = action;
+                }
+            }
+            held = chosen;
+        }
+        step_once(&mut kernel, &mut state, &mut trigger_runtime, held);
+        if state.dead {
+            return (0, htick, state.x);
+        }
+    }
+    (1, horizon, state.x)
+}
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
@@ -483,6 +573,187 @@ fn main() -> Result<()> {
                 out.push('\n');
             }
             print!("{}", out);
+        }
+        Command::MpcThread {
+            path,
+            ticks,
+            presses,
+            from_tick,
+            horizon,
+        } => {
+            let package = LevelPackage::open(&path)
+                .with_context(|| format!("failed to load {}", path.display()))?;
+            let collision = StaticLevelCollision::from_level(&package.level);
+            let mut template = GameplayKernel::normal_speed();
+            template.set_speed(start_speed(&package));
+            template.set_platformer(platformer_mode(&package));
+            configure_gameplay_kernel(&mut template, &collision);
+            let mut start_state = PlayerState {
+                y: 105.0,
+                ..PlayerState::default()
+            };
+            template.set_start_mode(&mut start_state, start_mode(&package));
+            start_state.mini = header_value(&package, "kA3") == Some("1");
+            start_state.scale = if start_state.mini { 0.6 } else { 1.0 };
+            start_state.upside_down = header_value(&package, "kA11") == Some("1");
+            let template_scene = TriggerScene::from_level(&package.level);
+            let press_ticks: Vec<(u64, u64)> = presses
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(|entry| {
+                    let entry = entry.trim();
+                    if entry.is_empty() {
+                        return None;
+                    }
+                    if let Some((tick, duration)) = entry.split_once(':') {
+                        Some((tick.parse::<u64>().ok()?, duration.parse::<u64>().ok()?))
+                    } else {
+                        Some((entry.parse::<u64>().ok()?, 8))
+                    }
+                })
+                .collect();
+            let held_at = |presses: &[(u64, u64)], tick: u64| -> bool {
+                presses
+                    .iter()
+                    .any(|(press, duration)| tick >= *press && tick < press + duration)
+            };
+            let mut kernel = template.clone();
+            let mut state = start_state.clone();
+            let mut trigger_runtime = TriggerRuntime::new(template_scene.clone());
+            kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+            // run the scripted prefix up to from_tick
+            for tick in 1..from_tick {
+                let jump_held = held_at(&press_ticks, tick);
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held,
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                trigger_runtime.advance_with_player_input(
+                    state.x,
+                    state.y,
+                    1.0 / 240.0,
+                    false,
+                    jump_held,
+                );
+                kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                if state.dead {
+                    break;
+                }
+            }
+            // greedy per-tick control from here on
+            let mut generated: Vec<(u64, u64)> = Vec::new();
+            let mut current_held = false;
+            let mut hold_start = 0_u64;
+            let mut steps = 0_u64;
+            for tick in from_tick..=ticks {
+                if state.dead {
+                    break;
+                }
+                // evaluate both input choices over the horizon using recursive greedy
+                // continuation: rollouts re-decide input per tick, so multi-jump sequences
+                // are representable (constant-input continuation cannot thread spike fields)
+                let depth: u32 = std::env::var("GDRT_MPC_DEPTH")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1);
+                let mut best: Option<(bool, u8, u64, f64)> = None;
+                let mut evals_debug: Vec<(bool, u8, u64, f64)> = Vec::new();
+                for action in [false, true] {
+                    let (survived, survived_ticks, x) =
+                        greedy_rollout(&kernel, &state, &trigger_runtime, action, horizon, depth);
+                    let outcome = (action, survived, survived_ticks, x);
+                    let better = match &best {
+                        None => true,
+                        Some((_, survived_b, death_tick, x_b)) => {
+                            let (_, cand_survived, cand_death_tick, cand_x) = outcome;
+                            if cand_survived != *survived_b {
+                                cand_survived > *survived_b
+                            } else if cand_survived == 1 {
+                                cand_x > *x_b + 1e-9
+                            } else if cand_death_tick != *death_tick {
+                                cand_death_tick > *death_tick
+                            } else {
+                                cand_x > *x_b + 1e-9
+                            }
+                        }
+                    };
+                    if better {
+                        best = Some(outcome);
+                    }
+                    evals_debug.push(outcome);
+                }
+                let mut chosen = best.map(|(action, _, _, _)| action).unwrap_or(false);
+                // tie-break toward fewer input transitions: if both survive and progress
+                // is effectively equal, keep the current input state
+
+                if chosen != current_held {
+                    if current_held {
+                        generated.push((hold_start, tick - hold_start));
+                    } else {
+                        hold_start = tick;
+                    }
+                    current_held = chosen;
+                }
+                if std::env::var("GDRT_MPC_DEBUG").is_ok() {
+                    eprintln!(
+                        "mpc t{} x{:.1} y{:.1} held{} chosen{} evals={:?}",
+                        tick, state.x, state.y, current_held, chosen, evals_debug
+                    );
+                }
+                kernel.step(
+                    &mut state,
+                    InputState {
+                        jump_held: chosen,
+                        player2_jump_held: false,
+                        move_left_held: false,
+                        move_right_held: false,
+                    },
+                    1.0 / 240.0,
+                );
+                trigger_runtime.advance_with_player_input(
+                    state.x,
+                    state.y,
+                    1.0 / 240.0,
+                    false,
+                    chosen,
+                );
+                kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
+                steps = tick;
+                let _ = chosen;
+            }
+            if current_held {
+                generated.push((hold_start, steps + 1 - hold_start));
+            }
+            let mut all: Vec<(u64, u64)> = press_ticks
+                .iter()
+                .copied()
+                .filter(|(press, _)| *press < from_tick)
+                .collect();
+            all.extend(generated.iter().copied());
+            all.sort_unstable();
+            println!(
+                "{}",
+                serde_json::json!({
+                    "dead": state.dead,
+                    "final": {
+                        "x": state.x,
+                        "y": state.y,
+                        "tick": steps,
+                        "mode": state.mode,
+                    },
+                    "presses": all
+                        .iter()
+                        .map(|(press, duration)| format!("{press}:{duration}"))
+                        .collect::<Vec<_>>()
+                        .join(","),
+                })
+            );
         }
         Command::Bench {
             path,
