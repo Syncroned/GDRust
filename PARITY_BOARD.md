@@ -1286,3 +1286,18 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
 ## HANDOFF 84 — MPC is route-blind; needs waypoint guidance (2027-01-01 ~11:30 UTC)
 - MPC depth-1 with correct-route prefix still dies at x5162/t3976 (the TRENCH death) — greedy per-tick survival fitness naturally favors the low route (survives marginally longer) and abandons the high route the waypoint beam found. depth-2 run abandoned as computationally infeasible on fd (exponential cost with 177 move triggers).
 - CONVERGENT DESIGN for the next segment: waypoint-guided MPC — the per-tick lookahead fitness gains a term for proximity to the next waypoint (from beam_wp's validated route), combining route fidelity with closed-loop precision threading. Alternatively: hybrid pipeline already spec'd — beam_wp output chain (routes correctly to x5124) + localized pair/triple scans or corridor fuzz concentrated in t3850-3947 on THAT chain. All pieces built; assembly is small.
+
+## Handoff 85 — 2027-01-01 ~14:20 UTC: 4h total stall — current search generation exhausted
+
+Since ~10:00 UTC zero positional progress anywhere:
+- fd corridor_fuzz COMPLETED its full round budget: best x4995.9 — never even matched the base chain's x5124. Confirmed futile: mutating the window destroys essential correct-route inputs (death t3947 is INSIDE the fuzz window 3800-3980 — mutations break route inputs before they can fix them). Method retired.
+- fdwp waypoint beam iter133: crossed2 dist0.0 x5124 static since iter81 — the plateau-widening cycles through but no mutation survives the precision window.
+- All 9 mutation beams static at documented walls (xs iter2836 x21045, gd iter265 x15417, dl iter383 x9539, fd iter303 x5162, dash iter1837 x1701, bp iter3410 x11642, toe2 iter3359 x7304, plus hf/ea/dl grinding). bp/xs approaching iteration caps — relaunch when they die.
+
+CONCLUSION: mutation/fuzz/corridor search generation is exhausted. The remaining walls need one of:
+1. **Waypoint-guided MPC** (handoff 84 convergent design, still unimplemented) — the documented best next implementation.
+2. **Route-planner completion** (handoff 75/76): momentum-continuous arc-scan + platform-graph BFS — inputs SYNTHESIZED analytically instead of searched.
+3. **2.2 object extraction** for dash-era levels (structural gap, handoff ~60).
+4. Physics parity critical path items (slope strip port interior response, triggers, camera, visual parity) — all independent of the walls.
+
+NEXT SEGMENT: implement either waypoint-MPC or the route-planner. Do NOT spend more cycles tuning mutation parameters — the evidence says the fitness landscape is what it is.
