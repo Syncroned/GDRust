@@ -369,8 +369,9 @@ while it < MAXITER:
         print(f'iter{it}: crossed{top[0][0]} dist{-top[0][1]:.1f} x{top[0][2]:.0f} t{top[0][3]} presses={len(top[1])}', flush=True)
     else:
         print(f'iter{it}: x{top[0][0]:.0f} t{top[0][1]} presses={len(top[1])}', flush=True)
-    if not WP_ON and best_ever and top[0] <= best_ever and it % 40 == 0:
+    stall_key = (top[0][0], round(top[0][1], 1) if WP_ON else top[0][0]) if WP_ON else top[0]
+    if best_ever and stall_key == best_ever and it % 25 == 0:
         print('plateau — widening beam', flush=True)
         BEAM = min(16, BEAM + 4); EXTEND_TOP = min(6, EXTEND_TOP + 1)
-    best_ever = max(best_ever or top[0], top[0]) if not WP_ON else 1
+    best_ever = stall_key
 print('beam done', flush=True)
