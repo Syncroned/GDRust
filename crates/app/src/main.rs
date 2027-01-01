@@ -72,6 +72,9 @@ enum Command {
         /// Press timing offset within each probe (jump delay after fabrication).
         #[arg(long, default_value_t = 2)]
         press_tick: u64,
+        /// Hold duration for the probe press; long holds chain auto-rejumps.
+        #[arg(long, default_value_t = 8)]
+        hold: u64,
     },
     /// Greedy model-predictive input threading: starting from a scripted-input prefix,
     /// decide jump_held per tick by cloning the simulation and evaluating both input
@@ -601,6 +604,7 @@ fn main() -> Result<()> {
             y,
             ticks,
             press_tick,
+            hold,
         } => {
             let package = LevelPackage::open(&path)
                 .with_context(|| format!("failed to load {}", path.display()))?;
@@ -632,7 +636,7 @@ fn main() -> Result<()> {
                 let mut death = None;
                 let mut apex = state.y;
                 for tick in 1..=ticks {
-                    let jump_held = tick >= press_tick && tick < press_tick + 8;
+                    let jump_held = tick >= press_tick && tick < press_tick + hold;
                     kernel.step(
                         &mut state,
                         InputState {
@@ -656,7 +660,7 @@ fn main() -> Result<()> {
                         death = Some((tick, state.x, state.y));
                         break;
                     }
-                    if tick > press_tick + 4 && state.on_ground {
+                    if hold <= 12 && tick > press_tick + 4 && state.on_ground {
                         landing = Some((tick, state.x, state.y));
                         break;
                     }
@@ -666,6 +670,9 @@ fn main() -> Result<()> {
                     "apex": apex,
                     "landing": landing,
                     "death": death,
+                    "final_x": state.x,
+                    "final_y": state.y,
+                    "final_tick": state.tick,
                 }).to_string());
                 out.push('\n');
                 x += step;
