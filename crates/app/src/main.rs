@@ -502,7 +502,13 @@ fn main() -> Result<()> {
                 hash
             }
             for line in batch.lines() {
-                let (ticks_text, presses_text) = line.split_once('\t').unwrap_or((line, ""));
+                let mut parts = line.split('\t');
+                let ticks_text = parts.next().unwrap_or("");
+                let presses_text = parts.next().unwrap_or("");
+                let trace_stride: u64 = parts
+                    .next()
+                    .and_then(|s| s.trim().parse().ok())
+                    .unwrap_or(0);
                 let ticks: u64 = ticks_text.trim().parse().unwrap_or(0);
                 let press_ticks: Vec<(u64, u64)> = presses_text
                     .split(',')
@@ -544,6 +550,7 @@ fn main() -> Result<()> {
                     }
                 };
                 let mut last_tick = resume_boundary;
+                let mut trace: Vec<(u64, f64, f64)> = Vec::new();
                 let mut next_checkpoint = resume_boundary + CHECKPOINT_STRIDE;
                 for tick in (resume_boundary + 1)..=ticks {
                     let jump_held = press_ticks
@@ -569,6 +576,9 @@ fn main() -> Result<()> {
                     kernel.sync_dynamic_collision(&trigger_runtime.scene, state.x, None);
                     max_abs_y = max_abs_y.max(state.y.abs());
                     last_tick = tick;
+                    if trace_stride > 0 && tick % trace_stride == 0 {
+                        trace.push((tick, state.x, state.y));
+                    }
                     if tick == next_checkpoint && !state.dead {
                         let key = (tick, presses_hash(&press_ticks, tick));
                         checkpoints.entry(key).or_insert_with(|| {
@@ -580,7 +590,7 @@ fn main() -> Result<()> {
                         break;
                     }
                 }
-                out.push_str(&serde_json::json!({
+                let mut line_out = serde_json::json!({
                     "dead": state.dead,
                     "max_abs_y": max_abs_y,
                     "final": {
@@ -591,7 +601,11 @@ fn main() -> Result<()> {
                         "on_ground": state.on_ground,
                         "upside_down": state.upside_down,
                     }
-                }).to_string());
+                });
+                if trace_stride > 0 {
+                    line_out["trace"] = serde_json::json!(trace);
+                }
+                out.push_str(&line_out.to_string());
                 out.push('\n');
             }
             print!("{}", out);
