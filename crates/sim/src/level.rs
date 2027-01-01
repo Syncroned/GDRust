@@ -695,14 +695,9 @@ impl StaticLevelCollision {
                 out.stats.imported_speed_portals += 1;
             } else if let Some(kind) = pad_kind {
                 if !dynamic_collision {
-                    let mut probe_activation = collision_box;
-                    if std::env::var("GDRT_PAD_PROBE").is_ok() {
-                        probe_activation.bottom -= 8.0;
-                        probe_activation.top += 8.0;
-                    }
                     out.pads.push(JumpPad {
                         kind,
-                        collision: probe_activation,
+                        collision: collision_box,
                     });
                 }
                 out.stats.imported_pads += 1;

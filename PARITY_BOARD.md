@@ -1422,3 +1422,16 @@ ORACLE-PROVEN: yellow pads in the real game fire with a LARGE vertical tolerance
 IMPLEMENTATION CAUTION: naive +30u inflation of pad activation boxes KILLS the player early (x1268 t977 — over-activation into hazards) — the real activation envelope is not a simple rect inflation. NEED exact oracle envelope: measure (a) vertical tolerance above pad for GROUNDED vs AIRBORNE player, (b) horizontal tolerance, (c) whether inflation applies to sides/bottom equally, (d) whether tolerance scales with pad hitbox or is constant. Probe template in /tmp/probe_pad2.js. Then implement per-mode correct activation (cube pad logic in cube.rs:217 uses outer-vs-collision overlap). ALSO: dynamic/grouped pads path (gameplay/mod.rs ~575) needs the same fix, and ORBS likely share the proximity-activation model (probe ring tolerance too — id36/84/141 mult 1.2 hints at inflation for rings: 30*1.2=36).
 
 THIS IS THE HIGHEST-VALUE ENGINE FIX AVAILABLE: fd/dash/electroman and every 2.x level with tight orb/pad sections is potentially gated on it. All five "legitimate difficulty" walls should be re-evaluated after implementing — some may evaporate.
+
+## Handoff 94 — 2027-01-01 17:45 UTC: pad envelope REFINED — no inflation needed, fd pad-route theory
+
+CRITICAL CORRECTION to handoff 93: careful envelope analysis shows pad activation in the oracle is EXACTLY player-outer-box vs pad-hitbox overlap — NO inflation. The probe boundary (fires at pad height 32, not 33) is exactly predicted by outer-box overlap: player outer top at internal 120 vs pad hitbox bottom py+88. My sim's activation model is CORRECT as-is.
+
+THE REAL FD PAD ROUTE THEORY: pad hitbox spans internal y180-184. Player riding the high blocks (bottom y188-190) passes 4-6u OVER it — never fires — CORRECT per real physics! The intended route: LAND ON THE LOWER PILLAR (top internal y180, center ride y195, bottom y180) — bottom overlaps pad 180-184 — pad auto-fires — pad arc launches across the gap. The high-block ride the search found is the WRONG ROUTE — real play must descend onto the pillar top instead. This reframes fd as route-planning again: inputs BEFORE t3756 must change so the arc lands on the pillar (lower) not the high blocks. Pad impulse physics: pad_impulse() in gameplay/mod.rs:770 (oracle-validated cross-mode already!).
+
+NEXT ACTIONS (in order):
+1. Test whether pad arc from x5055 y195 clears the window: replicate exact geometry in a fixture OR scan inputs around t3756 duration/timing altering the landing surface (the 3756:88 press controls the arc — shorter duration = lower/shorter arc = pillar landing?). Scan T/D of that press and check for pad-fire signatures (y trajectory shows launch after x5055) then survival past x5175.
+2. ORACLE probe the pad arc itself: replicate fd geometry fragment (pillar+pad+bed+hazard+platforms) in oracle fixture and verify the pad arc threads — validates the whole theory cheaply before searching inputs.
+3. If confirmed, the wall becomes a standard route-search problem: waypoint = pillar top x5055 y195, then pad does the rest.
+
+The x1268 over-activation deaths with inflation prove pads are heavily interactive in fd — when correct activation implemented, all fd physics before the wall must be revalidated (pads firing correctly may ALSO change the prefix trajectory!).
