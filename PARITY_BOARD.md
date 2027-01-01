@@ -1241,3 +1241,13 @@ Beam outcome: adjusting final press + press-10894 jointly (shifts ±40 x durs x 
   5. Modes beyond cube need their own arc models (ball flip arcs, ship thrust); cube-only v1 covers fd/gd/ea walls partially.
 - Alternative cheaper experiment documented: fitness shaping that rewards platform-top landings (on_ground events at new x positions) rather than pure max-x — attacks the same trap without full planning.
 - fd trajectory data (chain, level y = internal-90): enters lava section x4674 y86, peaks x4934 y176, descends x5141 y94, dies x5162 in trench spike bed. Correct route stays on grass platform tops visible in docs/fd_wall_section.png.
+
+## HANDOFF 76 — arc-scan route data: wall-crossing arcs exist and are mappable (2027-01-01 ~08:45 UTC)
+- gdrt arc-scan built: fabricates grounded player at scan positions, exact jump arcs through real geometry. fd lava section fragments:
+  - x4850-4880 level-y105 → land x4967-4996 level-y145
+  - x5034-5041 level-y165/180 → land x5094-5103 level-y115
+  - x5139-5160 level-y135/150/165/180 → land x5199-5242 level-y86 — CROSSES the x5162 wall
+  - x5140-5145 level-y130 → land x5200-5202 y86 — also crosses
+  - the y115 landing zone (x5094-5103) yields NO forward arcs — isolated-probe dead end; real routes chain momentum (running jumps off edges) which standstill probes miss.
+- Route-planner v1 concept PROVEN: wall-crossing arcs exist and are discoverable geometrically. Full implementation needs graph search over momentum-continuous arcs — arc-scan is the primitive.
+- NEXT implementation step: extend arc-scan with moving-start states (x-velocity, airborne entry, jump-off-edge variants) and automate the graph BFS; alternatively feed wall-crossing takeoff positions to the beam as waypoint-biased mutation targets.
