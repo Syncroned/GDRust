@@ -1484,3 +1484,21 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   verified completion versions). Beams must ALL be relaunched on the fixed binary:
   running processes carry the stale physics in memory.
 - NEXT: relaunch farm, test fd chain at the wall, rethread regressed completions.
+
+## Handoff 98 — farm rethreading on fixed physics; xs wall decoded visually
+- Fixed-physics status: cf COMPLETE x31957 (even deeper than before), bab/ju/toe
+  re-completed within minutes. 10/22 verified on fixed physics: sm bt do cy tm ed
+  (never regressed) + bab ju toe cf (rethreaded). pg/clg/cs rethreading in flight.
+- Remaining walls are pad-independent except bp (1 pad near x11642) — checked via
+  collision-dump pads count at each wall: xs/ea/hf/toe2/dl/dash/gd have zero pads
+  nearby — they are corridor/planning valleys or non-pad physics gaps.
+- xs wall x21045 DECODED VISUALLY: dense spike floor with chain-hung floating
+  slabs; spikes ALSO sit on slab tops — the intended route is inverted-ball
+  riding the slab UNDERSIDES, flipping slab-to-slab. Classic frame-precision
+  inverted ball maze. Beam cannot assemble multi-flip rhythm — needs corridor
+  grid-scan (clutterfunk-proven) adapted to ball flips, or waypoint beam with
+  targets on successive slab underside ride lines.
+- Method note: probe_full.js proves pad activation preempts solid resolution in
+  the oracle — pads fire on outer-box overlap even when entombed under thin slabs
+  (inner box never touches). This is the oracle ordering truth: activations
+  preempt resolution; impulses are never same-tick-cancelled.
