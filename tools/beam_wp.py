@@ -143,7 +143,7 @@ def batch_chunk(args):
             else:
                 out.append((x, f_['tick'], o['dead'], f_.get('mode','Cube'), 0.0, 0))
         except Exception:
-            out.append((0.0, 0, True, 'Cube'))
+            out.append((0.0, 0, True, 'Cube', 1e9, 0))
     return out
 
 def batch_results(jobs):

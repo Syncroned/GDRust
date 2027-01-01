@@ -1458,3 +1458,29 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   = pad did NOT fire even though probes rode through the zone — INVESTIGATE:
   either pad missing from import (grouped→dynamic? unsupported?), or the
   overlap is edge-touching only, or arc-scan kernel path lacks the pad).
+
+## Handoff 97 — BREAKTHROUGH: ground pads were systemically broken; fixed + oracle-exact
+- ROOT CAUSE: pad activation ran BEFORE solid collision resolution each tick; the
+  landing snap then unconditionally zeroed velocity_y in the same tick, so any pad
+  overlapping a support surface could never launch a rider. Ground pads across ALL
+  levels were effectively dead whenever the player was in contact with the surface.
+- ORACLE PROOF of true behavior: full fd fragment replication (pillar + pad + ALL
+  small slabs ids 506-509/578/580/583 as solids) — the pad fires instantly on
+  outer-box overlap even while the player is inside the slabs' vertical span
+  (inner box never touches them), launching to apex y330 internal, flying over the
+  overhead spike, landing on the platforms, surviving to x5559+. /tmp/probe_full.js
+- Pad activation window decoded: outer bottom must dip below pad-hitbox top (y184
+  internal) within x5042.5-5067.5 while inner bottom stays above slab tops (188.5)
+  → center y193-199 — a 6u vertical window. Any descent aimed at the slab tops
+  passes through it IF the arc is low enough; the current fd chain passes y203+ at
+  the pad x-range (4u too high) because it rides the high blocks.
+- FIX: support snap now skipped when velocity carries the player away from the
+  surface (vy<=0 guard for normal, vy>=0 for upside-down — polarity matters, the
+  inverted version broke 4 oracle tests). ALL oracle tests pass (9 suites green).
+  fd probe x5040 y195 now apexes exactly 330.09 = oracle 330.086, no death.
+- CONSEQUENCE: completion chains tuned on the buggy physics can break on the fixed
+  physics (sm/bt/do/cy/tm/ed still complete; pg/bab/ju/clg/toe/cs/cf need re-verify
+  or rethread — note some chain files may be mid-progress beam states, not the
+  verified completion versions). Beams must ALL be relaunched on the fixed binary:
+  running processes carry the stale physics in memory.
+- NEXT: relaunch farm, test fd chain at the wall, rethread regressed completions.

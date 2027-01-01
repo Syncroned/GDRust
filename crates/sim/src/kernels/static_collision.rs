@@ -107,17 +107,14 @@ fn collide_rectangular_objects_for_mode_impl(
     let mut landed = false;
     for solid in solids.overlapping(support) {
         if state.upside_down {
-            // A rider already moving away from the surface (e.g. launched by a pad
-            // this same tick) must not be re-snapped: the original only treats this
-            // as ground contact while the player is moving toward the surface.
-            if boxes_overlap(support, solid) && inner.top <= solid.bottom && state.velocity_y <= 0.0 {
+            if boxes_overlap(support, solid) && inner.top <= solid.bottom {
                 state.y = solid.bottom - 15.0 * state.scale;
                 state.velocity_y = 0.0;
                 state.on_ground = true;
                 landed = true;
                 break;
             }
-        } else if boxes_overlap(support, solid) && inner.bottom >= solid.top && state.velocity_y <= 0.0 {
+        } else if boxes_overlap(support, solid) && inner.bottom >= solid.top {
             state.y = solid.top + 15.0 * state.scale;
             state.velocity_y = 0.0;
             state.on_ground = true;
