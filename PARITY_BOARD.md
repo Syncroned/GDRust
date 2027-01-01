@@ -1341,3 +1341,21 @@ OPEN QUESTIONS (next segment, in order):
 3. If floor ends before x5139: the crossing arc must jump BEFORE the edge, pass the trench, land x5199+. Jump arcs cover ~130u from takeoff — edge-x + 130 >= 5199 needed. Scan T 3931-3943 jumps with LONG holds already negative — BUT correct play may need jump that starts BEFORE the hazard zone ends while staying low — impossible since jumping under hazard kills. CONTRADICTION — unless the jump fires EXACTLY at floor edge past x5128 with arc staying below y238 until x5128 — jump apex geometry: apex 63.85u at ~50 ticks — at x+65 the arc is still low early: from takeoff x5135: at x5128+ hmm.
 4. ALTERNATIVE: hold-jump buffered THROUGH the floor edge — press while grounded, keep holding — cube auto-rejumps on each landing? No — single continuous hold = one jump per landing.
 5. Possibly the route uses the y255 upper platform (beam_wp waypoints) — the platform gain requires a jump BEFORE x5037 timed to land ON it. Then ride it — but its surface y255 means player center y270 — INSIDE hazard band y253-265?? Then the upper platform CANNOT extend into the hazard zone — it must end before x5122, requiring a drop-down-then-jump sequence. Decode geometry first (solid dump) before more blind scans.
+
+## Handoff 89 — 2027-01-01 16:15 UTC: fd window geometry FULLY DECODED via long-horizon probes
+
+METHOD LESSON: arc-scan probes with ticks 8 are USELESS for ground detection (falls only ~2u in 8 ticks — looks supported). Need ticks 90: falling probes drop 50+u, supported ones stable. All prior short-probe floor data suspect.
+
+DECODED GEOMETRY (internal coords, conversion internal=level+90):
+- NO floor at y202 anywhere x5040-5140 — probes fall and die on spike bed y154. The y202 "floor" from short probes was an artifact.
+- The real run's ride at y203 x5063-5115 (trace) is on SOME surface that ends x5115-5141 — probes can't reproduce it (move triggers? or it's the top of the spike-bed block structure that probes spawn past). UNRESOLVED what exactly is ridden — but the trace proves riding y203 until ~x5115-5130 then falling.
+- FLOOR B: continuous solid ground at internal y176 (center ride ~y191) from x5150 onward through x5240+ — probes ride it alive indefinitely.
+- THE GAP: x~5130→5150 with spike bed below (spikes level y45 at x5115/5145/5175).
+- OVERHEAD HAZARD: spike id8 at x5125 LEVEL y169 (internal ~259, underside contact at player-center y238.8 proven by deaths). Jumping under it with too-high arc = death.
+- Death math: falling player at x5141 y183 is already BELOW floor-B surface+halfheight (191) — can't land, falls into bed. Landing requires reaching x5150 with center y>=191.
+
+WHY ALL SCANS FAILED: cube jump arcs are fixed-shape (hold duration irrelevant) — single-jump scan T3928-3989 exhaustive: early jumps clip hazard (y238.8 deaths at x5120-5124), late jumps fire after floor-A end (wasted, trench). The fixed arc from floor-A height y203 cannot thread: at x5125 center must be <229 but arc too high; jumping later means no ground. THEORETICAL survivable arc exists (jump x5115: at x5125 ~8 ticks in, height 15-20u, center y218-223 <229 clears; apex y266 at x5180 past hazard; land floor B x5245) but apparently no grounded timing produces it — possibly floor A ends BEFORE x5115 making even the T3931 jump marginal, or the arc numbers off.
+
+KEY UNRESOLVED: exact floor-A end x and exact hazard x-span — need solid-rect dump (route-planner step1, handoff 75). ALSO unexplored: jumps timed EARLIER (T<3928, takeoff before x5100) arcing over hazard-free airspace and descending onto floor B directly (apex hazard check needed vs elevated objects x5084-5100 y267-306 level), and the possibility the correct route uses different inputs BEFORE t3756 entirely (route-planning, not threading).
+
+NEXT SEGMENT PRIORITY: implement solid-rect dump + exact-arc graph BFS (handoff 75 spec) — blind scanning is now PROVEN exhausted on fd. The geometry data above is the planner's test case.
