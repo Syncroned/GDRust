@@ -2376,3 +2376,25 @@ small residuals) — slopes are not the completion blocker.
 - x/y memory-write teleport itself WORKS (verified: writes hold, deaths are velocity-
   buildup-through-hazards during pin gaps + hazard interception on landing, not engine
   failure). Scanner validate: y-write readback test in tools/freeze_capture.py flow.
+
+## Handoff 154 — INPUT BLOCKER SOLVED: first-run NOTICE dialog + wrong click coordinates (2027-01-02)
+
+Root cause of the long-standing input-to-gameplay blocker, fully solved:
+1. **The wine profile never persists**, so EVERY fresh boot of the game shows the
+   first-run "NOTICE — terms of use" modal dialog. This dialog swallows ALL input,
+   including all gameplay keys. It must be dismissed once per boot by clicking OK.
+2. **Never compute click coordinates from assumed scaling/letterboxing.** The game
+   renders fullscreen 2560x1920 (xwininfo: 2560x1920 at 0,0). The correct method:
+   capture the full frame and measure the target's pixel position directly with
+   numpy (color-cluster centroid). The notice OK button measures at ~(1303,1386).
+3. python-xlib XTest input (warp_pointer + fake_input ButtonPress/Release, and
+   KeyPress/Release with keysym_to_keycode(XK_space)) reaches the game perfectly —
+   verified: cube jumps mid-air on space hold; menu clicks navigate correctly.
+
+With the dialog dismissed, space-hold produces visible jumps. This unblocks:
+- natural-replay capture (color-valid deep references)
+- END-TO-END PHYSICS VALIDATION: replaying the validated sm_chain_full.json
+  (70 presses) in the real binary — completion = strictest possible physics parity
+  proof; death location = precise divergence localization.
+
+Working input primitives live in tools/replay_probe.py (xtest-based).
