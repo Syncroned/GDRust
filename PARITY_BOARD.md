@@ -1952,3 +1952,26 @@ implies the same ~77u lookahead — consistent.
 Player rotation accumulation anomaly spotted: sim rotation 2970deg at x4500 —
 not snapping to 90deg multiples on landing in some cases (or continuous grinding
 on platforms). Related to the parked rotation-snap mismatch.
+
+## Handoff 126 — legacy color trigger investigation deep-dive (inconclusive, precise state)
+
+Established facts:
+- Legacy ids 29/30 ARE parsed and executed by the sim trigger system already
+  (scene.rs: 29→channel 1000 bg, 30→1001 ground, rgb keys 7/8/9, duration key 10
+  in seconds). SM has 7 zone transitions: x7365 (dark), x7965 (red-pink), x12555,
+  x15345, x22965, x24135 — matching real SM zone structure.
+- The x135 initial pair duration=10s: blue→purple tween completes ~x3250;
+  x4500 real capture purple brightness consistent with FULL target (158,3,255)
+  × 0.5 texture gray = (79,1,127) vs measured real mean (75,1,120). REAL IS
+  CONSISTENT WITH CORRECT COMPLETE TWEEN.
+- Sim at same position renders (45,1,72) — implying effective target ~(90,2,144)
+  instead of (158,3,255) — 57% of correct. NOT explained by tween timing (should
+  be complete by tick 3465 regardless of activation nuance). NOT a global
+  brightness factor (x722 zone ratio is ~0.95).
+- Suspects: (a) something re-fires/re-mixes the channel after the tween
+  completes, (b) the from-state of the tween is wrong (starts from a darker
+  color and the tween implementation lands short), (c) channel copy/hsv state
+  interference, (d) the initial x135 trigger ordering vs header channel setup.
+- NEXT ACTION: add color-channel introspection to render-level json output
+  (scene.color_channels at capture tick), compare against theoretical, then
+  trace the tween lifecycle for channel 1000 across ticks 100-3465.
