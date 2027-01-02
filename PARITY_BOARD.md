@@ -2042,3 +2042,13 @@ or (b) the object color channel state itself is wrong at depth. NEXT ACTION:
 determine the true object-color channel for legacy levels (probably channel 1
 or a legacy obj channel with its own trigger lineage), verify against the black
 block bodies in the same frames — blocks are also black-bodied in real.
+
+## Handoff 131 — all five deep pairs validated after bg anchor fix
+
+Median abs diff per pair (player-mismatch zones inflate means): x4500 3.3,
+x5500 3.7, x6500 1.3, x7800 1.7, x8800 1.7. Static-world parity at depth is
+essentially here. Remaining mean contributions: player rotation/position
+instrument mismatch, hollow-spike interiors (handoff 130), mosaic micro-edges.
+Farm note: 5 dead beams relaunched with chains preserved (xstep, hexagon-force,
+toe2, blast-processing, electroman) — 25 workers active on the 9 incomplete
+levels.
