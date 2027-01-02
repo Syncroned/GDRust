@@ -1910,3 +1910,23 @@ to Ship|Ufo|Wave|Swing. x722 pair diff: mean 5.5 median 0.7.
 cube is snapped to 180° while real sits at 0°. Both landed from the same jump;
 the divergence lives in accumulated airborne rotation (rate or airtime), not the
 snap itself. Needs a rotation-rate measurement against the frozen binary.
+
+## Handoff 124 — entire animation system was silently dead (root cause fixed)
+
+**Root cause**: `assets/animations.json` carried a `_comment` metadata key; the
+loader deserialized into `HashMap<i32, ObjectAnimation>`, so the non-numeric key
+failed the WHOLE file and `unwrap_or_default()` silently yielded an empty table —
+every animated object in every level rendered static. Loader now tolerates
+non-numeric keys per-entry. Validated: fingerdash tick-100 vs tick-124 renders now
+show 5914 strongly-changed pixels localized exactly to the lava/fire/animated
+regions (previously zero). 135 animated object types (fire wisps, lava surface,
+water, smoke, lightning, fireballs, gj22 pixel-art anims) now frame-cycle.
+
+**Data fixes in the same pass**: regenerated degenerate animation entries from the
+sheet frame families themselves (lava_top was a single-frame delay-1.0 stub);
+normalized delays >0.5s to 0.1s. Frame delays are approximate pending capture
+validation — the correct families/counts/looping are now right.
+
+**Also validated this segment**: saw/blade continuous spin was already wired
+(360deg/s — rate unverified, flagged in code); x722 spike+glow band visually
+matched (real glow textures in GJ_GameSheetGlow-hd load correctly).

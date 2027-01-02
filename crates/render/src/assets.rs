@@ -456,7 +456,18 @@ pub fn load_object_animations(
 ) -> Result<HashMap<i32, ObjectAnimation>> {
     let text =
         std::fs::read_to_string(path).map_err(|error| RenderError::Asset(error.to_string()))?;
-    serde_json::from_str(&text).map_err(|error| RenderError::Asset(error.to_string()))
+    // Tolerate non-numeric metadata keys (e.g. `_comment`): one bad key must not
+    // silently disable every animation in the table.
+    let raw: HashMap<String, serde_json::Value> =
+        serde_json::from_str(&text).map_err(|error| RenderError::Asset(error.to_string()))?;
+    Ok(raw
+        .into_iter()
+        .filter_map(|(key, value)| {
+            key.parse::<i32>()
+                .ok()
+                .and_then(|id| serde_json::from_value(value).ok().map(|v| (id, v)))
+        })
+        .collect())
 }
 
 #[derive(Debug)]
