@@ -2082,3 +2082,14 @@ block outlines glowing. Residuals: halo hue slightly magenta vs real violet
 (tint-channel question for glow), the big right-side column edge-glow missing
 (object identity unresolved), tile-edge micro-alignment noise dominating the
 mean metric. x722 unchanged (no regression).
+
+## Handoff 134 — modern-level visual audit (fingerdash x5200)
+
+Fireball chains now render with correct fire/lava colors and animated lightning
+sparks (animation system fix verified in situ); lava, crystal blocks, grass tops
+plausible. Open: gradient-circle decorations (ids 1011/1012) render solid white
+— instances override to custom channels (133/217/49/...) whose runtime states
+are unverifiable without modern-level reference captures. REFERENCE-GAP is now
+the limiting factor for modern-level visual parity: wine profile has only SM
+unlocked. Options documented: youtube frame extraction for deadlocked/fingerdash
+references, or memory-write level unlock in wine (risky).
