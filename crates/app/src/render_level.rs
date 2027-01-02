@@ -1171,6 +1171,10 @@ if let Some(ground_image) = ground_image {
     // underground texture repeats in full rows below the surface row, which a
     // single-row strip cannot cover when the camera looks deep.
     let row_first = ((view_bottom - 90.0) / 128.0).floor() as i32 - 1;
+    let ground_y_off = std::env::var("GDRT_GROUND_YOFF")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(0.0);
     for index in first..=last {
         for row in row_first..=0 {
             instances.insert(
@@ -1178,7 +1182,7 @@ if let Some(ground_image) = ground_image {
                 SpriteInstance {
                     texture: ground_texture,
                     center_x: index as f32 * 128.0 + 64.0,
-                    center_y: 26.0 + row as f32 * 128.0,
+                    center_y: 26.0 + ground_y_off + row as f32 * 128.0,
                     width: 128.0,
                     height: 128.0,
                     rotation_degrees: 0.0,
