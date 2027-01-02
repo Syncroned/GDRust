@@ -2486,3 +2486,18 @@ Decisive measurements narrowing the ship-riding divergence:
   (PlayerObject rect setup), or direct empirical ceiling-snap measurement.
   Validation endgame once implemented: rethread SM chain on corrected physics,
   replay in real binary — completion = end-to-end proof regardless of mechanism.
+
+## Handoff 158 — ship riding VISUALLY CONFIRMED low — not a visual-offset artifact (2027-01-02)
+
+Captured the real binary mid-ship-slide at x8402 (memory y96.0) — zoomed inspection:
+the ship sprite sits perfectly flush on the ground line, NOT sunk into it. Since the
+memory position reads 96 while the ship bottom visibly rests at the surface (top 90),
+the ship's collision rect genuinely extends only ~6u below center in the real binary —
+the oracle's centered 30x30 rect (resting +15) is wrong for ship mode. Evidence
+synthesis: (1) memory riding y96 replicated 5+ times; (2) visual flushness — rules
+out the visual-node-offset null hypothesis; (3) oracle rect query returns generic
+30x30 — the translation likely misses a mode-specific rect override. Implementation
+direction: ship collision rect shifted/reduced so bottom = center-6 (candidates:
+30-tall shifted to [-6,+24], or shorter height — indistinguishable from floor data
+alone; the deadly-box interaction needs care). Then rethread chains on corrected
+physics and re-validate by real-binary replay.
