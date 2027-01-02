@@ -1478,8 +1478,10 @@ if let Some(texture) = square_texture {
         let px = camera_center_x - view_width * 0.5 + ((hx * view_width + drift_x) % view_width);
         let py = camera_center_y - view_height * 0.5 + hy * view_height
             + (ticks as f32 * 0.008 * hp).sin() * 8.0;
-        let twinkle = 0.55 + 0.45 * (ticks as f32 * 0.06 + hp * 20.0).sin();
-        let size = 1.6 + hs * 1.8;
+        let twinkle = 0.75 + 0.25 * (ticks as f32 * 0.06 + hp * 20.0).sin();
+        // Frozen-capture comparison (x8800): real motes are bright saturated
+        // yellow squares ~3-5u, clearly visible — dim pinkish dots read wrong.
+        let size = 2.6 + hs * 2.4;
         instances.push(SpriteInstance {
             texture,
             center_x: px,
@@ -1490,7 +1492,7 @@ if let Some(texture) = square_texture {
             rotation_delta_degrees: 0.0,
             flip_x: false,
             flip_y: false,
-            tint: [1.0, 1.0, 0.55, 0.75 * twinkle],
+            tint: [1.0, 1.0, 0.35, 0.95 * twinkle],
             screen_space: false,
             additive: true,
         });

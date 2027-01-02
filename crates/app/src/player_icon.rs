@@ -88,7 +88,8 @@ pub fn insert_player_icon(
         instances.insert((insertion + inserted).min(instances.len()), SpriteInstance {
             texture,
             center_x: state.x as f32,
-            center_y: state.y as f32 + if state.upside_down { -y_offset } else { y_offset },
+            // Render space is level space +90 on y (same conversion as objects).
+            center_y: state.y as f32 + 90.0 + if state.upside_down { -y_offset } else { y_offset },
             width: frame.width() as f32 * 0.5 * part_scale,
             height: frame.height() as f32 * 0.5 * part_scale,
             rotation_degrees: state.rotation,
