@@ -1975,3 +1975,21 @@ Established facts:
 - NEXT ACTION: add color-channel introspection to render-level json output
   (scene.color_channels at capture tick), compare against theoretical, then
   trace the tween lifecycle for channel 1000 across ticks 100-3465.
+
+## Handoff 127 — bg brightness divergence isolated to texture compositing
+
+Decisive progress: sim trigger system produces the CORRECT channel state —
+channel 1000 at x4500 tick 3465 = (0.62,0.012,1.0) = exactly (158,3,255), the
+legacy trigger target. The bug is purely in background texture compositing.
+Measured on the x4500 pair: real/sim brightness ratio median 1.64 (p10-90:
+1.39-2.0) across the bg region; mosaic cross-correlation 0.41 at zero shift vs
+0.49 best — rough alignment but imperfect pattern match. Texture file mean
+brightness 0.54 median 0.58 — real end state consistent with straight multiply;
+sim is uniformly ~1.6x too dark in this zone. x722 zone matched per-channel —
+so the factor is zone/state-dependent, not global. Suspects: (a) the color
+channels rgba tuple includes opacity in w — check whether tint alpha or blend
+state changes multiplicative behavior for tweened channels vs initial ones,
+(b) legacy `blend` flag semantics (id29/30 key 11) altering compositing,
+(c) double-application of channel multiplication for tweened states.
+New tool: render-level json now outputs `color_channels` — full channel state
+at capture tick for direct comparison.
