@@ -2638,3 +2638,23 @@ tint bug — sky colors verified within 1.5 units/channel when states match).
 - CRITICAL decode: render coordinates are level_y + 90 internally — the --camera-y flag is in render space. All manual python level-data queries use LEVEL space. Plank id40 at level-y113 renders at 204. This resolved the position-confusion rabbit hole.
 - UNRESOLVED: the ball sprite renders as a green circle with two dark dots regardless of rgb override — NOT the d_ball_01 texture appearance (verified texture is plain white circle in both hd and uhd sheets). The green circle persists at each id17 position even with ball sprite removed — possibly a pre-existing artifact of how id17 or a co-located object renders. Needs fresh investigation with isolate-render debugging.
 - PARKED: object.json id17 reverted to committed rod-only state pending the green-circle mystery.
+
+## handoff 167 (session 375d2d1c, 2027-01-02)
+- id15/16 rewritten as chain-ball composites matching validated id17 geometry
+  (rod_01 42u / rod_02 26.5u + solid yellow ball 17.5u hanging below rod end,
+  fixed compromise yellow). Face-cap/green-pin theory dropped. Committed.
+  PENDING VALIDATION: no frozen captures cover id15/16 positions yet
+  (x1515/1635/1755/7095/8415/8535 in SM) — need captures once replay input
+  is reliable again.
+- x2000 regression after id15/16 change: mean 6.5 median 0.7 — clean.
+- x3000 capture analyzed: structure/tiles pixel-exact; residual = real-only
+  player + jump-phase noise. No new object-class errors found.
+- cf wall decoded visually: descending saw-blade STAIRCASE corridor starting
+  ~x17000 — ship must drop step-by-step between ceiling and floor saws.
+  Uniform 70-tick tap chains can't produce the needed descent profile.
+  Waypoint beam launched: WP_X="17120,330;17240,300;17380,265" grinding.
+- Farm iteration caps: electroman and blast-processing mutation beams hit
+  iter500 caps at walls x9639/x11642 — wp variants still grinding.
+- Replay input VERIFIED WORKING (space reaches game, attempt counter
+  increments) — but position-triggered first-press mistimes and runs die at
+  x505. XTest injection path fine; calibration of press positions suspect.
