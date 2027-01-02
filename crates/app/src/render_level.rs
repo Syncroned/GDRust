@@ -842,8 +842,8 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
             .or_insert_with(|| renderer.upload_sprite(frame));
         let composed_flip_x = object_flip_x ^ part.flip_x;
         let composed_flip_y = object_flip_y ^ part.flip_y;
-        let placement_off_x = if composed_flip_x { -part.off[0] } else { part.off[0] };
-        let placement_off_y = if composed_flip_y { -part.off[1] } else { part.off[1] };
+        let placement_off_x = 0.0_f32;
+        let placement_off_y = 0.0_f32;
         let local_center_x =
             (part.x + placement_off_x + part.w * 0.5) * object_scale_x;
         let local_center_y =
