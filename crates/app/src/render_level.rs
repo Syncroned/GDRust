@@ -996,14 +996,15 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         );
                     }
                     if part.role == "base" && part.texture_name.starts_with("spike_") {
-                        // Spike interiors are opaque black in the texture itself (alpha 255
-                        // in the upper interior, gradient fading toward the base); the real
-                        // game composites them unmodified. An earlier 0.55 factor here was a
-                        // misdiagnosis and washed the interiors out against bright ground.
+                        // Frozen real-2.2091 frame measurements (x722/x4500 pairs): the
+                        // real game renders spike base sprites at ~0.5 effective opacity —
+                        // interiors measure exactly bg*0.5 uniform, apex edges reach only
+                        // ~239 even before glow. A uniform 0.5 object alpha plus the
+                        // additive glow sprite reproduces both exactly.
                         tint[3] *= std::env::var("GDRT_BASE_ALPHA")
                             .ok()
                             .and_then(|v| v.parse::<f32>().ok())
-                            .unwrap_or(1.0);
+                            .unwrap_or(0.5);
                     }
                     if part.role == "glow" {
                         // gdplayer-reference semantics: the additive glow sprite renders
