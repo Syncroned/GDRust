@@ -1880,3 +1880,18 @@ INFRA NOTES:
   not the beams themselves. beamctl stop does NOT kill gdrt children — kill them by exact pid.
 - Game navigation coords (2560x1920 capture): terms OK (1280,1356); menu editor hammer (1867,914);
   CREATE tile (415,525); My Levels NEW (2395,1755); back arrow (127,122).
+
+## Handoff 122 — floor-line additive experiment measured and rejected
+
+Measured hypothesis: real floor line as additive blend fits core rows (α≈0.55
+reproduces the blue-white cast over blue bg). Implemented + measured on the x722
+pair: core rows unchanged in error magnitude (~18-19 units either way) while the
+lower band rows regressed badly (sim 223-231 vs real 146, was 187-196 — the band
+needs row-falloff the uniform 250-white texture does not provide). REVERTED to
+non-additive. The real line structure (3 bright rows 203/196/250 + 5 dim rows
+146/143/238 + underground 17/14/189 vs sim's uniform fill 39/36/203) is now
+precisely characterized for a future textured-profile implementation: the band
+falloff is not in the texture rows (all uniform 250 alpha-255), so the original
+must composite additional geometry (ground-edge tiles) or sample the line strip
+with a shader/alpha ramp. Underground fill brightness error (+22 units) quantified
+as the larger constant error term across every frame's lower half.
