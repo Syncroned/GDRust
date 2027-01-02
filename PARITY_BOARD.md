@@ -1851,3 +1851,32 @@ KEY FACTS:
 - gdrweb contentWidth/contentHeight are GD units directly (ring 30x30 validated).
 - The fire-sheet beasts render via skeletal animation; the static sprite entries in object.json
   are only the base pose parts.
+
+## Handoff 120 — savefile format cracked; level-injection unlock CLOSE but parked (2027-01-02)
+
+DONE:
+- **CCLocalLevels.dat format fully decoded** (`tools/` injector at /tmp/gdinject, source copy
+  `tools/gdinject_main.rs`): XOR each byte 0x0B → base64url → gzip → plist XML. Encode/decode
+  round-trips verified. Structure: `<k>LLM_01</k><d>` level array with `k_0..k_N` entries,
+  `LLM_02` = binary version (51 for 2.2091), `LLM_03` = lists.
+- **Editor crash root-caused**: entering CREATE/My Levels crashes the game ONLY when malformed
+  injected levels are present (120TB anon mmap = corrupt length parse). With a clean empty store
+  the editor opens fine. Also: the first-run terms dialog must be accepted once per launch
+  (CCGameManager.dat is never written because the game never exits cleanly).
+- **gdlib (`/home/ubuntu/repos/gdlib`) is a complete Rust savefile library** — from_gmd, add_level,
+  serialise, encrypt_savefile_str. boomlings.dev key reference mirrored in its docs.
+- Established: k50 (binary version) MUST be 51 or GD ignores the level data entirely
+  (with k50=0 levels don't even appear). With k50=51 + is_editable, the game crashes entering
+  My Levels — meaning it now PARSES the injected k4 but chokes on it. Leading theory: the inner
+  level-string encoding inside savefiles differs from .gmd files (standard base64 vs urlsafe, or
+  compression difference), OR required editor-state keys are missing (camera/kCEK game version).
+  NEXT ATTEMPT: diff a real game-written entry — create+save a level in-game, let the game write
+  the dat on clean exit (quit via menu X, don't kill), decode, compare byte-for-byte.
+- gdinject currently injects all 22 official levels with correct k50/k21/k13 flags; one command
+  from unlocking real-GD captures of every level once the k4 encoding mismatch is solved.
+
+INFRA NOTES:
+- gdrt batch-sim workers balloon to 8GB RSS each — they were the memory hogs starving wine,
+  not the beams themselves. beamctl stop does NOT kill gdrt children — kill them by exact pid.
+- Game navigation coords (2560x1920 capture): terms OK (1280,1356); menu editor hammer (1867,914);
+  CREATE tile (415,525); My Levels NEW (2395,1755); back arrow (127,122).
