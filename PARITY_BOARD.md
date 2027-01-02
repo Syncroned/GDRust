@@ -2578,3 +2578,25 @@ and proven against the real binary:
 - Sky texture comparison at x620 (same color state or not): tile interior radial
   gradients and grid-line structure present in both — texture model fundamentally
   right; remaining difference was the color state.
+
+## Handoff 163 — natural-play capture set + bg phase fix + x6500 spike-glow overdraw (2027-01-02)
+
+- tools/replay_freeze.py: chain replay with freeze-at-x captures — natural play means
+  all triggers fire, giving color-correct references at any depth. Captured x2000,
+  x3000, x4500, x6500, x8800 in one lucky run (died at x9409 — the physics death).
+- bg mosaic phase recalibrated: +9.75 → +63.05 constant (residual 284px→2px at cam-x
+  2076). The earlier constant came from a misaligned pair.
+- Camera-y derivation: camera_y = ground_line_world_y - (960 - line_row)/5.333 —
+  measured from the capture itself, no deadzone model needed where a ground line is
+  visible. At x6500 player_y222 → cam 209.45.
+- Comparison state (shift-aligned, masked): x2000 mean6.2/med0.67, x3000 9.6/1.0,
+  x4500 12.0/1.0, x6500 13.6/0.33, x8800 23.7/12.7 (ship corridor — needs cam model
+  for ship mode). Most of the frame pixel-exact at good positions.
+- OPEN object-level diffs found by the panels:
+  * spike glow overdraws interiors bright-pink at x6500 while real keeps black
+    interiors (glow sprite coverage/intensity vs real edge-glow profile)
+  * plank (id40) white outline glow thinner in sim than real
+  * rod (id17) hanging decorations + small dot decorations under platforms missing/dim
+  * yellow orbs/dots near ship-corridor grid portals missing at x8800
+- cf wall decoded: ceiling-saw corridor kills ceiling-sliding ship — precision descent
+  timing, not physics. Beams grinding on corrected physics.
