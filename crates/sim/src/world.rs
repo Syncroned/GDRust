@@ -71,12 +71,17 @@ pub fn player_outer_box_scaled(x: f64, y: f64, scale: f64) -> SolidBox {
 }
 
 pub fn player_mode_outer_box_scaled(x: f64, y: f64, scale: f64, mode: crate::GameMode) -> SolidBox {
-    let size = match mode {
-        crate::GameMode::Wave => 10.0,
-        crate::GameMode::Spider => 27.0,
-        _ => 30.0,
-    } * scale;
-    SolidBox::from_internal_center(x, y, size, size)
+    let (width, height) = match mode {
+        crate::GameMode::Wave => (10.0, 10.0),
+        crate::GameMode::Spider => (27.0, 27.0),
+        // Real-binary measurement (2.2091 memory trace + visual capture, PARITY_BOARD
+        // handoffs 156-158): the ship rides flat ground at center+6 and ceiling-pins
+        // symmetrically — its collision rect is 30 wide but only ~12 tall, unlike the
+        // cube's 30x30. The machine-translated oracle's generic 30x30 rect is wrong here.
+        crate::GameMode::Ship => (30.0, 12.0),
+        _ => (30.0, 30.0),
+    };
+    SolidBox::from_internal_center(x, y, width * scale, height * scale)
 }
 
 pub fn player_inner_box(x: f64, y: f64) -> SolidBox {

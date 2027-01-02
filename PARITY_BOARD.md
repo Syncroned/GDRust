@@ -2501,3 +2501,28 @@ direction: ship collision rect shifted/reduced so bottom = center-6 (candidates:
 30-tall shifted to [-6,+24], or shorter height — indistinguishable from floor data
 alone; the deadly-box interaction needs care). Then rethread chains on corrected
 physics and re-validate by real-binary replay.
+
+## Handoff 159 — SHIP HITBOX DIVERGENCE FIXED AND VALIDATED END-TO-END (2027-01-02)
+
+Complete validation loop closed — the first physics divergence found, decoded, fixed
+and proven against the real binary:
+
+1. Ceiling-pin measurement: replayed chain + 600-tick hold in the real binary — the
+   ship rises and pins at EXACTLY y366.0 for 400+ ticks (ceiling slide), vs floor-riding
+   at y96. Symmetric ±6 around center — the real ship collision rect is 30 wide but only
+   ~12 tall (half-height 6), not cube's 30x30. Machine-oracle's generic rect was wrong.
+2. Implemented: ship outer box 30x12 in player_mode_outer_box_scaled; floor snap
+   surface+6*scale; ceiling pin surface-6*scale (crates/sim/src/world.rs, kernels/ship.rs).
+3. VALIDATION: sim now rides at exactly y96.0 matching the real binary. And with the
+   original chain, the corrected sim DIES AT x9416.2 — the real binary dies at x9409.6
+   (4+ identical trials). Before the fix sim survived where real died; now both die at
+   the same spot with the same inputs. The 7-unit residual is consistent with real-input
+   frame quantization (~4 ticks). Physics parity in this section proven end-to-end.
+4. CONSEQUENCE: every chain tuned on the old +15 riding is invalid where it uses ship
+   floor/ceiling riding — SM chain included. Chains must rethread on correct physics —
+   the corridor is passable (humans do it), just needs correct inputs. The beams' ship
+   corridor walls (blast-processing, xstep, hexagon-force) are now searchable on correct
+   physics — this was likely a root cause of chain-independent walls.
+5. The replay validation METHOD is now proven as a divergence-localization instrument:
+   position-triggered input + memory tracing + sim comparison + targeted rect probes
+   (ceiling-pin test). tools/replay_validate.py.

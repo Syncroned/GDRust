@@ -1,6 +1,6 @@
 use crate::kernels::static_collision::destroy_breakable_side_contacts;
 use crate::world::{
-    CollisionList, HazardObject, boxes_overlap, player_inner_box, player_outer_box,
+    CollisionList, HazardObject, boxes_overlap, player_inner_box, player_mode_outer_box_scaled,
 };
 use crate::{GameMode, InputState, PhysicsKernel, PlatformerMotion, PlayerState};
 
@@ -171,8 +171,8 @@ impl PhysicsKernel for ShipKernel {
         state.y = ((state.y as f32) + dy) as f64;
 
         state.on_ground = false;
-        let floor_center_y = self.floor_center_y - 15.0 * (1.0 - state.scale);
-        let ceiling_center_y = self.ceiling_center_y + 15.0 * (1.0 - state.scale);
+        let floor_center_y = self.floor_center_y - 15.0 + 6.0 * state.scale;  // ship rest = surface + 6*scale
+        let ceiling_center_y = self.ceiling_center_y + 15.0 - 6.0 * state.scale;  // ship ceiling pin = surface - 6*scale
         if state.velocity_y <= 0.0 && state.y <= floor_center_y {
             state.y = floor_center_y;
             state.on_ground = true;
@@ -192,7 +192,7 @@ impl ShipKernel {
         if state.dead || (self.solids.is_empty() && self.hazards.is_empty()) {
             return;
         }
-        let outer = player_outer_box(state.x, state.y);
+        let outer = player_mode_outer_box_scaled(state.x, state.y, state.scale, crate::GameMode::Ship);
         for hazard in self.hazards.overlapping(outer) {
             if hazard.intersects_player_outer(outer) {
                 state.dead = true;
@@ -204,7 +204,7 @@ impl ShipKernel {
         let mut landed = false;
         for solid in self.solids.overlapping(outer) {
             if boxes_overlap(outer, solid) && inner.bottom >= solid.top && state.velocity_y <= 0.0 {
-                state.y = solid.top + 15.0 * state.scale;
+                state.y = solid.top + 6.0 * state.scale;  // real-binary ship riding half-height — handoff 156-158
                 state.velocity_y = 0.0;
                 state.on_ground = true;
                 self.solid_contact_latched = true;
