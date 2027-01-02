@@ -936,10 +936,19 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
         let composed_flip_y = object_flip_y ^ part.flip_y;
         let placement_off_x = 0.0_f32;
         let placement_off_y = 0.0_f32;
-        let local_center_x =
+        let mut local_center_x =
             (part.x + placement_off_x + part.w * 0.5) * object_scale_x;
-        let local_center_y =
+        let mut local_center_y =
             (part.y + placement_off_y + part.h * 0.5) * object_scale_y;
+        // Object flips mirror the whole composite, child positions included
+        // (validated: flipY chain-ball decorations hang downward — the authored
+        // assembly is upside-down). Centered single sprites are unaffected.
+        if object_flip_x {
+            local_center_x = -local_center_x;
+        }
+        if object_flip_y {
+            local_center_y = -local_center_y;
+        }
         let x_axis_angle = -object_rotation.to_radians();
         let y_axis_angle = -(object_rotation + object.rotation_delta_degrees()).to_radians();
         let rotated_center_x = local_center_x * x_axis_angle.cos()
