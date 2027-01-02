@@ -1771,3 +1771,20 @@ replay or manual-ish deeper capture for object variety.
 - SM decoded fully (2291 objects): ids 29/30 are legacy bg/ground color
   triggers at x135/7365/7965/12555/15345/22965/24135 — matches the known zone
   structure. No id-899 triggers in the entire level.
+
+## Handoff 117 — deep capture infrastructure + tick/speed corrections
+
+- Real forward speed 311.58u/s (was analyzed as 308). tick = (x-15)/311.58*240.
+- --camera-y flag added: real camera center = derived from frozen-frame player
+  row + memory-read player y. Measured: cam 293 at x4500 (player y285), cam 266
+  at x7800 (player y225) — deadzone varies, always derive per capture.
+- Composition trigger activation now follows ideal player timeline — in-flight
+  tweens render their true intermediate state. x7800 sky now matches within 3.
+- bg mosaic: GL_MIRRORED_REPEAT both axes — flip_x index%2 added.
+- Deep capture method: /tmp/freeze_deep3.py via /tmp/freeze_loop3.sh, needs
+  beamctl stop (CPU relief) or inputs starve. Captures in /tmp/deepy_*.png.
+- Current diffs: x722 17.1, x7800 41.7, x4500 86.6 (route-desync contaminated;
+  camera-y flag enables static-world comparison regardless).
+- OPEN: spike-tip cyan tint anomaly (200,255,255 real vs 248,255,215 sim —
+  channel 1004 objects; block borders pure white in both — contradiction
+  unresolved); mosaic internal edges; mid-zone structure shading at x7800.
