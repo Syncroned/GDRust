@@ -939,10 +939,14 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         );
                     }
                     if part.role == "base" && part.texture_name.starts_with("spike_") {
+                        // Spike interiors are opaque black in the texture itself (alpha 255
+                        // in the upper interior, gradient fading toward the base); the real
+                        // game composites them unmodified. An earlier 0.55 factor here was a
+                        // misdiagnosis and washed the interiors out against bright ground.
                         tint[3] *= std::env::var("GDRT_BASE_ALPHA")
                             .ok()
                             .and_then(|v| v.parse::<f32>().ok())
-                            .unwrap_or(0.55);
+                            .unwrap_or(1.0);
                     }
                     if part.role == "glow" {
                         let la = std::env::var("GDRT_GLOW_ALPHA")

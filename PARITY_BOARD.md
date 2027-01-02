@@ -2052,3 +2052,18 @@ instrument mismatch, hollow-spike interiors (handoff 130), mosaic micro-edges.
 Farm note: 5 dead beams relaunched with chains preserved (xstep, hexagon-force,
 toe2, blast-processing, electroman) — 25 workers active on the 9 incomplete
 levels.
+
+## Handoff 132 — spike alpha mystery SOLVED: it was my own 0.55 hack
+
+Exhaustive texture archaeology proved the uhd/hd spike texture itself is opaque
+black in the upper interior (alpha 255, rgb 0) with an alpha gradient fading
+toward the base — the real game composites it unmodified, yielding black
+interiors + white-hot opaque edges exactly as captured. The washed purple
+interiors in sim were caused by the GDRT_BASE_ALPHA 0.55 default hack added
+during the earlier misanalysis of the first (misaligned) negative test. Removed
+(default now 1.0). Result: x4500 spike interiors black, edges white-hot, zones
+visually near-identical; x722 unchanged (mean 5.6 median 0.7 — no regression).
+KEY LESSON recorded: negative-test comparisons must be pixel-aligned before
+deriving compositing conclusions; hacks derived from misaligned diffs
+themselves become the next layer of diff. Remaining spike-zone deltas: real
+additive halo slightly wider/stronger (glow parameters), right-column edge glow.
