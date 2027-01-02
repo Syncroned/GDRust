@@ -1205,6 +1205,7 @@ if let Some(texture) = square_texture {
         );
     }
 }
+let mut streak_sprites: Vec<SpriteInstance> = Vec::new();
 if trail_history.len() > 2 {
     if let Ok(streak_image) = image::open(assets.join("streak_01_001.png")) {
         let streak_rgba = streak_image.to_rgba8();
@@ -1225,7 +1226,7 @@ if trail_history.len() > 2 {
                 continue;
             }
             let angle = dy.atan2(dx).to_degrees();
-            instances.push(SpriteInstance {
+            streak_sprites.push(SpriteInstance {
                 texture: streak_tex,
                 center_x: (x0 + x1) * 0.5,
                 center_y: (y0 + y1) * 0.5,
@@ -1319,6 +1320,14 @@ if trigger_runtime.player_visible && !player_state.dead {
         let environment_instance_count = instances.len() - object_instance_count;
         let player_layer = (environment_instance_count + player_insertion + player_index * 8)
             .min(instances.len());
+        // The motion streak belongs behind the player icon: inserting it at the same
+        // layer before the icon keeps the additive ribbon out of the cube interior.
+        if player_index == 0 && !streak_sprites.is_empty() {
+            let streak_layer = player_layer.min(instances.len());
+            for (offset, sprite) in streak_sprites.drain(..).enumerate() {
+                instances.insert((streak_layer + offset).min(instances.len()), sprite);
+            }
+        }
         crate::player_icon::insert_player_icon(
             &mut instances,
             &mut |_name, frame| renderer.upload_sprite(frame),
