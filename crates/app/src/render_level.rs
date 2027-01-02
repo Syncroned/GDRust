@@ -473,7 +473,9 @@ for tick in 1..=ticks {
             GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
         );
         emitter.active = player_state.on_ground && !player_state.dead && !flying;
-        let primary = strong_color([0.0, 0.85, 1.0]);
+        // Ground-drag particles measure near-white in live captures
+        // ((255,255,228) brightest), not the secondary icon color.
+        let primary = strong_color([1.0, 1.0, 0.9]);
         emitter.spec.start_color = [primary[0], primary[1], primary[2], 1.0];
         let scale = player_state.scale as f32;
         let vertical_offset = (if player_state.upside_down { 13.0 } else { -13.0 }) * scale;
