@@ -1096,14 +1096,14 @@ if let Some(background_image) = background_image {
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
     // Vertical anchoring measured against frozen 2.2091 captures: the mosaic
-    // does NOT scroll with camera-y — it is fixed to the screen vertically.
-    // Proof: at camera-y 293 (x4500 pair) aligning the render needs a vertical
-    // shift of ~100-110u, matching the 113u camera delta from the default
-    // height exactly; at the default height no shift is needed.
+    // scrolls vertically at parallax 0.9 (same as horizontal), not fully
+    // screen-fixed. Proof: at camera-y 293 (x4500 pair) the sim's full-scroll
+    // anchor overshoots by 11.4u = exactly 0.1x the 113u camera delta; at
+    // camera-y 320 same analysis. At the default height no correction appears.
     let view_bottom = camera_center_y - view_height * 0.5;
     let row_first = (view_bottom / tile_size).floor() as i32 - 1;
     let row_last = ((view_bottom + view_height) / tile_size).ceil() as i32 + 1;
-    let vertical_anchor = camera_center_y - 180.0;
+    let vertical_anchor = (camera_center_y - 180.0) * 0.9;
     for row in row_first..=row_last {
         for index in first..=last {
             background_layer_count += 1;

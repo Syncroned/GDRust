@@ -2268,3 +2268,13 @@ coords in BOTH frames. True remaining systematics at x4500: (a) bg sky vertical
 gradient phase — row-dependent differences 15-27 units, the screen-fixed bg
 ramp alignment is slightly off; (b) glow halo width/intensity too wide/pink;
 (c) player position noise. The block-class compositing is NOT broken.
+
+## Handoff 147 — bg vertical parallax 0.9 shipped: x4500 median diff → 0.0
+
+The bg mosaic scrolls vertically at parallax 0.9 (same as horizontal), not
+fully screen-fixed. Measured via gradient cross-correlation: sim full-scroll
+overshot exactly 0.1x the camera delta. Validated: x4500 mean 14.56→12.61,
+median 3.33→0.0 (half the frame pixel-exact); x5500 median 3.33→1.0; x722
+unchanged (no regression — reference height). x5500 mean rose (17.65) on
+hotspot noise — median is the parity signal. Residual gradient shape error
+~2.26 after alignment (texture-row detail).
