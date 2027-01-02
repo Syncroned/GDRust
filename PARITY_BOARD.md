@@ -1670,3 +1670,43 @@ The x1268 over-activation deaths with inflation prove pads are heavily interacti
   NOTE: unbounded beam memory is structural — needs a cache cap or beam diet.
 - Clubstep custom-level injection still not displaying in My Levels (game
   never initializes profile under wine; injection format unvalidated).
+
+## Handoff 111 — frozen-frame visual diff campaign (bg tiling solved, spike transparency solved)
+
+INSTRUMENT (definitive): /tmp/freeze_capture.py — SIGSTOP-freezes the real game
+mid-frame, reads exact memory x/y, screenshots losslessly, SIGCONT. Positions
+exact. Then render sim at camera-x = memx - 162.9 + 240 and ticks = memx-derived
+((x-15)/308*240) for EXACT spatial AND color-tween alignment. frozen722.png =
+x722.4 reference pair. CRITICAL: color triggers still tween at x722 — rendering
+at ticks 900 produces false tint mismatches; tick-matching is mandatory.
+
+SOLVED THIS SEGMENT:
+- bg mosaic tile size: exactly 576.0 world units per texture repeat (was 600).
+  Measured by cross-correlating the frozen real frame against the uhd texture:
+  clean convergence at 3072 screen px (corr 0.84). x phase constant +9.75u,
+  tile_y_offset 0.0 (both sweep-validated, xslide now 0, fine y sweep step 2
+  confirms 0 optimal). Parallax 0.9 consistent within 0.8u. Env: GDRT_BG_YOFF.
+- bg texture now prefers uhd over hd.
+- SPIKE BODIES ARE SEMI-TRANSPARENT in real GD: bg mosaic visibly continues
+  inside the triangle. The texture has its own alpha gradient (255 apex ->
+  64 base); effective real alpha is texture-alpha x ~0.55. Implemented as a
+  0.55 factor on spike_* base parts (env GDRT_BASE_ALPHA).
+- spike glow intensity was ~2x too strong: fitted 0.4 rgb+alpha factor
+  (env GDRT_GLOW_ALPHA). Glow scale 1.0 correct (scaling up tested worse).
+  Spike-zone diff 43.6 -> 18.6. Overall frame diff 33 -> 18.
+
+REMAINING bg mosaic edge mismatch (dominant residual, unsolved): positions/
+scale/yoff all validated exact, yet internal tile edges blaze in diff.
+Vertical texture-scale fit inconclusive (corr 0.26, featureless). Suspects:
+(a) vertical scale differs from horizontal (unmeasured), (b) cocos anchors
+texture differently within tile, (c) GL_MIRRORED_REPEAT x-axis mirroring wrong.
+Next probe: measure internal horizontal edge spacings in real vs texture.
+
+GROUND LINE residual: real line is 3-4px with soft falloff tinted blue-white
+(191,189,255); sim is 2px flat (201,201,201) untinted, ~1-2px halfres vertical
+offset. Underground matches closely otherwise. The teal rows 700-714 earlier
+suspected as halo are PLAYER TRAIL contamination — no halo exists.
+
+CAPTURE LIMITS: chain replay via freeze_capture dies before x1000 most runs —
+deeper freeze targets (B x1080, C x1300) never hit. Need more robust input
+replay or manual-ish deeper capture for object variety.
