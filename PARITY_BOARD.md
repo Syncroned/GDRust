@@ -2006,3 +2006,23 @@ of the supposed "zone-dependent brightness factor": the darkening at elevated
 camera positions was the mosaic sampling wrong (dark) texture rows, not a color
 pipeline error. The legacy color trigger channel state was separately verified
 CORRECT at depth (handoff 127) — channel 1000 = exactly (158,3,255).
+
+## Handoff 129 — bg vertical anchor fixed; spike interior alpha-semantics question isolated
+
+**SOLVED — the deep-zone brightness mystery was never color**: with the
+screen-fixed vertical bg anchoring (handoff 128), the x4500 bg ratio real/sim is
+0.966 — per-pixel samples match within 3-6 units per channel. Median diff at
+x4500 dropped 28.0 → 3.33. The deep-zone color pipeline (legacy triggers,
+tweens, channel state) is CORRECT end-to-end.
+
+**Isolated — spike interior alpha semantics**: real spike interiors measure
+PURE BLACK (0,0,0) even directly over the bright platform edge — impossible
+under alpha blending, since the spike texture interior alpha is only 157/255
+(would yield ~(55,1,90) over purple). Real therefore renders the interior
+effectively opaque. Sim renders the alpha-blended texture faithfully, producing
+bright purple interiors — the largest remaining object-level error at x4500.
+Open question: does cocos render these sprites with blending disabled, or is
+there a separate opaque backing sprite? ALSO captured direct evidence of the
+cyan anomaly: a (0,255,255) pixel inside the real spike edge — the white edge
+is cyan-tinted in places, consistent with player-color-2 involvement in spike
+edge coloring.

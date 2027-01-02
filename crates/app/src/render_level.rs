@@ -1422,7 +1422,7 @@ println!(
             .scene
             .color_channels
             .iter()
-            .map(|(id, state)| (*id, [state.rgb[0], state.rgb[1], state.rgb[2], state.opacity]))
+            .map(|(id, state)| (*id, [state.rgb[0], state.rgb[1], state.rgb[2], state.opacity, if state.blend { 1.0 } else { 0.0 }]))
             .collect::<std::collections::BTreeMap<_, _>>(),
         "warning": "initial sprite compositor: exact generated-glow filtering, color-channel inheritance, child-object hierarchies and camera effects are incomplete"
     }))?
