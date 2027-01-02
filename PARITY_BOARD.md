@@ -2289,3 +2289,17 @@ remaining mean is concentrated at object edges/glows where sub-pixel positions
 differ. NEXT class of work: exact object x/y positioning (the 0.5-unit grid
 offsets), rotation-angle precision, or accept the noise floor and pivot to
 animated/interactive object validation (needs new captures).
+
+## Handoff 149 — waypoint-beam farm deployed on all six walls
+
+wp beams launched on deadlocked/gd/hexagon-force/xstep/electroman/blast-processing
+with collision-dump-derived corridor waypoints. dl crossed its x2381 wall to
+x2699 (corrected waypoints: the first set clipped hazard edges — waypoints must
+sit in the measured hazard-free gaps). gd chain already reaches x9044 — earlier
+wall positions in the board were stale; re-decode current walls before placing
+waypoints. OPEN methodology issue: several beams hold position but don't
+converge on waypoints (dist constant) — either waypoints unreachable from
+approach states or beam diversity collapse — needs the fitness to reward
+waypoint-approach more aggressively or waypoint repositioning after decode.
+Slope physics note: all slope oracle tests GREEN (3 ignored with documented
+small residuals) — slopes are not the completion blocker.
