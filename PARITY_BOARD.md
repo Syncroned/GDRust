@@ -1710,3 +1710,22 @@ suspected as halo are PLAYER TRAIL contamination — no halo exists.
 CAPTURE LIMITS: chain replay via freeze_capture dies before x1000 most runs —
 deeper freeze targets (B x1080, C x1300) never hit. Need more robust input
 replay or manual-ish deeper capture for object variety.
+
+## Handoff 112 — composite assembly fix + multi-level audit
+
+- COMPOSITE TRIM-OFFSET DOUBLE-COUNT FIXED: the untrimmed sprite-frame
+  reconstruction already embeds trim offsets; adding part.off again broke
+  multi-quadrant assemblies. lightBlade circular saws now render as complete
+  rings (verified visually in clubstep). placement_off zeroed globally.
+  RISK: sprites whose plist frames lack spriteSourceSize but rely on off —
+  none observed so far; watch for regressions.
+- 22-LEVEL AUDIT at x3000 (/tmp/audit_panel.png): no categorical breakage —
+  all levels render objects, palettes plausible. Suspects to verify:
+  hexagon-force rainbow arcs look oversized/primitive; toe/time-machine render
+  nearly black at x3000 (possibly legit dark sections); clubstep x8000 renders
+  empty (possibly legit transition zone, unverified).
+- pit spikes (id9, role black) render pure black; real shows slight white-blue
+  tops from neighboring glow — minor, deprioritized.
+- Deep capture B frame at x1302.7 (/tmp/freeze_B.png) — block structures,
+  pit spikes, pin decorations all position-verified; diff 18.0 same class as
+  opening frame.
