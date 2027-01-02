@@ -1801,3 +1801,53 @@ replay or manual-ish deeper capture for object variety.
   cyan anomaly, grid-cell interior shading, route-desync player positions.
   The route desync means deep-pair diffs floor around ~40-50 even with perfect
   rendering; grounded captures (x8800) are the cleanest comparators.
+
+## Handoff 119 — object-data extraction complete; 2.2 levels render their worlds (2027-01-02)
+
+DONE this segment:
+- **Hitbox table extraction complete for physics.** `sim.describe`/`probe` on the machine
+  oracle (`/home/ubuntu/repos/gd-level-viewer/gdsim.js`, `window.GDSIM.create()`) exposes the
+  exe's own object factory output per id: `{type, mx, my, w(exeW), h(exeH), radius, trigger, skip}`.
+  Extracted all 233 level-used ids missing from `crates/sim/data/object_hitboxes.json` (schema
+  mapping validated exact on ids 1/8/39/1582/1619/1620: `[type,mx,my,w??30,h??30,radius,0]`).
+  Table now 2402 entries. Unknown-object counts in 2.2 levels dropped to near zero.
+- **Type census**: type 20 (ids 22-33) = enter-effect editor markers (no runtime collision —
+  correctly excluded); type 45 (3006-3015) = camera triggers; type 7 = decorations (correctly
+  skipped); type 30 = 2.2 slope solid family (145 entries, already supported by importer);
+  type 25 = 74 slope entries. dash's pixel-art terrain ids (2466/2467/2593/2596/4371/4372) are
+  type-7 DECORATIONS per the exe factory — collision in dash comes from the 1091 invisible
+  id-1 solid blocks (standard 2.2 level-design practice).
+- **Animated beast hazards** (ids 918/919/1327/1328/1584) were factory-null in the oracle
+  (spawned via animated-object path). Hitboxes cross-referenced from GDPlayer's hand-authored
+  table (`gdplayer-source/src/player/hitboxes.rs`): 918 circle r24, 919 thin 25x6 strip,
+  beast cores 8x8/8x15. fingerdash's 548 instances of id 919 now import as lethal geometry.
+  id 2012 (beast05) still unknown (2 instances in dash only).
+- **Visual object table complete**: assets/object.json merged all 2545 sprite-bearing entries
+  from `gdplayer-source/docs_ref/gdrweb_objects_full.json` for previously-missing ids (mixed-schema
+  parser already supported both formats). Added PixelSheet_01-hd and FireSheet_01-hd to the
+  sprite-sheet stems. **2.2 levels now render their actual geometry** — dash shows pixel-art
+  terrain/chains/lava/animated fireballs; fingerdash shows the lava world with platforms,
+  fire hazards, chains (was: voids). Verified visually.
+- objectDefinitions.plist in resources-backup = SKELETAL ANIMATION definitions
+  (Robot/Spider/GJBeast01-05/BlackSludge/ShopKeepers) with per-animation delay/frames/looped/prio.
+  Beasts use bone-transform skeletal animation (only ~38 part textures), NOT frame-cycling —
+  full beast rendering requires implementing the skeletal system. NOT DONE.
+
+OPEN (updated priority):
+- Skeletal animation system for beasts (GJBeast*_AnimDesc.plist keyframes).
+- fingerdash render gaps visible in first full render: flat-orange untextured block faces
+  (pixelart blocks rendering base color without texture detail?), white fallback circles
+  (orb/particle textures missing?), flat yellow spikes. Investigate per-object.
+- Auto-glow quality/coverage (user-flagged) — audit which objects should have procedural glow.
+- SM negative-diff residual items unchanged: spike cyan-tip anomaly, ground-line tint,
+  mosaic interior edges, grid-cell shading.
+- Farm: beams grinding blast-processing/electroman/xstep/hexagon-force/deadlocked/dash etc.
+  Physics import coverage no longer a blocker anywhere.
+
+KEY FACTS:
+- node lives at ~/.nvm/versions/node/v24.22.3/bin/node (not on PATH by default).
+- Oracle describe interface: eval gdsim.js then `window.GDSIM.create().describe(id)` —
+  factory templates cached per-id; pass `sim.probe(id,bw,bh)` for fresh instances.
+- gdrweb contentWidth/contentHeight are GD units directly (ring 30x30 validated).
+- The fire-sheet beasts render via skeletal animation; the static sprite entries in object.json
+  are only the base pose parts.
