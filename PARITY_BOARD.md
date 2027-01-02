@@ -2705,3 +2705,26 @@ FINDINGS (banked for continuation):
   plateau+radius15), probe oracle per-tick through contact, replicate exact
   resolution ordering. hf wall region is slope-dense so this matters.
 - Tree reverted to platformer-gated strips (validated state) — no regression.
+
+## handoff 170 (session 375d2d1c, 2027-01-02) — CLASSIC STRIP PORT LANDED
+- pre-slope strip collision now ACTIVE in classic mode. The fix: suppression
+  of the engaged slope's strips must not depend on the flickering per-tick
+  contact state — the original registers the engaged slope persistently.
+  Port matches on bounds-identity (current_slope_top/left persist once the
+  snap engages) + strict strip overlap (exact contact does not intersect).
+- ALL 286 oracle tests pass. 12/12 completed chains re-verified COMPLETE on
+  the strip-enabled binary (rebuilt 13:26) with zero regressions.
+- open: whether the real binary agrees (oracle was wrong re ship hitbox) —
+  validation needs slope access in the wine copy (hf locked; editor probes
+  are the fallback path). x64 harness rotation support would enable oracle
+  validation of rotated/ceiling slope orientations (still decomp-derived).
+- cf wall render decode: descending saw-lined stairwell, saws on every step
+  edge + ceiling. Waypoint beam relaunched with descending waypoints
+  (16980,215)(17080,180)(17190,145) — grinding.
+- xs wall render decode: pure cube spike-field precision hopping — beam
+  territory. xs chain reaches x21044/24973 — closest wall to completion.
+- wall positions shifted earlier on strip physics (cf 17008→16879, hf
+  6272→5854) — physics behavior definitively changed; beams rethreading.
+- id15/16 chain-ball composites render correctly (ball on segmented chain
+  above pillars) — x1700 render eyeballed, looks right. Awaiting capture
+  validation for exact geometry/colors.
