@@ -1121,7 +1121,7 @@ if let Some(background_image) = background_image {
                     texture: background_texture,
                     center_x: index as f32 * tile_size + tile_size * 0.5
                         - camera_center_x * 0.9
-                        + 9.75,
+                        + 63.05,  // bg phase: recalibrated against natural-play frozen capture at camera-x 2076 (was 9.75 from a misaligned earlier pair)
                     center_y: row as f32 * tile_size + tile_size * 0.5 + tile_y_offset + vertical_anchor,
                     width: tile_size,
                     height: tile_size,
