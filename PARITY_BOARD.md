@@ -1755,3 +1755,19 @@ replay or manual-ish deeper capture for object variety.
   tint, medium band). Deprioritized as micro.
 - Deep real captures remain the bottleneck: chain replay dies early. Retrying
   with rapid-fire on ALL presses.
+
+## Handoff 115 — spike cyan-tip anomaly + glow textures found
+
+- spike_01_glow_001.png EXISTS in GJ_GameSheetGlow-{hd,uhd} sheets (209 frames,
+  pure white rgb, alpha ~104). Verify the loader actually pulls glow frames
+  from the Glow sheet; synthesize_glow_frame may be masking correct data.
+- OPEN ANOMALY: big spike tips at x~1300 render cyan-white (200,255,255) in the
+  real frozen frame vs yellow-white (248,255,215) in sim — bg matches exactly
+  (42,20,128 both) so not a tick/tween artifact. SM has no object-color
+  triggers (only legacy id29/30 bg/ground triggers), spike texture apex is pure
+  white, glow is white — the cyan source is unexplained. Blending arithmetic
+  contradicts simple alpha-over-bg. Suspects: unknown default color of channel
+  1004 in 2.2, or an inherent game-render tint on hazard objects.
+- SM decoded fully (2291 objects): ids 29/30 are legacy bg/ground color
+  triggers at x135/7365/7965/12555/15345/22965/24135 — matches the known zone
+  structure. No id-899 triggers in the entire level.
