@@ -8,7 +8,13 @@ attempt after death by nudging space. Output: /tmp/rlog_<run>.jsonl lines.
 import os, sys, time, json
 sys.path.insert(0, '/home/ubuntu/repos/gd-runtime/tools')
 import real_traj
-import xtest_keys
+import subprocess
+WID = subprocess.run(['xdotool','search','--name','Geometry Dash'], capture_output=True, text=True, env=dict(os.environ, DISPLAY=':0.0', XAUTHORITY='/home/ubuntu/.Xauthority')).stdout.split()[0]
+ENV = dict(os.environ, DISPLAY=':0.0', XAUTHORITY='/home/ubuntu/.Xauthority')
+def down():
+    subprocess.Popen(['xdotool','keydown','--window',WID,'space'], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def up():
+    subprocess.Popen(['xdotool','keyup','--window',WID,'space'], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 CHAIN = sys.argv[1] if len(sys.argv) > 1 else '/home/ubuntu/repos/gd-runtime/tools/sm_chain_full.json'
 OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp/rlog.jsonl'
@@ -18,7 +24,7 @@ SPEED = 311.5801048278809 / 240.0  # level-x per tick
 presses = json.load(open(CHAIN))['presses']
 events = sorted((int(p.split(':')[0]), int(p.split(':')[1])) for p in presses)
 # press target x in level space: tick * SPEED, fired early by 14u of latency
-targets = [(t * SPEED - 14.0 - XOFF, t, d) for t, d in events]
+targets = [(t * SPEED - 26.0 - XOFF, t, d) for t, d in events]
 
 
 
@@ -47,9 +53,7 @@ while True:
     x, y = memxy(pid, xa, ya)
     if x is None:
         time.sleep(3); continue
-    # nudge to restart if corpse/waiting
-    xtest_keys.down(); time.sleep(0.05); xtest_keys.up()
-    time.sleep(0.3)
+    time.sleep(0.2)
     eidx = 0
     held_until = 0.0
     logf = open(OUT, 'a')
@@ -64,15 +68,15 @@ while True:
         logf.write(json.dumps({'r': run, 'x': round(x, 2), 'y': round(y, 2), 't': round(now - t0, 3)}) + '\n')
         # fire presses whose target mem-x has been crossed
         while eidx < len(targets) and x >= targets[eidx][0]:
-            xtest_keys.down()
+            down()
             held_until = now + targets[eidx][2] / 240.0
             eidx += 1
         if held_until and now >= held_until:
-            xtest_keys.up()
+            up()
             held_until = 0.0
         # death detection: x stops rising
         if x < lastx - 100:
-            if held_until: xtest_keys.up()
+            if held_until: up()
             logf.write(json.dumps({'r': run, 'end': lastx, 'eidx': eidx, 'reset': True}) + '\n')
             logf.close()
             break
@@ -80,7 +84,7 @@ while True:
         else: still = 0
         lastx = x
         if still > 60:  # ~2s stationary = dead/finished
-            if held_until: xtest_keys.up()
+            if held_until: up()
             logf.write(json.dumps({'r': run, 'end': x, 'eidx': eidx}) + '\n')
             logf.close()
             break

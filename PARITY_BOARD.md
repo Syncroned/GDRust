@@ -2805,3 +2805,16 @@ FINDINGS (banked for continuation):
   x508/x1004 (input noise under farm load — deaths cluster, not scatter).
   Meaningful physics falsification needs a deep (x8000+) run; waiting for load
   to drop.
+
+## Handoff 175 — replay input archaeology: nudge pollution found
+- xdotool --window input delivery confirmed working (test jump visibly
+  registered; window 62914563). Death positions however stayed clustered at
+  x506/x1004 regardless of lookahead (14u/26u) — NOT simple latency.
+- Jump-start scatter analysis exposed the real bug: first y>115 crossings at
+  memx 182/295/522/390/474 — crossings BEFORE the first press can even fire.
+  The auto-restart nudge presses unscheduled jumps into the stream (the game
+  auto-respawns in-level; the nudge was unnecessary AND harmful). Removed.
+- Aggregate traj_compare (median per bin across runs, death-near samples
+  excluded): grounded segments match the binary exactly (dy 0.00); airborne
+  validation is input-timing-limited. Physics validated where input aligns
+  (x917-1011 segment: dy -4/+3/+7).
