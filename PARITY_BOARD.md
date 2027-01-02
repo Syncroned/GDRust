@@ -2728,3 +2728,26 @@ FINDINGS (banked for continuation):
 - id15/16 chain-ball composites render correctly (ball on segmented chain
   above pillars) — x1700 render eyeballed, looks right. Awaiting capture
   validation for exact geometry/colors.
+
+## handoff 171 (session 375d2d1c, 2027-01-02) — player offset fix + id16 validation
+- PLAYER ICON +90 FIX: insert_player_icon used raw level y while objects
+  render in level+90 space — player was 90u low/offscreen in every
+  composition render. Fixed; ship now rides the floor matching real frames
+  pixel-close (x8800 panel validated).
+- id16 VALIDATED+CORRECTED: frozen capture x1600 proves the balls are small
+  pale mint-green dots ~22px ≈ 4.1u diameter (193-199,255,181-212), spacing
+  exactly 120u matching level data (x1515/1635/1755 unflipped). Previous
+  large-yellow-ball implementation was wrong — fixed.
+- REPLAY INSTRUMENT REPAIRED: input latency compensation 14u lookahead
+  (wine ~36fps frame polling = 9-17u latency) + auto-nudge restart after
+  deaths (the game does not auto-restart; harness used to wait on a corpse
+  forever). Runs reach x7900-9400 again; deep captures flowing.
+- id17 instances carry NO per-object color keys — zone-dependent ball color
+  comes from zone channels, not instance tint. Undecoded; compromise yellow
+  in use. Note x8800 saturated (255,255,95) vs x6500 pale (237,255,181).
+- id17 x8017 instances have rot 90 — rotated chain-balls exist (horizontal
+  hangs) — orientation handling unverified.
+- x3000 no regression after all changes: mean 11.1 median 1.0.
+- xs/hf beams had silently exited (caps); relaunched — xs grinding x21045+
+  (closest wall, endx 24973), hf x6272+.
+- sparkles tuned: brighter saturated yellow, larger (2.6-5u), alpha .95.
