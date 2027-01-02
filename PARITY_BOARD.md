@@ -2109,3 +2109,17 @@ channel-1007/LBG resolution semantics being wrong or the objects' channels
 unresolved. INSTRUMENT GOTCHA documented: composition renders MUST pass ticks
 matching the camera position (tick = x*240/311.58) or color channels evaluate
 at the wrong timeline position — an early fd audit was invalidated by this.
+
+## Handoff 136 — channel-1007/LBG mystery evidence banked (OPEN)
+
+id 409 chain-link decorations (the pole ring nodes) use channel 1007, which
+kS38 initializes white and no trigger ever modifies — yet real 2.2 reference
+frames render them vivid red-pink (237,49,80) over dark-red bg (51,0,7). Even
+gdplayer renders 1007 as a plain channel (no special handling), so either both
+implementations share the gap or the nodes differ. Measured: lighten(bg)
+transform does NOT reproduce the observed brightness (too dim). Hypotheses:
+(a) hardcoded LBG bg-following semantics with unknown transfer function,
+(b) an unfound runtime mechanism. Copy-channel machinery itself verified
+complete end-to-end (parse → live re-resolution → render). NEXT: compare
+channel-1007 objects across zones in reference frames (spider grayscale
+section at 21-22%) to test bg-following.
