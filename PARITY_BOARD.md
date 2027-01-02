@@ -2630,3 +2630,11 @@ Remaining diff decomposition (verified itemized, not guesswork):
   * faint bg tile-edge noise at all positions (sub-texel)
 False-positive banked: teleport captures skip triggers (color-state mismatch, NOT a
 tint bug — sky colors verified within 1.5 units/channel when states match).
+
+## Handoff 166 — chain-ball decode investigation (id17)
+- CONFIRMED: id17 is the hanging chain-ball decoration (cap+segments+cord+ball), NOT a plain rod. Verified against frozen captures x6500/x8800.
+- MEASURED geometry: ball center 16.5u below object origin, diameter ~11u, cap at object origin, thin cord between. Ball color zone-dependent: pale yellow-white (237,255,181)→white gradient at x6500, saturated yellow (255,255,95) at x8800 — channel-tinted, channel id unknown.
+- FIXED+COMMITTED: object flipX/flipY now mirror child sprite positions (all id17 instances are flipY). Systemic correctness fix for all flipped composites.
+- CRITICAL decode: render coordinates are level_y + 90 internally — the --camera-y flag is in render space. All manual python level-data queries use LEVEL space. Plank id40 at level-y113 renders at 204. This resolved the position-confusion rabbit hole.
+- UNRESOLVED: the ball sprite renders as a green circle with two dark dots regardless of rgb override — NOT the d_ball_01 texture appearance (verified texture is plain white circle in both hd and uhd sheets). The green circle persists at each id17 position even with ball sprite removed — possibly a pre-existing artifact of how id17 or a co-located object renders. Needs fresh investigation with isolate-render debugging.
+- PARKED: object.json id17 reverted to committed rod-only state pending the green-circle mystery.
