@@ -1930,3 +1930,25 @@ validation — the correct families/counts/looping are now right.
 **Also validated this segment**: saw/blade continuous spin was already wired
 (360deg/s — rate unverified, flagged in code); x722 spike+glow band visually
 matched (real glow textures in GJ_GameSheetGlow-hd load correctly).
+
+## Handoff 125 — deep-zone legacy color trigger divergence quantified
+
+x4500 pair (deepy, purple zone): mean 28 median 28 — global brightness deficit,
+real bg purple (69-89,1-2,112-143) vs sim (45-73,1,65-118), roughly +30r/+45b
+everywhere. Structure/positions/grid align; spikes render correctly with glow.
+Root cause localized: SM uses ONLY legacy color triggers (7× id29 + 7× id30,
+keys 7/8/9/10 legacy encoding) — no modern id-899 triggers at all. The x722
+zone matches because the first triggers settle correctly there; deep zones
+diverge — either legacy tween duration semantics, channel mapping, or trigger
+activation positions in the legacy encoding. NEXT ACTION: oracle-compare legacy
+id29/30 semantics (keys 7/8/9/10 meaning) against the machine-translated binary
+code, then verify tween state at multiple deep x positions.
+
+Camera lookahead correction validated in passing: real GD camera centers
+player_x + ~75.4u ahead (cube sits at screen-x -75u from center); x4500 pair
+needs camera-x 4575.4 not 4500. The x722 pair camera-x 799.5 vs player 722
+implies the same ~77u lookahead — consistent.
+
+Player rotation accumulation anomaly spotted: sim rotation 2970deg at x4500 —
+not snapping to 90deg multiples on landing in some cases (or continuous grinding
+on platforms). Related to the parked rotation-snap mismatch.
