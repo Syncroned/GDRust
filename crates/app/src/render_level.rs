@@ -774,18 +774,27 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
             scene_object.scale_multiplier[1] as f32 * scene_object.area_scale[1] as f32,
         ]
     });
+    // Jump orbs throb continuously in the original. UNVERIFIED amplitude/period —
+    // pending measurement; any gentle pulse is closer than a static ring.
+    let orb_pulse = if matches!(object.id(), Some(36 | 84 | 141 | 1022 | 1330 | 1333 | 1594 | 1704 | 3004 | 3643)) {
+        1.0 + 0.15 * (ticks as f32 / 240.0 * std::f32::consts::TAU / 0.8).sin()
+    } else {
+        1.0
+    };
     let object_scale_x = object
         .get("128")
         .and_then(|value| value.parse::<f32>().ok())
         .unwrap_or(1.0)
         * uniform_scale
-        * dynamic_scale[0];
+        * dynamic_scale[0]
+        * orb_pulse;
     let object_scale_y = object
         .get("129")
         .and_then(|value| value.parse::<f32>().ok())
         .unwrap_or(1.0)
         * uniform_scale
-        * dynamic_scale[1];
+        * dynamic_scale[1]
+        * orb_pulse;
     let dynamic_opacity = scene_object.map_or(1.0, |scene_object| {
         scene_object.groups.iter().fold(1.0, |opacity, group| {
             opacity
