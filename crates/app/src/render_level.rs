@@ -1037,9 +1037,9 @@ if let Some(background_image) = background_image {
                     height: tile_size,
                     rotation_degrees: 0.0,
                     rotation_delta_degrees: 0.0,
-                    flip_x: false,
-                    // createBackground sets wrapT to GL_MIRRORED_REPEAT for
-                    // most background ids: alternate rows mirror vertically.
+                    // createBackground sets wrapS/wrapT to GL_MIRRORED_REPEAT for
+                    // most background ids: alternate tiles mirror on each axis.
+                    flip_x: index % 2 != 0,
                     flip_y: row % 2 != 0,
                     tint: background_tint,
                     screen_space: false,
