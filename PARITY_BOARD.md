@@ -2175,3 +2175,15 @@ Mosaic micro-edge noise ~4/pixel is the irreducible floor for now.
 NEXT: physics slope port (stages in RESEARCH.md ~line 782) OR continue object-
 class alpha audits per class. Deep refs: deepy_{4500,5500,6500,7800,8800}.png
 all still valid frozen pairs.
+
+## Handoff 140 — player compositing validated near-exact; underground factor open
+
+--presses render at x722/tick556 vs frozen real frame: the player cube renders
+near-identically (green body, black outline, violet inner ring, cyan center,
+mid-jump position, particle trail behind). Player parity essentially solved —
+remaining player-region diff is jump-phase position noise, not rendering error.
+Ground texture alpha ruled out for the underground 0.72 factor (fully opaque).
+Real underground effective ~(13,11,142) ≈ legacy kS30 (0,19,200) × 0.72 — the
+factor applies uniformly to all channels → channel-resolution multiplier or a
+compositing dim the sim misses. GDRT_GROUND_YOFF env var added for phase tests
+(phase-shift theory rejected empirically — negative offsets diverge).
