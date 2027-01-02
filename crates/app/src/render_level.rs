@@ -369,6 +369,7 @@ for (id, visual) in visuals.iter_mut() {
         flip_y: false,
         off: [0.0, 0.0],
         keep_upright: false,
+        rgb: None,
     });
     autoglow_count += 1;
 }
@@ -985,6 +986,16 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         visual,
                         &color_channels,
                     );
+                    if let Some(rgb) = part.rgb {
+                        // Per-sprite intrinsic color (e.g. the yellow chain-ball):
+                        // channel-independent, alpha preserved from the base tint.
+                        tint = [
+                            rgb[0] as f32 / 255.0,
+                            rgb[1] as f32 / 255.0,
+                            rgb[2] as f32 / 255.0,
+                            tint[3],
+                        ];
+                    }
                     let group_pulses: Vec<&PulseEffect> = scene_object
                         .map(|scene_object| {
                             scene_object

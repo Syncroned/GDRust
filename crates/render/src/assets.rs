@@ -82,6 +82,10 @@ pub struct ObjectSprite {
     /// (e.g. pin face-caps stay upright while the rod rotates).
     #[serde(default)]
     pub keep_upright: bool,
+    /// Per-sprite fixed color override (0-255 RGB): bypasses channel tinting
+    /// for sprites with an intrinsic color, e.g. the yellow chain-ball.
+    #[serde(default)]
+    pub rgb: Option<[u8; 3]>,
 }
 
 fn one() -> f32 {
@@ -119,6 +123,7 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         flip_y: false,
         off: [0.0, 0.0],
         keep_upright: false,
+        rgb: None,
     };
     visuals.entry(2063).or_insert_with(|| ObjectVisuals {
         texture_name: "checkpoint_01_001.png".to_string(),
@@ -248,6 +253,18 @@ fn parse_object_visuals(text: &str) -> std::result::Result<HashMap<u32, ObjectVi
                         .unwrap_or(false),
                     off: [0.0, 0.0],
                     keep_upright: false,
+                    rgb: sprite.get("rgb").and_then(|v| {
+                        let arr = v.as_array()?;
+                        if arr.len() == 3 {
+                            Some([
+                                arr[0].as_u64()? as u8,
+                                arr[1].as_u64()? as u8,
+                                arr[2].as_u64()? as u8,
+                            ])
+                        } else {
+                            None
+                        }
+                    }),
                 })
             })
             .collect();
@@ -341,6 +358,7 @@ pub fn supplement_missing_visuals(
                 flip_y: false,
                 off: [0.0, 0.0],
                 keep_upright: false,
+                rgb: None,
             }],
             default_z_layer: 5,
             default_z_order: 0,
@@ -398,6 +416,7 @@ pub fn expand_child_sprites(
                 flip_y: child.flip_y,
                 off: [0.0, 0.0],
                 keep_upright: false,
+                rgb: None,
             };
             if child.z < 0 {
                 behind.push(part);
