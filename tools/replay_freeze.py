@@ -31,10 +31,16 @@ def main():
         xtest_keys.up()
 
     print('waiting for fresh attempt...', flush=True)
+    nudges = 0
     while True:
         x1 = rd(xa); time.sleep(0.02); x2 = rd(xa)
         if x1 < 100 and 16 <= x2 < 200 and x2 >= x1:
             break
+        # the game does not auto-restart after death — nudge with space every
+        # ~2s while waiting, otherwise the harness waits forever on a corpse
+        nudges += 1
+        if nudges % 100 == 0:
+            press_key(); time.sleep(0.05); release_key()
 
     events = []
     for tick, dur in presses:
