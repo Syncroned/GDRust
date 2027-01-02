@@ -140,34 +140,36 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         fixed_rgb: None,
         children: None,
     });
-    // Validated against live 2.2091 Stereo Madness captures: object 17 renders as the
-    // circular rod-ball face texture (white circle with two eye cutouts), not the bare
-    // rod_03 strip the GDPlayer reference table claims. Positions of id-17 objects in the
-    // ship corridor match the visible face positions exactly.
-    let mut rod = sprite("rod_03_001.png", "base", 5.5, 12.5);
-    let mut ball = sprite("rod_ball_03_001.png", "base", 5.5, 5.5);
-    // The ball texture frame is 30 GD units; the cap renders at rod width.
-    ball.sx = 5.5 / 30.0;
-    ball.sy = 5.5 / 30.0;
-    // Ball cap at the rod tip: the object center sits mid-rod, so the ball center
-    // offsets half the rod length upward before object rotation applies.
+    // Frozen-capture validated (2.2091 Stereo Madness x6500/x8800): object 17 is the
+    // hanging chain-ball decoration — segmented chain rod plus a large solid ball
+    // hanging below the object origin. The ball is plain (no face cutouts) and
+    // yellow: saturated (255,255,95) in the magenta corridor, pale yellow-white in
+    // the violet zone — zone-dependent channel tinting not yet decoded, so a
+    // compromise fixed yellow is used. Ball diameter ~17.5u, center 16.5u below
+    // the object origin; the rod (cap at tip) spans the object center. All SM
+    // instances are flipY; the renderer mirrors child positions on object flips.
+    let mut rod = sprite("rod_03_001.png", "black", 5.5, 12.5);
+    let mut ball = sprite("rod_ball_01_001.png", "base", 17.5, 17.5);
+    ball.sx = 17.5 / 30.0;
+    ball.sy = 17.5 / 30.0;
+    ball.rgb = Some([255, 255, 128]);
     ball.keep_upright = true;
-    ball.y = 12.5 * 0.5 - 5.5 * 0.5;
-    ball.x = -5.5 * 0.5;
+    // Ball center 16.5u below the object origin in the final (flipped) hang-down
+    // orientation; since every instance carries flipY the authored position is
+    // mirrored upward.
+    ball.y = 16.5 - 17.5 * 0.5;
+    ball.x = -17.5 * 0.5;
     rod.x = -5.5 * 0.5;
     rod.y = -12.5 * 0.5;
     visuals.insert(17, ObjectVisuals {
-        texture_name: "rod_ball_03_001.png".to_string(),
+        texture_name: "rod_ball_01_001.png".to_string(),
         color_channel: Some("base".to_string()),
         sprites: vec![ball, rod],
         default_z_layer: 1,
         default_z_order: -6,
         default_primary_channel: 1004,
         default_secondary_channel: -1,
-        // Measured from live 2.2091 Stereo Madness captures: the face cap
-        // renders in the classic fixed GD green rgb(125,255,0) regardless of
-        // zone color channels.
-        fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
+        fixed_rgb: None,
         children: None,
     });
     // The longer pin decorations (objects 15, 16) are the same composite:
