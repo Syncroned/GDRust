@@ -2751,3 +2751,16 @@ FINDINGS (banked for continuation):
 - xs/hf beams had silently exited (caps); relaunched — xs grinding x21045+
   (closest wall, endx 24973), hf x6272+.
 - sparkles tuned: brighter saturated yellow, larger (2.6-5u), alpha .95.
+
+## handoff 172 (session 375d2d1c, 2027-01-02)
+- GLOW INTENSITY CONFLICT DOCUMENTED: x722 scans fitted 0.3, but the x1600
+  violet-zone crop shows real spike halos much stronger — alpha 1.0 renders
+  visually closer there. Possibilities: zone-dependent glow contribution,
+  the x722 fit measured something else (alignment noise), or multiple
+  additive layers (explicit glow sprite + generated halo) stacking in real.
+  Glow texture confirmed only in GJ_GameSheetGlow sheet (loaded). Frame
+  146x150uhd vs base 120x120 — halo width mostly lives in-texture.
+  NEEDS: quantitative halo profile fit at 2+ positions before changing the
+  default; GDRT_GLOW_ALPHA env var exists for experiments.
+- x1600 negative diff: mean 13.6 median 1.0 — spike glow is the dominant
+  remaining object-class error there; pillars/spikes/chain-dots aligned.
