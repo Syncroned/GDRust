@@ -107,6 +107,7 @@ def main():
     death = None
     max_x = 0.0
     log = []
+    trace = []
 
     eidx = 0
     end_x = events[-1][0]
@@ -114,6 +115,8 @@ def main():
     t_start = time.time()
     while True:
         x = rd(xa)
+        y = rd(ya)
+        trace.append((round(time.time() - t_start, 4), round(x, 3), round(y, 3)))
         max_x = max(max_x, x)
         while eidx < len(events) and x >= events[eidx][0] - 2.6:  # full-frame lead (4 ticks)
             _, act, tk = events[eidx]
@@ -139,8 +142,18 @@ def main():
             break
         time.sleep(0.002)
 
+    try:
+        import csv
+        with open('/tmp/replay_trace.csv', 'w', newline='') as f:
+            w = csv.writer(f)
+            w.writerow(['t_wall', 'x', 'y'])
+            for row in trace:
+                w.writerow(row)
+    except Exception as e:
+        print('trace write failed', e)
+    release_key(d, kc)  # safety: never leave the key held
     if death:
-        print(f'DEATH at max_x={death[0]} last_event={death[1]}')
+        print(f'DEATH at max_x={death[0]} last_event={death[1]}', flush=True)
     else:
         print(f'NO DEATH — level completed in real GD on the sim-validated chain. max_x={max_x:.0f}')
     print('event log tail:', log[-4:])

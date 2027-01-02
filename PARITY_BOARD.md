@@ -2417,3 +2417,37 @@ End-to-end physics validation tooling (tools/replay_validate.py):
   press — wine/XTest input registration is flaky). Interpretation requires
   death-position histograms across repeated trials: scatter = input noise,
   clustering = candidate physics divergence. Trial loop running.
+
+## Handoff 156 — FIRST LOCALIZED PHYSICS DIVERGENCE: ship ground-riding height (2027-01-02)
+
+End-to-end validation against the real 2.2091 binary produced its first localized
+physics divergence candidate — exactly what the replay harness was built for:
+
+- Position-triggered replay of the validated SM chain in the real binary dies
+  DETERMINISTICALLY at x9409 (4+ identical trials, unchanged by 8-tick input
+  latency compensation) — the mirror-corridor approach (floor+ceiling spikes x9435+).
+- Tick-level trajectory comparison (real memory trace vs sim trace) shows EXACT
+  agreement for thousands of ticks (platform riding y225, long jump arcs) — then
+  divergence at tick ~6110 entering the ship portal section.
+- Both real and sim transform to ship at the portal (x7995). But the real ship
+  slides on the flat ground at **y96** while the sim ship rides at **y105** — a
+  consistent -9u offset over 800+ ticks of sliding. The 9u-lower flight path then
+  dies in the corridor where the higher sim path survives.
+- Ground truth check: real cube riding measures y105 (bottom flush at ground top
+  90, half-height 15 — matches oracle). Real ship riding at 96 implies hitbox
+  half-height ~6 or a mode-specific ground offset.
+- **The machine-translated oracle (gd-level-viewer slice) rests its ship at y105
+  (+15, same as cube)** — i.e. THE ORACLE ITSELF DISAGREES WITH THE REAL BINARY
+  HERE. Since 2.2-binary behavior is the project's definition of truth, the oracle
+  slice is wrong about ship riding (it's a fan reimplementation, not RobTop code)
+  or misses a mode-specific adjustment. The ship kernels in sim were oracle-tuned
+  — this is why the error survived all oracle validation.
+- IMPACT: every ship corridor in every level is affected — this is a prime
+  suspect for the chain-independent corridor walls blocking the completion beams
+  (blast-processing, xstep, hexagon-force are all ship/UFO-corridor walls).
+- OPEN: exact mechanism undecoded — needs the decompiled PlayerObject ship
+  collision constants (hitbox dims). Candidates: smaller ship hitbox half-height,
+  or ship-specific ground snap offset.
+
+Methodology now proven: position-triggered replay + memory tracing + sim trace
+comparison localizes divergences to exact ticks/modes. tools/replay_validate.py.
