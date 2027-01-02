@@ -2093,3 +2093,19 @@ are unverifiable without modern-level reference captures. REFERENCE-GAP is now
 the limiting factor for modern-level visual parity: wine profile has only SM
 unlocked. Options documented: youtube frame extraction for deadlocked/fingerdash
 references, or memory-write level unlock in wine (risky).
+
+## Handoff 135 — youtube reference pipeline established + white-circle forensics
+
+Modern-level visual verification unblocked: yt-dlp with node js-runtime
+(node:~/.nvm/versions/node/v24.22.3/bin/node) downloads real 2.2 gameplay;
+fingerdash completion video at /tmp/fd_ref.webm (backup /tmp/fd_ref_backup.webm),
+1fps contact frames /tmp/fdframes/, 4fps t=14-24s frames /tmp/fdhi/ (1920x1080,
+percent overlays enable position calibration — percent is linear in player x).
+FINDINGS from reference frames: (1) floating ring decorations in lava zone are
+small dim thin dark-red ring outlines — sim renders large solid white circles;
+(2) hanging fireball chains are small orange-yellow fireballs — sim chain links
+(id 50) render solid white balls. Both white-object anomalies consistent with
+channel-1007/LBG resolution semantics being wrong or the objects' channels
+unresolved. INSTRUMENT GOTCHA documented: composition renders MUST pass ticks
+matching the camera position (tick = x*240/311.58) or color channels evaluate
+at the wrong timeline position — an early fd audit was invalidated by this.
