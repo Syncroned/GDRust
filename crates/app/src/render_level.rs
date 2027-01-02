@@ -423,6 +423,9 @@ let mut land_particles = load_particle_spec(assets.join("landEffect.plist"))
             ParticleEmitter::new(spec, 0x4744_4c41_4e45_u64),
         ]
     });
+let mut ship_particles = load_particle_spec(assets.join("shipDragEffect.plist"))
+    .ok()
+    .map(|spec| ParticleEmitter::new(spec, 0x4744_5348_4950_u64));
 let mut land_particle_index = 0usize;
 let mut previous_on_ground = None;
 let square_texture = image::open(assets.join("square.png"))
@@ -539,6 +542,17 @@ for tick in 1..=ticks {
         emitter.set_position(
             player_state.x as f32 - 10.0 * scale,
             player_state.y as f32 + vertical_offset,
+        );
+        emitter.update(1.0 / 240.0);
+    }
+    if let (Some(emitter), Some(_)) = (&mut ship_particles, square_texture) {
+        // Ship thruster particles: emitted continuously while the ship is alive
+        // (frozen-capture yellow dots trailing behind the hull).
+        emitter.active = player_state.mode == GameMode::Ship && !player_state.dead;
+        let scale = player_state.scale as f32;
+        emitter.set_position(
+            player_state.x as f32 - 17.0 * scale,
+            player_state.y as f32,
         );
         emitter.update(1.0 / 240.0);
     }
@@ -1287,7 +1301,8 @@ if let Some(texture) = square_texture {
                 .iter()
                 .flat_map(|emitters| emitters.iter())
                 .flat_map(|emitter| emitter.visuals()),
-        );
+        )
+        .chain(ship_particles.iter().flat_map(|emitter| emitter.visuals()));
     for particle in particle_visuals {
         instances.insert(
             (background_layer_count + 3).min(instances.len()),
@@ -1421,8 +1436,92 @@ if let Some(active) = &explosion {
         });
     }
 }
+if let Some(texture) = square_texture {
+    // Ambient sparkle particles: frozen 2.2091 captures show small bright
+    // square motes scattered across the playfield in ship corridors and
+    // elsewhere. They are camera-anchored with a slow per-mote drift and
+    // twinkle; positions are inherently stochastic in the original, so this
+    // reproduces the look rather than exact positions.
+    let mut seed = 0x9e3779b9u32;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed
+    };
+    for _ in 0..24 {
+        let hx = next() as f32 / u32::MAX as f32;
+        let hy = next() as f32 / u32::MAX as f32;
+        let hs = next() as f32 / u32::MAX as f32;
+        let hp = next() as f32 / u32::MAX as f32;
+        let drift_x = (ticks as f32 * 0.02 * (0.5 + hs)) % view_width;
+        let px = camera_center_x - view_width * 0.5 + ((hx * view_width + drift_x) % view_width);
+        let py = camera_center_y - view_height * 0.5 + hy * view_height
+            + (ticks as f32 * 0.008 * hp).sin() * 8.0;
+        let twinkle = 0.55 + 0.45 * (ticks as f32 * 0.06 + hp * 20.0).sin();
+        let size = 1.6 + hs * 1.8;
+        instances.push(SpriteInstance {
+            texture,
+            center_x: px,
+            center_y: py,
+            width: size,
+            height: size,
+            rotation_degrees: 0.0,
+            rotation_delta_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint: [1.0, 1.0, 0.55, 0.75 * twinkle],
+            screen_space: false,
+            additive: true,
+        });
+    }
+}
+if trigger_runtime.player_visible && !player_state.dead && player_state.mode == GameMode::Ship {
+    // Ship thruster fire: animated flame sprite trailing behind the hull,
+    // tinted by the secondary icon color. The original cycles a small
+    // shipfire frame set at a few ticks per frame.
+    let fire_frame_index = (ticks as usize / 3) % 9 + 1;
+    let fire_name = format!("shipfire02_{:03}.png", fire_frame_index);
+    if let Ok(fire_image) = image::open(assets.join(&fire_name)) {
+        let fire_rgba = fire_image.to_rgba8();
+        // Fire frames are tall (46x92) with the flame pointing up; the original
+        // rotates them horizontal so the flame trails behind the hull. The
+        // compositor rotates about the sprite center, so scale the long axis
+        // to roughly hull length.
+        let fire_scale = 25.0 / fire_rgba.height() as f32;
+        let fire_w = fire_rgba.width() as f32 * fire_scale;
+        let fire_h = fire_rgba.height() as f32 * fire_scale;
+        let fire_tex = renderer.upload_sprite(&fire_rgba);
+        let scale = player_state.scale as f32;
+        instances.push(SpriteInstance {
+            texture: fire_tex,
+            center_x: player_state.x as f32 - 20.0 * scale,
+            center_y: player_state.y as f32,
+            width: fire_w * scale,
+            height: fire_h * scale,
+            rotation_degrees: if player_state.upside_down { 270.0 } else { 90.0 },
+            rotation_delta_degrees: 0.0,
+            flip_x: false,
+            flip_y: false,
+            tint: [0.0, 1.0, 1.0, 1.0], // secondary icon color
+            screen_space: false,
+            additive: false,
+        });
+    }
+}
 if trigger_runtime.player_visible && !player_state.dead {
-    let mut players = vec![&player_state];
+    // Ship visual tilt follows vertical velocity (zero while riding a
+    // surface); the physics `rotation` field only tracks cube-style spins.
+    let mut visual_state;
+    let player_ref = if player_state.mode == GameMode::Ship {
+        visual_state = player_state.clone();
+        let tilt = (-player_state.velocity_y as f32 * 0.1).clamp(-70.0, 70.0);
+        visual_state.rotation = if player_state.upside_down { -tilt } else { tilt };
+        &visual_state
+    } else {
+        &player_state
+    };
+    let mut players = vec![player_ref];
     if let Some(dual) = player_state.dual_player.as_deref() {
         players.push(dual);
     }
