@@ -2321,3 +2321,20 @@ small residuals) — slopes are not the completion blocker.
 - **wp-beam gradient fix validated**: continuous approach gradient (replacing flat-200)
   got deadlocked crossing both waypoints within 6 iterations (dist 0.0, x3357 threading).
   xs advanced x20787→20869. All 6 wp beams relaunched with the fix.
+
+## handoff 151 — grid-interior diff explained: capture camera-y imprecision, not engine error
+- Dense cross-correlation of the x4500 block-grid interior: real and sim tile at IDENTICAL
+  period (160px = 30u exactly), texture model correct — best vertical shift 6-7px gives
+  correlation 0.967-0.987. The residual diff mass there is a vertical misalignment.
+- x722 control test: shift 0 is optimal (mean 5.70 vs 6.49 at shift 6) — object vertical
+  positions are exactly correct at x722. Conclusion: the deepy_4500 reference capture's
+  documented camera-y (293) is imprecise by ~1.1u — a MEASUREMENT artifact, not an engine
+  bug. Future deep comparisons should shift-correct or re-capture with precise camera-y.
+- square_01 tile texture fact: hollow square, black interior with vertical alpha gradient
+  (opaque 255 at top fading to ~15 at bottom) — creates the dark-at-top cell shading.
+  blockOutline_01_glow is NOT in the hd glow sheet (autoglow path covers it).
+- spike horizontal gridline texture detail: residual ~3% after alignment — tile-internal
+  detail level, low priority.
+- Methodology banked: always shift-correct references before interpreting diff magnitudes;
+  uniform-shift improvement that trades median for mean indicates camera error, not
+  compositing error.
