@@ -601,18 +601,17 @@ impl CubeKernel {
             // The engine's on-slope accounting follows continuous snap contact, so
             // the crest fall phase (contact dropped) re-enables the strip exactly
             // where the oracle lands on it.
-            let is_current_slope = (self.platformer_slope_contact_active || was_on_slope)
+            let is_current_slope = (self.platformer_slope_contact_active || was_on_slope
+                || (self.current_slope_top != 0.0 && !self.platformer_motion.enabled))
                 && (slope.bounds.top - self.current_slope_top).abs() < 0.001
                 && (slope.bounds.left - self.current_slope_left).abs() < 0.001;
-            // Strip port is currently validated only for platformer mode; classic-mode
-            // strip interaction awaits the canonical elevated-arrival descent probes.
-            if !is_current_slope && !ceiling && !slope.wall() && self.platformer_motion.enabled {
+            if !is_current_slope && !ceiling && !slope.wall() {
                 let strip_top = slope.bounds.top;
                 let strip_bottom = strip_top - 1.0;
                 let horizontal_overlap = outer.right > slope.bounds.left
                     && outer.left < slope.bounds.right;
                 let player_bottom = state.y - radius;
-                let vertical_overlap = player_bottom <= strip_top + 0.001
+                let vertical_overlap = player_bottom < strip_top
                     && state.y + radius > strip_bottom;
                 // The original only tests the horizontal strip when the player center
                 // is at or above the strip top (preSlopeCollision floorTop branch);
