@@ -2564,3 +2564,17 @@ and proven against the real binary:
   exact riding height 96.0 match and identical pre-fix death position x9416 vs x9409.
 - Frontier beams relaunched on corrected physics: bp xs hf em gd dl fd dash toe2.
   The ship-corridor-class walls are now searchable on correct physics.
+
+## Handoff 162 — teleport-capture color contamination confirmed (2027-01-02)
+
+- The x700/x620 teleport captures show PRE-trigger colors: real sky mean (31.6,49,201)
+  matches the level INITIAL bg (40,62,255) ratio (green>red); the x135 id29 trigger
+  sets (158,3,255) which the sim correctly renders post-trigger (red>green). The
+  "magenta-vs-cyan sky diff" was a false positive — teleport skips trigger firing.
+  Teleport captures are only valid for regions where no color triggers precede the
+  capture x, or must be masked/compared in trigger-free zones.
+- Correct capture method going forward: teleport BEFORE the trigger zone then let the
+  player run naturally across it (or replay to position), freeze after crossing.
+- Sky texture comparison at x620 (same color state or not): tile interior radial
+  gradients and grid-line structure present in both — texture model fundamentally
+  right; remaining difference was the color state.
