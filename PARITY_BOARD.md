@@ -2673,3 +2673,35 @@ tint bug — sky colors verified within 1.5 units/channel when states match).
   strip behavior is plausibly load-bearing there. Priority confirmed.
 - em wall rendered: cube orb-cued platforming over a spike bed — beam_wp's
   orb-aware injection is the right tool; farm grinding.
+
+## handoff 169 (session 375d2d1c, 2027-01-02) — classic strip investigation deep-dive
+FINDINGS (banked for continuation):
+- The canonical machine oracle (gdsimcanon.js) DOES run pre-slope strips in
+  classic mode — probe comments confirm "pre-slope strips are live" and the
+  classic_cube_slope45_downhill_canonical trace (platformer:false) exhibits
+  crest riding: plateau at y135 with alternating 1-tick airborne flicker
+  (135.00 grounded / 134.95 airborne) from x72-91 before descending.
+- ARM decomp of preSlopeCollision decoded: TWO strips per slope object —
+  (a) 1-wide VERTICAL strip at the side edge (wall behavior; skipped in
+  classic upright when object motion <= player motion, i.e. always for
+  static objects); (b) 1-tall HORIZONTAL strip at object top for floorTop
+  slopes (bottom for ceiling), colliding only when player center y >= strip
+  top. v15 inset depends on upside-down byte1970 (1.0 classic inverted, 0
+  upright); v9=5.0 expansion is platformer-only (byte2336).
+- Collision uses ORDINARY collidedWithObjectInternal resolution, not a
+  custom standing snap — the flicker emerges from strict-overlap boundary
+  mechanics: exact contact doesn't intersect, gravity sinks the player
+  0.05u, next tick penetration resolves back.
+- EXPERIMENT: naive classic enablement + strict overlap still fails the
+  canonical trace at exactly tick 57 (y 135 vs 134.95) — the sim sticks
+  grounded at 135 instead of flickering. Some additional ordering/inner-box
+  detail differs; my custom standing resolution zeroes velocity every tick.
+  Fixture reconstruction probe attempt was inconclusive (geometry wrong —
+  the rust test slope placement center(100,15) is inconsistent with the
+  trace's y105/135 absolute positions; the canonical generator script is
+  not in tools/ — needs reconstruction from the trace itself).
+- NEXT STEPS when resumed: reconstruct the exact canonical fixture from the
+  trace (floor top at y90 implied by start; slope top at y120 implied by
+  plateau+radius15), probe oracle per-tick through contact, replicate exact
+  resolution ordering. hf wall region is slope-dense so this matters.
+- Tree reverted to platformer-gated strips (validated state) — no regression.
