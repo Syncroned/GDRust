@@ -2255,3 +2255,16 @@ is at render_level.rs ~1032 (part.role == glow OR channel.blend). ch1004 blend
 is false so theory needs the detail/secondary channel path checked. x722 has no
 blocks in view so it never showed there. This is the largest remaining object-
 class error: every platform/block in every level.
+
+## Handoff 146 — correction: block interiors actually match; artifact retracted
+
+The handoff-145 "black-alpha interior invisible" finding was a SAMPLING ARTIFACT:
+the probe coords (row 1050) hit open sky above the platform, not the interior.
+True interiors (rows 1100-1120 col 2080): real (26,0,42) vs sim (32,1,51) —
+match within ~20%. The exact-2x measurement compared real spike-shadow sky to
+sim open sky. LESSON (repeat of handoff-132): never derive compositing
+conclusions from single-pixel probes without verifying what's actually at those
+coords in BOTH frames. True remaining systematics at x4500: (a) bg sky vertical
+gradient phase — row-dependent differences 15-27 units, the screen-fixed bg
+ramp alignment is slightly off; (b) glow halo width/intensity too wide/pink;
+(c) player position noise. The block-class compositing is NOT broken.
