@@ -2242,3 +2242,16 @@ strong fingerprint — investigate whether real GD dedups co-located block/deco
 objects or whether square_05 decorations overlap square_02 solids in SM data.
 Real cell interior math validated: bg(158,3,255) x 0.4 = (63,1,102) ~= real
 (61,1,98) — real composites the black-alpha-0.6 texture correctly.
+
+## Handoff 145 — block interior isolated: black-alpha texture invisible in sim
+
+Decisive measurement with glow disabled: sim block interiors at x4500 render
+essentially as pure bg (120,2,193 vs bg 115,2,186 — ratio 1.04) while real
+renders bg×0.4 (the black-alpha-0.6 interior texture correctly composited).
+The semi-transparent black interior pixels are effectively INVISIBLE in sim.
+Prime suspect: the base sprite being drawn through the additive path (black
+adds nothing) or the texture alpha mishandled — object sprite additive decision
+is at render_level.rs ~1032 (part.role == glow OR channel.blend). ch1004 blend
+is false so theory needs the detail/secondary channel path checked. x722 has no
+blocks in view so it never showed there. This is the largest remaining object-
+class error: every platform/block in every level.
