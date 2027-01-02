@@ -1788,3 +1788,16 @@ replay or manual-ish deeper capture for object variety.
 - OPEN: spike-tip cyan tint anomaly (200,255,255 real vs 248,255,215 sim —
   channel 1004 objects; block borders pure white in both — contradiction
   unresolved); mosaic internal edges; mid-zone structure shading at x7800.
+
+## Handoff 118 — capture set expanded to x5500/6500/8800 + particle fix
+
+- New frozen refs: /tmp/deepy_5500.png (y320), /tmp/deepy_6500.png (y227),
+  /tmp/deepy_8800.png (y105 grounded). All pairs rendered with matched
+  camera-y via the new flag + corrected ticks.
+- Ground-drag particles now near-white (was cyan): measured real (255,255,228).
+- Current pair diffs: x722 17.1, x2000 21.0, x4500 86.6 (route-desync), x5500
+  98 (route-desync), x6500 50.3, x7800 41.7, x8800 49.0.
+- Persistent residuals (all pairs): mosaic internal texture edges, spike-tip
+  cyan anomaly, grid-cell interior shading, route-desync player positions.
+  The route desync means deep-pair diffs floor around ~40-50 even with perfect
+  rendering; grounded captures (x8800) are the cleanest comparators.
