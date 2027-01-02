@@ -2215,3 +2215,16 @@ suggests either a brighter effective line texture value or additional
 compositing factor; cocos premultiplied-additive semantics (GL_ONE/GL_ONE)
 are mathematically equivalent to the sim's SrcAlpha/One given unpremultiplied
 PNG data, so the residual is a texture-value mystery not a blend-mode bug.
+
+## Handoff 143 — x4500 spike interiors validated; glow width is the residual
+
+Close-up comparison at x4500: real and sim spike interiors BOTH show the
+violet-purple gradient (semi-transparent bg showing through) — the alpha-0.5
+model confirmed correct in the deep zone too. Residual spike diff is the edge
+glow: real edges tight white-hot; sim edges wider, pinker, more diffuse — the
+additive glow halo renders too wide/intense (object.json glow/base ratio 39.5/30
+= 1.32x may overstate the real glow scale, or glow intensity needs per-object
+tuning). x4500 total mean unchanged at 14.56 — dominated by player-position
+noise and platform-cell channel brightness (sim blocks more saturated magenta
+than real's muted purple — block channel resolution question, ch resolutions
+verified white for 1004 so the block interiors use a different channel).
