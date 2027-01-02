@@ -2658,3 +2658,18 @@ tint bug — sky colors verified within 1.5 units/channel when states match).
 - Replay input VERIFIED WORKING (space reaches game, attempt counter
   increments) — but position-triggered first-press mistimes and runs die at
   x505. XTest injection path fine; calibration of press positions suspect.
+
+## handoff 168 (session 375d2d1c, 2027-01-02)
+- EXPERIMENT: enabled pre-slope strip collision in classic (non-platformer)
+  mode — REVERTED. Oracle tests fail: matches_classic_slope45_downhill_,
+  matches_slope45_downhill_jump_oracle, shallow_wide_slope_scaled all break.
+  The machine-translated oracle says classic mode does NOT strip-collide the
+  way the naive enablement does it. The strip code stays platformer-gated.
+  Open question stands: does the REAL binary strip-collide in classic mode?
+  (The oracle was wrong about the ship hitbox before.) Resolution paths:
+  (a) x64 disassembly of preSlopeCollision classic branches; (b) behavioral
+  probes — needs slope access in the wine copy, but hexagon-force is locked.
+- hf wall region rendered: dense slope structures right at the wall — slope
+  strip behavior is plausibly load-bearing there. Priority confirmed.
+- em wall rendered: cube orb-cued platforming over a spike bed — beam_wp's
+  orb-aware injection is the right tool; farm grinding.
