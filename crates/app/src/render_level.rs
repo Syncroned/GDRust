@@ -816,6 +816,10 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
             .map_or(0.0, |scene_object| scene_object.visual_rotation_offset() as f32);
     let object_flip_x = object.get("4") == Some("1");
     let object_flip_y = object.get("5") == Some("1");
+    let glow_scale = std::env::var("GDRT_GLOW_SCALE")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(1.0);
     for part in &visual.sprites {
         if part.role == "glow" && object.get("96") == Some("1") {
             continue;
@@ -870,11 +874,11 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                 width: frame_width
                     * object_scale_x.abs()
                     * part.sx.abs()
-                    * if part.role == "glow" { 1.8 } else { 1.0 },
+                    * if part.role == "glow" { glow_scale } else { 1.0 },
                 height: frame_height
                     * object_scale_y.abs()
                     * part.sy.abs()
-                    * if part.role == "glow" { 1.8 } else { 1.0 },
+                    * if part.role == "glow" { glow_scale } else { 1.0 },
                 rotation_degrees: if part.keep_upright {
                     part.rot
                 } else {
@@ -915,7 +919,20 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         );
                     }
                     if part.role == "base" && part.texture_name.starts_with("spike_") {
-                        tint[3] *= 0.5;
+                        tint[3] *= std::env::var("GDRT_BASE_ALPHA")
+                            .ok()
+                            .and_then(|v| v.parse::<f32>().ok())
+                            .unwrap_or(0.55);
+                    }
+                    if part.role == "glow" {
+                        let la = std::env::var("GDRT_GLOW_ALPHA")
+                            .ok()
+                            .and_then(|v| v.parse::<f32>().ok())
+                            .unwrap_or(0.4);
+                        tint[3] *= la;
+                        tint[0] *= la;
+                        tint[1] *= la;
+                        tint[2] *= la;
                     }
                     tint[3] *= object_alpha;
                     if GAMEPLAY_INVISIBLE_OBJECT_IDS.contains(&object.id().unwrap_or(-1)) {
