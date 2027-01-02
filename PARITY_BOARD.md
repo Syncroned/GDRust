@@ -2526,3 +2526,24 @@ and proven against the real binary:
 5. The replay validation METHOD is now proven as a divergence-localization instrument:
    position-triggered input + memory tracing + sim comparison + targeted rect probes
    (ceiling-pin test). tools/replay_validate.py.
+
+## Handoff 160 — oracle-test triage + completion regression state (2027-01-02)
+
+- All 26 failing lib tests are ship-involving tests (ship contact legs, noncube slope
+  suites with ship legs, flying-ring suites with ship). They encode oracle expectations
+  that are now PROVEN WRONG on ship contact geometry (oracle rests ship at 105 vs real
+  96 — the machine translation's generic 30x30 rect). The oracle remains valid for
+  free-flight dynamics; only contact states diverge. Test expectations need
+  regeneration against the corrected sim + real-binary validation where possible —
+  deferred as a batch job; the replay-vs-real-binary instrument is now the stronger
+  validation for contact behavior anyway.
+- EXPECTED regression sweep on corrected physics: 11/13 completions regressed
+  (chains tuned on wrong +15 riding); only cy + pg (pure-cube-dominant) still complete.
+  Regression positions: sm x9416, bt x13527, do x17246, bab x14573, ju x9943,
+  clg x14996, tm x13466, toe x2931, ed x9056, cf x9306, cs x10830. This mirrors the
+  ground-pad fix (6 rethreaded in minutes) — chains are mostly correct, need local fixes.
+- Rethread farm launched on corrected physics: sm bt do bab ju clg wave 1;
+  tm toe ed cf cs wave 2 pending memory. Memory discipline: full farm was eating 25GB+
+  (1GB free caused wine starvation) — lean waves only, kill leftover STOPPED processes.
+- OPEN measurement items: ship width (kept 30 — unmeasured), ship deadly inner box
+  (unchanged — unmeasured). Same replay-probe technique applies (wall pin test for width).
