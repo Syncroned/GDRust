@@ -2451,3 +2451,15 @@ physics divergence candidate — exactly what the replay harness was built for:
 
 Methodology now proven: position-triggered replay + memory tracing + sim trace
 comparison localizes divergences to exact ticks/modes. tools/replay_validate.py.
+
+## Handoff 156b — ship divergence: half-patch experiment reverted, decode required (2027-01-02)
+
+Experimental patch (ship rest +6, floor 96) broke 22 oracle-encoded tests as
+expected — but riding height cannot be changed in isolation: if the real ship
+hitbox half-height is ~6, the deadly box, ceiling snap, and side collision all
+change consistently. A riding-only patch creates internally inconsistent physics.
+REVERTED. Required before implementing: decode the actual ship hitbox dimensions
+and ground/ceiling snap semantics from the 2.2091 binary (PlayerObject collision
+uses getObjectRect(0.3, 0.3) for the small deadly box — the outer/ riding box
+dimensions per mode are the missing constant). Alternatively measure ceiling-riding
+in real gameplay to bracket the hitbox symmetric height.
