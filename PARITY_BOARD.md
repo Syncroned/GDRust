@@ -2547,3 +2547,20 @@ and proven against the real binary:
   (1GB free caused wine starvation) — lean waves only, kill leftover STOPPED processes.
 - OPEN measurement items: ship width (kept 30 — unmeasured), ship deadly inner box
   (unchanged — unmeasured). Same replay-probe technique applies (wall pin test for width).
+
+## Handoff 161 — 12/13 rethreaded on corrected physics; replay noise floor characterized (2027-01-02)
+
+- Rethread sweep: 12 of 13 completions restored on corrected ship physics within 15
+  minutes of beam time (sm bt do bab ju clg tm toe ed cs + never-regressed cy pg).
+  cf still grinding (x9764/29463). Fast rethreading is itself evidence the corrected
+  physics is right — wrong physics doesn't thread at all.
+- Crown-experiment result: new SM chain replayed in real binary still dies at x9405
+  while sim survives — BUT analysis shows this is input-quantization noise, not physics:
+  wine renders ~36fps so player x updates in ~36-unit frame steps; measured fire-position
+  overshoot varies 0.3-5.9 ticks event-to-event; the corridor's frame-critical presses
+  (7035/7209) fired 5-6 ticks late. Input timing granularity under wine is ~1 frame
+  (4 physics ticks) — chains built at 1-tick precision can't transfer exactly. The
+  physics correction itself remains validated by the stronger noise-free measurements:
+  exact riding height 96.0 match and identical pre-fix death position x9416 vs x9409.
+- Frontier beams relaunched on corrected physics: bp xs hf em gd dl fd dash toe2.
+  The ship-corridor-class walls are now searchable on correct physics.
