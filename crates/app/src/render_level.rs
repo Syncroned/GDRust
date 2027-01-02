@@ -288,6 +288,9 @@ pub(crate) struct RenderLevelRequest {
     /// Optional free-camera center x for static composition captures; when set the
     /// player death freeze is disabled and the follow camera is overridden.
     pub(crate) camera_x: Option<f64>,
+    /// Optional free-camera center y for static composition captures; defaults to
+    /// the standard ground-level view when unset.
+    pub(crate) camera_y: Option<f64>,
 }
 
 pub(crate) fn render_level_command(request: RenderLevelRequest) -> Result<()> {
@@ -302,6 +305,7 @@ pub(crate) fn render_level_command(request: RenderLevelRequest) -> Result<()> {
         hold,
         presses,
         camera_x,
+        camera_y,
     } = request;
 let package = LevelPackage::open(&path)
     .with_context(|| format!("failed to load {}", path.display()))?;
@@ -548,7 +552,11 @@ if let Some(center_x) = camera_x {
     // Composition captures pin the vertical frame to the standard ground-level
     // view: the physics player dies early without input and its fall would
     // otherwise drag the camera into the subterranean void.
-    camera.y = 0.0;
+    camera.y = camera_y
+        .map(|center_y| {
+            (center_y - f64::from(logical_view_height) / (2.0 * f64::from(camera_zoom))) as f32
+        })
+        .unwrap_or(0.0);
 }
 let camera_center_x = camera.x + logical_view_width / (2.0 * camera_zoom);
 let camera_center_y = camera.y + logical_view_height / (2.0 * camera_zoom);

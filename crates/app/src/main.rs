@@ -139,6 +139,10 @@ enum Command {
         /// Override the camera with a fixed center x for composition captures.
         #[arg(long)]
         camera_x: Option<f64>,
+        /// Override the camera center y for composition captures (defaults to
+        /// the ground-level view).
+        #[arg(long)]
+        camera_y: Option<f64>,
         /// Scripted press schedule (start[:duration], comma separated, in ticks).
         #[arg(long)]
         presses: Option<String>,
@@ -1186,6 +1190,7 @@ fn main() -> Result<()> {
             ticks,
             hold,
             camera_x,
+            camera_y,
             presses,
         } => render_level_command(RenderLevelRequest {
                 path,
@@ -1197,6 +1202,7 @@ fn main() -> Result<()> {
                 ticks,
                 hold,
                 camera_x,
+                camera_y,
                 presses,
             })?,
         Command::Play {
