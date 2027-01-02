@@ -1729,3 +1729,20 @@ replay or manual-ish deeper capture for object variety.
 - Deep capture B frame at x1302.7 (/tmp/freeze_B.png) — block structures,
   pit spikes, pin decorations all position-verified; diff 18.0 same class as
   opening frame.
+
+## Handoff 113 — underground tiling + ground line measured
+
+- ground tiles tile downward infinitely now (matches real). Strip x-phase
+  unsolved — correlation measurements lock onto arbitrary lattice offsets;
+  deprioritized.
+- GROUND LINE exact measured facts (fullres, rows): real line bright core rows
+  1432-1434 (151,141,254) + medium band 1435-1439 (115,112,243), underground
+  from 1440 (17,14,190). Sim: line rows 1436-1439 (161,161,180) — 4px too low,
+  gray-green instead of blue-white, no medium band. The blue cast in real is
+  natural alpha blending over the blue bg — the sim's green-gray is anomalous
+  (investigate line texture rgb/tint). Underground matches closely already.
+- PLAYER COMPOSITING works with --presses: position verified exact vs frozen
+  frame (center row/col match); cube icon structure correct; trail particles
+  and exact rotation state remaining.
+- freeze_v2 (rapid-fire holds + SIGSTOP at deep targets) unreliable — chain
+  dies before x2000 most rounds; deep capture still limited to x~1300.
