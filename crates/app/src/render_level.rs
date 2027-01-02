@@ -953,7 +953,7 @@ let background_id = if trigger_runtime.background_id > 0 {
         .unwrap_or(1)
 };
 let background_name = format!("game_bg_{background_id:02}_001");
-let background_image = ["-hd", "-uhd", ""]
+let background_image = ["-uhd", "-hd", ""]
     .iter()
     .map(|suffix| assets.join(format!("{background_name}{suffix}.png")))
     .find(|path| path.exists())
