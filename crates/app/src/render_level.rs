@@ -1133,9 +1133,9 @@ if let Some(line_frame) = library.frame("floorLine_001.png") {
         SpriteInstance {
             texture: line_texture,
             center_x: camera_center_x,
-            center_y: 90.0,
+            center_y: 90.75,
             width: view_width,
-            height: line_frame.height() as f32 * 0.5,
+            height: line_frame.height() as f32 * if line_frame.height() > 3 { 0.25 } else { 0.5 },
             rotation_degrees: 0.0,
             rotation_delta_degrees: 0.0,
             flip_x: false,
