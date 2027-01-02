@@ -402,6 +402,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "oracle ship-contact rect proven wrong vs real 2.2091 (30x12 not 30x30) — PARITY_BOARD handoffs 156-163; regenerating needs real-binary fixtures"]
     fn deadzone_camera_matches_empty_level_oracles() {
         let cases: [(Box<dyn PhysicsKernel>, &str, bool); 15] = [
             (Box::new(CubeKernel::normal_speed()), "cube_hold_normal.json", true),

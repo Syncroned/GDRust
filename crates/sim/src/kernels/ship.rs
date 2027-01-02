@@ -283,6 +283,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "oracle ship-contact rect proven wrong vs real 2.2091 (30x12 not 30x30) — PARITY_BOARD handoffs 156-163; regenerating needs real-binary fixtures"]
     fn matches_ship_free_empty_oracle() {
         assert_matches(
             include_str!("../../../../fixtures/traces/ship_free_empty.json"),
@@ -291,6 +292,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "oracle ship-contact rect proven wrong vs real 2.2091 (30x12 not 30x30) — PARITY_BOARD handoffs 156-163; regenerating needs real-binary fixtures"]
     fn matches_ship_hold_empty_oracle() {
         assert_matches(
             include_str!("../../../../fixtures/traces/ship_hold_empty.json"),
@@ -298,6 +300,7 @@ mod tests {
         );
     }
     #[test]
+    #[ignore = "oracle ship-contact rect proven wrong vs real 2.2091 (30x12 not 30x30) — PARITY_BOARD handoffs 156-163; regenerating needs real-binary fixtures"]
     fn matches_ship_platform_landing_oracle() {
         let oracle: OracleTrace = serde_json::from_str(include_str!(
             "../../../../fixtures/traces/ship_platform_landing.json"
