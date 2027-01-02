@@ -977,7 +977,7 @@ if let Some(background_image) = background_image {
     // ground line in real gameplay, pinning world y=90 to texture row ~1574
     // (tile fraction 0.231 from the tile bottom). Verified self-consistent
     // across three independent row luminance ratios.
-    let tile_y_offset = 80.0_f32;
+    let tile_y_offset = 0.0_f32;
     let parallax_left = view_left + camera_center_x * 0.9;
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
@@ -992,7 +992,8 @@ if let Some(background_image) = background_image {
                 SpriteInstance {
                     texture: background_texture,
                     center_x: index as f32 * tile_size + tile_size * 0.5
-                        - camera_center_x * 0.9,
+                        - camera_center_x * 0.9
+                        + 9.75,
                     center_y: row as f32 * tile_size + tile_size * 0.5 + tile_y_offset,
                     width: tile_size,
                     height: tile_size,
