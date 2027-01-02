@@ -315,6 +315,63 @@ let animations_path = objects.with_file_name("animations.json");
 let animations = load_object_animations(&animations_path).unwrap_or_default();
 let mut library = SpriteLibrary::load_hd(&assets)
     .with_context(|| format!("failed to load sprite sheets in {}", assets.display()))?;
+// Auto-glow parity with the original's GameObject::addGlow: glow-eligible object
+// ids whose visual definition lacks an explicit glow sprite still render a
+// generated additive glow (a `<root>_glow_001.png` frame centered on the object).
+// Id ranges mirror the decompiled decision tree documented in gdplayer-source.
+const AUTOGLOW_IDS: &[(u32, u32)] = &[
+    (1, 4), (6, 8), (35, 36), (39, 40), (44, 44), (62, 62), (65, 72), (74, 78),
+    (81, 84), (90, 92), (95, 96), (103, 103), (116, 119), (121, 122), (140, 141),
+    (143, 147), (160, 163), (165, 179), (183, 188), (192, 192), (194, 197),
+    (200, 210), (212, 213), (215, 220), (247, 250), (252, 258), (260, 261),
+    (263, 265), (267, 272), (274, 275), (289, 289), (291, 291), (294, 297),
+    (299, 299), (301, 301), (305, 305), (307, 307), (309, 309), (311, 311),
+    (315, 315), (317, 317), (321, 321), (323, 323), (326, 329), (331, 331),
+    (333, 333), (337, 337), (339, 339), (343, 343), (345, 345), (349, 349),
+    (351, 351), (353, 353), (355, 355), (369, 370), (373, 374), (392, 392),
+    (397, 399), (458, 459), (467, 475), (483, 484), (492, 493), (651, 652),
+    (661, 666), (673, 680), (709, 712), (726, 729), (740, 742), (1022, 1022),
+    (1154, 1158), (1202, 1210), (1220, 1226), (1260, 1265), (1332, 1334),
+    (1338, 1345), (1594, 1594), (1619, 1620), (1701, 1704), (1708, 1710),
+    (1734, 1736), (1751, 1751), (1903, 1905), (1908, 1911), (3004, 3005),
+    (3027, 3027),
+];
+let mut autoglow_count = 0u32;
+for (id, visual) in visuals.iter_mut() {
+    if !AUTOGLOW_IDS.iter().any(|&(lo, hi)| *id >= lo && *id <= hi) {
+        continue;
+    }
+    if visual.sprites.iter().any(|part| part.role == "glow") {
+        continue;
+    }
+    let root = visual.texture_name.clone();
+    let glow_name = if let Some(stripped) = root.strip_suffix("_001.png") {
+        format!("{stripped}_glow_001.png")
+    } else {
+        root.replace("_001.png", "_glow_001.png")
+    };
+    let dims = library
+        .frame(&glow_name)
+        .or_else(|| library.frame(&root))
+        .map(|frame| (frame.width() as f32 / 2.0, frame.height() as f32 / 2.0));
+    let Some((w, h)) = dims else { continue };
+    visual.sprites.insert(0, gd_render::assets::ObjectSprite {
+        texture_name: glow_name,
+        role: "glow".to_string(),
+        x: -w / 2.0,
+        y: -h / 2.0,
+        w,
+        h,
+        rot: 0.0,
+        sx: 1.0,
+        sy: 1.0,
+        flip_x: false,
+        flip_y: false,
+        off: [0.0, 0.0],
+        keep_upright: false,
+    });
+    autoglow_count += 1;
+}
 let generated_glows: Vec<(String, image::RgbaImage)> = visuals
     .values()
     .flat_map(|visual| &visual.sprites)
@@ -949,10 +1006,13 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                             .unwrap_or(1.0);
                     }
                     if part.role == "glow" {
+                        // gdplayer-reference semantics: the additive glow sprite renders
+                        // with the unmodified channel rgba — the softness lives in the
+                        // glow texture itself, not in a global intensity factor.
                         let la = std::env::var("GDRT_GLOW_ALPHA")
                             .ok()
                             .and_then(|v| v.parse::<f32>().ok())
-                            .unwrap_or(0.4);
+                            .unwrap_or(1.0);
                         tint[3] *= la;
                         tint[0] *= la;
                         tint[1] *= la;

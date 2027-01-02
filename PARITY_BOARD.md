@@ -2067,3 +2067,18 @@ KEY LESSON recorded: negative-test comparisons must be pixel-aligned before
 deriving compositing conclusions; hacks derived from misaligned diffs
 themselves become the next layer of diff. Remaining spike-zone deltas: real
 additive halo slightly wider/stronger (glow parameters), right-column edge glow.
+
+## Handoff 133 — glow system corrected to reference semantics
+
+Two glow fixes validated against the x4500 frozen pair: (1) removed the 0.4
+intensity hack — gdplayer-reference semantics render the additive glow sprite
+with unmodified channel rgba, softness lives in the glow texture itself;
+(2) implemented auto-glow generation: glow-eligible ids (ranges mirrored from
+the decompiled GameObject::addGlow decision tree via gdplayer-source) whose
+visual defs lack a glow sprite now emit a generated `<root>_glow_001.png`
+centered additive glow. Spike cluster at x4500 now visually near-identical to
+the frozen real frame: black interiors, white-hot edges, violet additive halo,
+block outlines glowing. Residuals: halo hue slightly magenta vs real violet
+(tint-channel question for glow), the big right-side column edge-glow missing
+(object identity unresolved), tile-edge micro-alignment noise dominating the
+mean metric. x722 unchanged (no regression).
