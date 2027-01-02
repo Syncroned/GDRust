@@ -867,8 +867,14 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                 texture,
                 center_x: base_x + dynamic_position[0] + rotated_center_x,
                 center_y: base_y + dynamic_position[1] + rotated_center_y,
-                width: frame_width * object_scale_x.abs() * part.sx.abs(),
-                height: frame_height * object_scale_y.abs() * part.sy.abs(),
+                width: frame_width
+                    * object_scale_x.abs()
+                    * part.sx.abs()
+                    * if part.role == "glow" { 1.8 } else { 1.0 },
+                height: frame_height
+                    * object_scale_y.abs()
+                    * part.sy.abs()
+                    * if part.role == "glow" { 1.8 } else { 1.0 },
                 rotation_degrees: if part.keep_upright {
                     part.rot
                 } else {
@@ -907,6 +913,9 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                             &scene_object.area_tints,
                             &color_channels,
                         );
+                    }
+                    if part.role == "base" && part.texture_name.starts_with("spike_") {
+                        tint[3] *= 0.5;
                     }
                     tint[3] *= object_alpha;
                     if GAMEPLAY_INVISIBLE_OBJECT_IDS.contains(&object.id().unwrap_or(-1)) {
