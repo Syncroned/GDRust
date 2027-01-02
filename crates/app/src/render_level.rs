@@ -1218,10 +1218,18 @@ if let Some(ground_image) = ground_image {
         },
     );
 }
-let line_tint = color_channels
-    .get(&1002)
+let line_state = color_channels.get(&1002);
+let line_tint = line_state
     .map(|channel| channel.rgba)
     .unwrap_or([1.0, 1.0, 1.0, 1.0]);
+// Frozen-real measurement: the real ground line is composited ADDITIVELY
+// (channel 1002 blend=true). Its two-tier brightness (bright core over the
+// violet bg, dimmer band over the dark underground) emerges naturally from
+// additive compositing over the differing backgrounds — the floorLine texture
+// itself is uniform rgb(186) alpha 0.8.
+let line_additive = line_state
+    .map(|channel| channel.blend)
+    .unwrap_or(true);
 if let Some(line_frame) = library.frame("floorLine_001.png") {
     let line_texture = renderer.upload_sprite(line_frame);
     // The stock floor-line texture is a single horizontally stretched screen-width strip;
@@ -1240,7 +1248,7 @@ if let Some(line_frame) = library.frame("floorLine_001.png") {
             flip_y: false,
             tint: line_tint,
             screen_space: false,
-            additive: false,
+            additive: line_additive,
         },
     );
 } else {

@@ -2203,3 +2203,15 @@ and check whether the fade is screen-space (vignette-like) or world-space
 (depth-below-surface) — different constants. Also check whether the fade is
 linear or exponential (the real profile looks near-exponential → suggests
 multiplicative per-tile or a pow).
+
+## Handoff 142 — ground line additive blending shipped
+
+The real floor line is composited additively (channel 1002 blend=true — the
+uniform rgb-186 texture brightens over the violet bg and dims over dark
+underground, producing the measured two-tier profile). Sim now honors the
+blend flag. OPEN: absolute brightness scaling — additive contribution measures
+~194/channel in real vs 149 predicted from texture rgb(186)×alpha(0.8) —
+suggests either a brighter effective line texture value or additional
+compositing factor; cocos premultiplied-additive semantics (GL_ONE/GL_ONE)
+are mathematically equivalent to the sim's SrcAlpha/One given unpremultiplied
+PNG data, so the residual is a texture-value mystery not a blend-mode bug.
