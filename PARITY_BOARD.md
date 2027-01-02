@@ -2791,3 +2791,17 @@ FINDINGS (banked for continuation):
 - Ball color decode parked: mint-green at x1600 can't come from alpha-blending
   yellow over violet (green channel 255 exceeds both sources) — genuine channel
   tinting; needs the color-trigger timeline decode.
+
+## Handoff 174 — glow conflict resolved; traj compare instrument
+- GLOW CONFLICT RESOLUTION: the x1600 "stronger halo" evidence was visual
+  impression on an alignment-uncertain capture; attempted quantitative halo
+  measurement at x2000 is corrupted by camera-y error (real shows zero bright
+  sky columns where sim shows them — pure misalignment artifact). The only
+  measurement-grade evidence remains the x722 scan fit (alpha 0.3) from a
+  validated pixel-exact capture. Default stays 0.3; conflict closed as
+  perceptual artifact unless a future aligned deep capture contradicts it.
+- NEW tools/traj_compare.py: pairs replay jsonl samples with sim --trace output
+  by x, reports y-divergence profile in 500u bins. Shallow runs so far die at
+  x508/x1004 (input noise under farm load — deaths cluster, not scatter).
+  Meaningful physics falsification needs a deep (x8000+) run; waiting for load
+  to drop.

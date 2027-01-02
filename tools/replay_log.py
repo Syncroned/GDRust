@@ -71,6 +71,11 @@ while True:
             xtest_keys.up()
             held_until = 0.0
         # death detection: x stops rising
+        if x < lastx - 100:
+            if held_until: xtest_keys.up()
+            logf.write(json.dumps({'r': run, 'end': lastx, 'eidx': eidx, 'reset': True}) + '\n')
+            logf.close()
+            break
         if abs(x - lastx) < 0.5: still += 1
         else: still = 0
         lastx = x
