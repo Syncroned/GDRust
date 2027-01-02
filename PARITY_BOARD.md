@@ -2187,3 +2187,19 @@ Real underground effective ~(13,11,142) ≈ legacy kS30 (0,19,200) × 0.72 — t
 factor applies uniformly to all channels → channel-resolution multiplier or a
 compositing dim the sim misses. GDRT_GROUND_YOFF env var added for phase tests
 (phase-shift theory rejected empirically — negative offsets diverge).
+
+## Handoff 141 — underground darkening is a depth fade, not channel/phase
+
+Measured: real underground declines continuously with depth (row1440 (15,12,162) →
+row1850 (6,5,69)) reaching BELOW the ground texture's minimum possible value —
+so real applies a progressive depth darkening the sim lacks (sim renders flat
+channel×texture ~15-16 lum). Not a phase offset (any GDRT_GROUND_YOFF shift
+breaks the surface edge worse); not a tile vertical scale; not texture alpha
+(opaque). Candidate real mechanism: a black depth-gradient overlay on the
+underground region, or the ground strip sampled with a darkening shader/env
+uniform. The x4500/5500 captures show the same pattern at their depths.
+NEXT concrete experiment: compare the SAME depth profile at multiple x-positions
+and check whether the fade is screen-space (vignette-like) or world-space
+(depth-below-surface) — different constants. Also check whether the fade is
+linear or exponential (the real profile looks near-exponential → suggests
+multiplicative per-tile or a pow).

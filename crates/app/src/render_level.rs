@@ -1184,7 +1184,10 @@ if let Some(ground_image) = ground_image {
                     center_x: index as f32 * 128.0 + 64.0,
                     center_y: 26.0 + ground_y_off + row as f32 * 128.0,
                     width: 128.0,
-                    height: 128.0,
+                    height: 128.0 * std::env::var("GDRT_GROUND_VSCALE")
+                        .ok()
+                        .and_then(|v| v.parse::<f32>().ok())
+                        .unwrap_or(1.0),
                     rotation_degrees: 0.0,
                     rotation_delta_degrees: 0.0,
                     flip_x: false,
