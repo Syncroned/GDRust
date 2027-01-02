@@ -1895,3 +1895,18 @@ falloff is not in the texture rows (all uniform 250 alpha-255), so the original
 must composite additional geometry (ground-edge tiles) or sample the line strip
 with a shader/alpha ramp. Underground fill brightness error (+22 units) quantified
 as the larger constant error term across every frame's lower half.
+
+## Handoff 123 — cube-mode ribbon streak removed on capture evidence
+
+Frozen 2.2091 captures prove the ribbon motion streak does not exist in cube
+mode: x722 grounded capture AND freeze_B mid-jump capture (cube tilted ~35°)
+both show zero ribbon — cube trailing is drag particles only. Ribbon now gated
+to Ship|Ufo|Wave|Swing. x722 pair diff: mean 5.5 median 0.7.
+
+**New precise observations from freeze_B**: real cube rotation is continuous
+(mid-air non-90 angles) and the inner icon detail rotates rigidly with the shell.
+
+**Parked — cube rotation-snap mismatch**: at x722 tick-556 comparison the sim
+cube is snapped to 180° while real sits at 0°. Both landed from the same jump;
+the divergence lives in accumulated airborne rotation (rate or airtime), not the
+snap itself. Needs a rotation-rate measurement against the frozen binary.

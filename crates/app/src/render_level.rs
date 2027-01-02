@@ -1205,8 +1205,15 @@ if let Some(texture) = square_texture {
         );
     }
 }
+// The ribbon streak belongs to the flying modes: frozen 2.2091 captures show
+// no ribbon behind the cube either grounded or mid-jump — cube trailing is
+// drag particles only.
 let mut streak_sprites: Vec<SpriteInstance> = Vec::new();
-if trail_history.len() > 2 {
+let ribbon_mode = matches!(
+    player_state.mode,
+    GameMode::Ship | GameMode::Ufo | GameMode::Wave | GameMode::Swing
+);
+if ribbon_mode && trail_history.len() > 2 {
     if let Ok(streak_image) = image::open(assets.join("streak_01_001.png")) {
         let streak_rgba = streak_image.to_rgba8();
         let streak_tex = renderer.upload_sprite(&streak_rgba);
