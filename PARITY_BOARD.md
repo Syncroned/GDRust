@@ -2278,3 +2278,14 @@ median 3.33→0.0 (half the frame pixel-exact); x5500 median 3.33→1.0; x722
 unchanged (no regression — reference height). x5500 mean rose (17.65) on
 hotspot noise — median is the parity signal. Residual gradient shape error
 ~2.26 after alignment (texture-row detail).
+
+## Handoff 148 — x4500 median 0.0 milestone; residual is positional noise
+
+Glow alpha sweep (0.5-1.0) barely moves the diff (12.32-12.61) — glow intensity
+is NOT the residual. Spike-zone diff persists at ~50 even with glow minimized —
+dominated by sub-pixel position/edge alignment noise, not compositing. Median
+0.0 at x4500 means half the frame is pixel-exact post-parallax-fix; the
+remaining mean is concentrated at object edges/glows where sub-pixel positions
+differ. NEXT class of work: exact object x/y positioning (the 0.5-unit grid
+offsets), rotation-angle precision, or accept the noise floor and pivot to
+animated/interactive object validation (needs new captures).
