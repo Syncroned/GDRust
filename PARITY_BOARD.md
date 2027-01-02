@@ -1746,3 +1746,12 @@ replay or manual-ish deeper capture for object variety.
   and exact rotation state remaining.
 - freeze_v2 (rapid-fire holds + SIGSTOP at deep targets) unreliable — chain
   dies before x2000 most rounds; deep capture still limited to x~1300.
+
+## Handoff 114 — notes
+
+- Block structures at ceiling/underground edges in the deep frame: present in
+  both but with positional/scale mismatches at edges — unresolved class.
+- The ground line: measured facts in handoff 113; fixes pending (position +4px,
+  tint, medium band). Deprioritized as micro.
+- Deep real captures remain the bottleneck: chain replay dies early. Retrying
+  with rapid-fire on ALL presses.
