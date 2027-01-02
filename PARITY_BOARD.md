@@ -2613,3 +2613,20 @@ and proven against the real binary:
   missing — likely a decoration object class gap.
 - x8800 comparison weak (median 12.7) partly because ship-corridor camera model
   differs (elevated view) — needs ship-mode camera-y derivation.
+
+## Handoff 165 — capture-driven diff loop consolidated (2027-01-02)
+
+Natural-play capture set validated across SM (all with exact memory positions):
+  x2000 masked-mean 6.2/median 0.67 · x3000 9.6/1.0 · x4500 12.0/1.0 ·
+  x6500 13.6/0.33 · x8800 7.9/0.0 (after camera-y from ground-line measurement:
+  ship corridor cam ~239, NOT the ground-level 178 — ship camera tracks higher).
+Remaining diff decomposition (verified itemized, not guesswork):
+  * player/ship icon + player particles: real-only (composition mode) — expected
+  * hanging orb+rod under grid stacks: NO source object in parsed level data at the
+    position — composite child or parse gap — OPEN, needs composite-object decode
+  * scattered yellow dots: likely ship thruster particles (real-only in composition)
+    OR ambient sparkle class — no ambient particle system exists in the renderer
+  * plank outline glow thinner than real; spike bright-coverage detail at x6500
+  * faint bg tile-edge noise at all positions (sub-texel)
+False-positive banked: teleport captures skip triggers (color-state mismatch, NOT a
+tint bug — sky colors verified within 1.5 units/channel when states match).
