@@ -172,30 +172,34 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         fixed_rgb: None,
         children: None,
     });
-    // The longer pin decorations (objects 15, 16) are the same composite:
-    // thin rod plus a face-cap at the tip. rod widths: 6.5 and 6.
-    for (id, rod_tex, ball_tex, rod_w, rod_h) in [
-        (15u32, "rod_01_001.png", "rod_ball_01_001.png", 6.5f32, 42.0f32),
-        (16u32, "rod_02_001.png", "rod_ball_02_001.png", 6.0f32, 26.5f32),
+    // Objects 15 and 16 are the same hanging chain-ball composite as object 17
+    // with longer rods (rod_01: 42u, rod_02: 26.5u): segmented chain plus the
+    // solid yellow ball hanging below. Ball geometry matches id17: diameter
+    // 17.5u, center a few units below the rod end, fixed compromise yellow.
+    // The face-cap/green-pin theory was disproven by frozen captures for id17.
+    for (id, rod_tex, rod_w, rod_h) in [
+        (15u32, "rod_01_001.png", 6.5f32, 42.0f32),
+        (16u32, "rod_02_001.png", 6.0f32, 26.5f32),
     ] {
-        let mut rod = sprite(rod_tex, "base", rod_w, rod_h);
-        let mut ball = sprite(ball_tex, "base", rod_w, rod_w);
-        ball.sx = rod_w / 30.0;
-        ball.sy = rod_w / 30.0;
+        let mut rod = sprite(rod_tex, "black", rod_w, rod_h);
+        let mut ball = sprite("rod_ball_01_001.png", "base", 17.5, 17.5);
+        ball.sx = 17.5 / 30.0;
+        ball.sy = 17.5 / 30.0;
+        ball.rgb = Some([255, 255, 128]);
         ball.keep_upright = true;
-        ball.y = rod_h * 0.5 - rod_w * 0.5;
-        ball.x = -rod_w * 0.5;
+        ball.y = rod_h + 4.0 - 17.5 * 0.5;
+        ball.x = -17.5 * 0.5;
         rod.x = -rod_w * 0.5;
         rod.y = -rod_h * 0.5;
         visuals.insert(id, ObjectVisuals {
-            texture_name: ball_tex.to_string(),
+            texture_name: "rod_ball_01_001.png".to_string(),
             color_channel: Some("base".to_string()),
             sprites: vec![ball, rod],
             default_z_layer: 1,
             default_z_order: -6,
             default_primary_channel: 1004,
             default_secondary_channel: -1,
-            fixed_rgb: Some([125.0 / 255.0, 1.0, 0.0]),
+            fixed_rgb: None,
             children: None,
         });
     }
