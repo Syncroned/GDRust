@@ -136,8 +136,10 @@ def batch_chunk(args):
                         widx += 1
                         dist = 1e9 if widx < len(WPS) else 0.0
                 if widx < len(WPS) and dist == 1e9:
-                    # never entered window of current waypoint: score by raw x proximity
-                    dist = 200.0
+                    # never entered window of current waypoint: score by remaining
+                    # horizontal gap so the beam gets a continuous approach gradient
+                    # even before the window (flat 200 gave no signal and stalled).
+                    dist = 45.0 + max(0.0, WPS[widx][0] - x) / 10.0
                 crossed = widx
                 out.append((x, f_['tick'], o['dead'], f_.get('mode','Cube'), dist, crossed))
             else:
