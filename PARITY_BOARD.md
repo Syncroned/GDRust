@@ -2463,3 +2463,26 @@ and ground/ceiling snap semantics from the 2.2091 binary (PlayerObject collision
 uses getObjectRect(0.3, 0.3) for the small deadly box — the outer/ riding box
 dimensions per mode are the missing constant). Alternatively measure ceiling-riding
 in real gameplay to bracket the hitbox symmetric height.
+
+## Handoff 157 — ship divergence: oracle hitbox measured, contradiction sharpened (2027-01-02)
+
+Decisive measurements narrowing the ship-riding divergence:
+- `sim.playerRect` in gdsim.js queries the hitbox directly from the translated
+  binary code: **ship outer rect is 30x30 centered — IDENTICAL to cube**
+  ([-15,90,30,30] at y105; inner deadly box 9x9 both). So per the oracle the ship
+  should ride at surface+15 exactly like cube.
+- Yet the real binary reproducibly slides at y96 (replicated 5+ times across
+  trials x8300-9347) — bottom edge at 81, i.e. 9u INSIDE the default ground
+  surface (top 90). Level data confirms the corridor floor is pure default
+  ground — no trench/blocks. Not a trench effect.
+- Mechanism candidates: (a) real ship rect is vertically offset (bottom at -6,
+  not -15) — consistent with the measurement; (b) the oracle translation drops a
+  mode-specific rect adjustment; (c) wine frame-coupling artifact — considered
+  unlikely since physics substeps are fixed-duration regardless of frame rate.
+- collidedWithObjectInternal uses `snapUpThreshold = gravityMult * 6.0` for ALL
+  flying modes (ship/ufo/wave/swing) — the 6.0 constant recurs but is the
+  step-up tolerance, not the riding offset.
+- NEXT DECODE TARGET: the per-mode object-rect anchor/size in the 2.2091 binary
+  (PlayerObject rect setup), or direct empirical ceiling-snap measurement.
+  Validation endgame once implemented: rethread SM chain on corrected physics,
+  replay in real binary — completion = end-to-end proof regardless of mechanism.
