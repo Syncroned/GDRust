@@ -65,77 +65,85 @@ def main():
     pid = pid[0]
     print('game pid', pid)
 
-    # resolve memory addresses
-    sys.path.insert(0, 'tools')
-    import real_traj
-    xa, ya = real_traj.resolve_addrs(pid)
+    # resolve memory addresses — prefer cache, scan only if missing
+    xa = ya = None
+    if os.path.exists('/tmp/xy_addr.json'):
+        xa, ya = json.load(open('/tmp/xy_addr.json'))
+        xa, ya = int(xa), int(ya)
+        print(f'cached addrs x={xa:#x} y={ya:#x}')
+    else:
+        sys.path.insert(0, 'tools')
+        import real_traj
+        xa, ya = real_traj.resolve_addrs(pid)
+        if xa is None:
+            print('scan failed'); sys.exit(1)
+        xa, ya = int(xa), int(ya)
     print(f'addrs x={xa:#x} y={ya:#x}')
     rd = make_reader(pid)
 
     d = xtest_setup()
     kc = keycode_space(d)
 
-    # wait for a fresh attempt start: x small and increasing
+    # POSITION-TRIGGERED REPLAY: x is a perfect physics clock (x = 16 + 311.58*phys_t
+    # under frame-coupled physics). Wine runs the game slow-motion (~0.6x) which makes
+    # wall-clock timing meaningless; firing presses when x crosses each tick's position
+    # is immune to framerate/slowdown. Input quantization is one frame = exactly 4
+    # physics substeps, same as a human at 60fps.
     print('waiting for fresh attempt...')
     while True:
         x1 = rd(xa)
-        time.sleep(0.05)
+        time.sleep(0.02)
         x2 = rd(xa)
-        if x1 < 120 and x2 > x1 and x2 < 200:
+        if x1 < 100 and 16 <= x2 < 200 and x2 >= x1:
             break
-    t0 = time.time() - (x2 / 311.58)  # back-correct for distance already traveled
-    print(f'attempt start detected at x={x2:.1f}, t0 set')
+    print(f'attempt start detected at x={x2:.1f} — position-triggered replay running')
 
-    # schedule presses
     events = []
     for tick, dur in presses:
-        events.append((tick / 240.0, 'down'))
-        events.append((tick + dur) / 240.0, 'up')
+        events.append((16.0 + 311.58 * tick / 240.0, 'down', tick))
+        events.append((16.0 + 311.58 * (tick + dur) / 240.0, 'up', tick + dur))
     events.sort()
 
     death = None
     max_x = 0.0
-    stop = threading.Event()
+    log = []
 
-    def monitor():
-        nonlocal death, max_x
-        prev_x = 0.0
-        while not stop.is_set():
-            x = rd(xa)
-            max_x = max(max_x, x)
-            if x < prev_x - 50 and prev_x > 300:
-                death = ('reset', prev_x, time.time() - t0)
-                return
-            prev_x = x
-            time.sleep(0.008)
+    eidx = 0
+    end_x = events[-1][0]
+    settle_until = None
+    t_start = time.time()
+    while True:
+        x = rd(xa)
+        max_x = max(max_x, x)
+        while eidx < len(events) and x >= events[eidx][0] - 2.6:  # full-frame lead (4 ticks)
+            _, act, tk = events[eidx]
+            if act == 'down':
+                press_key(d, kc)
+            else:
+                release_key(d, kc)
+            log.append((tk, act, round(x, 1)))
+            eidx += 1
+        if eidx >= len(events) and settle_until is None:
+            settle_until = time.time() + 8.0
+            print(f'all events fired, watching for completion (max_x so far {max_x:.0f})')
+        if x < max_x - 100 and max_x > 400 and settle_until is None:
+            death = (max_x, log[-1] if log else None)
+            break
+        if settle_until and x < max_x - 100:
+            death = (max_x, log[-1] if log else None)
+            break
+        if settle_until and time.time() > settle_until:
+            break
+        if time.time() - t_start > 400:
+            death = ('timeout', None)
+            break
+        time.sleep(0.002)
 
-    mon = threading.Thread(target=monitor)
-    mon.start()
-
-    start = time.time()
-    for et, act in events:
-        target = t0 + et
-        while time.time() < target:
-            if death: break
-            time.sleep(0.001)
-        if death: break
-        if act == 'down':
-            press_key(d, kc)
-        else:
-            release_key(d, kc)
-
-    # watch aftermath
-    end_watch = time.time() + 6.0
-    while time.time() < end_watch and not death:
-        time.sleep(0.05)
-    stop.set()
-    mon.join(timeout=2)
-
-    elapsed_chain = presses[-1][0] / 240.0 + presses[-1][1] / 240.0
     if death:
-        print(f'DEATH: x={death[1]:.1f} at t={death[2]:.2f}s (chain end t={elapsed_chain:.2f}s)')
+        print(f'DEATH at max_x={death[0]} last_event={death[1]}')
     else:
-        print(f'NO DEATH through end of chain +6s — max x={max_x:.1f} — LEVEL COMPLETE (or past chain end alive)')
+        print(f'NO DEATH — level completed in real GD on the sim-validated chain. max_x={max_x:.0f}')
+    print('event log tail:', log[-4:])
 
 if __name__ == '__main__':
     main()

@@ -2398,3 +2398,22 @@ With the dialog dismissed, space-hold produces visible jumps. This unblocks:
   proof; death location = precise divergence localization.
 
 Working input primitives live in tools/replay_probe.py (xtest-based).
+
+## Handoff 155 — position-triggered replay + slow-motion discovery (2027-01-02)
+
+End-to-end physics validation tooling (tools/replay_validate.py):
+- **The game runs in slow-motion under wine**: wall-clock x speed 189.5 u/s vs
+  physics 311.58 — ratio 0.608, exactly matching frame-coupled physics at ~36fps
+  (36/60). GD physics advances exactly 4 substeps per rendered frame regardless
+  of real frame time. Wall-clock input timing is therefore meaningless.
+- **Position-triggered replay**: x is a perfect physics clock (x = 16 + 311.58t).
+  Fire each press when measured x crosses the tick's position. Immune to
+  framerate/slowdown. Input quantization is exactly one frame = 4 physics
+  substeps — same as a human player at 60fps.
+- **Spawn x = 16.0**, not 0 — t0-calibration methods must account for it.
+- First results: naive wall-clock replay died x2428; spawn-corrected
+  position-triggered reached x9409 (37% of SM) before death near tick 7234.
+  Run-to-run variance is large (one run died at the first spike with an on-time
+  press — wine/XTest input registration is flaky). Interpretation requires
+  death-position histograms across repeated trials: scatter = input noise,
+  clustering = candidate physics divergence. Trial loop running.
