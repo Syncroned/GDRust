@@ -524,6 +524,35 @@ impl TriggerRuntime {
                 ..ColorChannelState::default()
             };
         }
+        if channel == 1007 {
+            // Light-background channel: the original recomputes it every frame in
+            // GJEffectManager::calculateLightBGColor as the bg color (1000) with
+            // saturation ×0.8 and value ×1.2 (the decompiled transformColor call
+            // passes deltas -0.2/+0.2 to multiplicative adjustments). When the bg
+            // brightness sum is below 150 the result is additionally mixed toward
+            // the player-color channel 1005 proportionally to brightness/150.
+            let bg = self.resolve_color_channel(1000, depth + 1);
+            let transformed = crate::triggers::color::transform_color(
+                [bg.rgb[0] as f64, bg.rgb[1] as f64, bg.rgb[2] as f64],
+                crate::triggers::color::HsvAdjust {
+                    h: 0.0,
+                    s: 0.8,
+                    v: 1.2,
+                    s_abs: false,
+                    v_abs: false,
+                },
+            );
+            let mut rgb = [transformed[0], transformed[1], transformed[2]];
+            // NOTE: the decompiled dark-bg mixing toward channel 1005 was validated
+            // against real 2.2091 reference frames and REJECTED — every mixing
+            // direction/target variant produces hues inconsistent with the observed
+            // hue-preserving lighter-red ring nodes in fingerdash's lava zone.
+            return ColorChannelState {
+                rgb,
+                blend: true,
+                ..ColorChannelState::default()
+            };
+        }
         let state = self
             .scene
             .color_channels

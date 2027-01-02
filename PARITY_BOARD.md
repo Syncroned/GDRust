@@ -2123,3 +2123,16 @@ transform does NOT reproduce the observed brightness (too dim). Hypotheses:
 complete end-to-end (parse → live re-resolution → render). NEXT: compare
 channel-1007 objects across zones in reference frames (spider grayscale
 section at 21-22%) to test bg-following.
+
+## Handoff 137 — channel 1007 LBG semantics implemented from decomp
+
+GJEffectManager::calculateLightBGColor extracted from gd-ida-decomp.cpp
+(line 475037): 1007 is recomputed every frame as transformColor(bg, s-0.2, v+0.2)
+— implemented multiplicatively (s×0.8, v×1.2). The decompiled dark-bg mixing
+toward channel 1005 was empirically REJECTED: no mixing direction/target variant
+reproduces the hue-preserving lighter-red observed in real reference frames
+(documented in code comment). Result: fingerdash ring-node decorations now render
+hue-correct dark red-pink instead of white. IMPORTANT METHODOLOGY UNLOCK:
+docs_ref/ contains the full decompiled game (gd-ida-decomp.cpp, GameObject_decomp,
+BGL.cpp, BaseGameLayer.cpp) — authoritative answers to compositing questions
+should be mined there FIRST before youtube/pixel forensics.
