@@ -1076,24 +1076,30 @@ if let Some(ground_image) = ground_image {
     let ground_texture = renderer.upload_sprite(&ground_image);
     let first = (view_left / 128.0).floor() as i32 - 1;
     let last = (view_right / 128.0).ceil() as i32 + 1;
+    // The ground strip tiles downward without bound in the original: the
+    // underground texture repeats in full rows below the surface row, which a
+    // single-row strip cannot cover when the camera looks deep.
+    let row_first = ((view_bottom - 90.0) / 128.0).floor() as i32 - 1;
     for index in first..=last {
-        instances.insert(
-            background_layer_count + 1,
-            SpriteInstance {
-                texture: ground_texture,
-                center_x: index as f32 * 128.0 + 64.0,
-                center_y: 26.0,
-                width: 128.0,
-                height: 128.0,
-                rotation_degrees: 0.0,
-                rotation_delta_degrees: 0.0,
-                flip_x: false,
-                flip_y: false,
-                tint: ground_tint,
-                screen_space: false,
-                additive: false,
-            },
-        );
+        for row in row_first..=0 {
+            instances.insert(
+                background_layer_count + 1,
+                SpriteInstance {
+                    texture: ground_texture,
+                    center_x: index as f32 * 128.0 + 64.0,
+                    center_y: 26.0 + row as f32 * 128.0,
+                    width: 128.0,
+                    height: 128.0,
+                    rotation_degrees: 0.0,
+                    rotation_delta_degrees: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    tint: ground_tint,
+                    screen_space: false,
+                    additive: false,
+                },
+            );
+        }
     }
 } else {
     instances.insert(
