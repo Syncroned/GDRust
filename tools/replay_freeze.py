@@ -49,7 +49,7 @@ def main():
     while True:
         x = rd(xa)
         max_x = max(max_x, x)
-        while eidx < len(events) and x >= events[eidx][0] - 2.6:
+        while eidx < len(events) and x >= events[eidx][0] - 14.0:
             _, act, _ = events[eidx]
             if act == 'down':
                 press_key()

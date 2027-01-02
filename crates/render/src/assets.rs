@@ -182,13 +182,16 @@ fn apply_2_2_supplemental_visuals(visuals: &mut HashMap<u32, ObjectVisuals>) {
         (16u32, "rod_02_001.png", 6.0f32, 26.5f32),
     ] {
         let mut rod = sprite(rod_tex, "black", rod_w, rod_h);
-        let mut ball = sprite("rod_ball_01_001.png", "base", 17.5, 17.5);
-        ball.sx = 17.5 / 30.0;
-        ball.sy = 17.5 / 30.0;
-        ball.rgb = Some([255, 255, 128]);
+        // Frozen-capture validated (2.2091 SM x1600, instances x1515/1635/1755):
+        // the id15/16 ball is a SMALL pale mint-green dot — 22px ≈ 4.1u diameter,
+        // color ~(193-199,255,181-212) — not the large yellow id17 ball.
+        let mut ball = sprite("rod_ball_01_001.png", "base", 4.1, 4.1);
+        ball.sx = 4.1 / 30.0;
+        ball.sy = 4.1 / 30.0;
+        ball.rgb = Some([196, 255, 196]);
         ball.keep_upright = true;
-        ball.y = rod_h + 4.0 - 17.5 * 0.5;
-        ball.x = -17.5 * 0.5;
+        ball.y = rod_h + 4.0 - 4.1 * 0.5;
+        ball.x = -4.1 * 0.5;
         rod.x = -rod_w * 0.5;
         rod.y = -rod_h * 0.5;
         visuals.insert(id, ObjectVisuals {
