@@ -2338,3 +2338,24 @@ small residuals) — slopes are not the completion blocker.
 - Methodology banked: always shift-correct references before interpreting diff magnitudes;
   uniform-shift improvement that trades median for mean indicates camera error, not
   compositing error.
+
+## handoff 152 — capture tooling + x5500 validation state
+- wine 2.2091 relaunched OK (launch: /tmp/launch_gd12.sh). Memory scanner rewritten
+  memory-light (streaming, no heap snapshots — the old 8-snapshot design OOMed under
+  beam-farm memory pressure). New tools: freeze_capture.py, pin_capture.py (committed).
+- OPEN pin-capture blocker: player death-loops at pinned positions despite hazard-free
+  airspace selection — the y-pin appears ineffective (deaths occur at ground-level
+  hazards, camera stays low). Suspect the scanner's y-address candidate drifts or the
+  game writes y from multiple authoritative sources. x-pinning demonstrably works
+  (scenes change per target). Next: verify y-write effectiveness by reading back y
+  immediately after writes during a live pin.
+- x5500 validation with current build: mean 16.01 median 0.67 (improved from 17.65/1.0).
+  Zone census: dominated by block ids 5/2/3/4 (54 blocks) — the block-interior
+  compositing class is THE remaining big object error. Measured: real cell interiors
+  brighter (blue 154-173) than sim (130) in mid-cell regions while edges match (215-255
+  both) and many rows match exactly. Decomp mechanism located: addCustomBlackChild
+  renders black overlay children at fractional blackNessOpacity — likely the missing
+  pipeline factor; exact per-object opacity values require decoding addColorSprite
+  (IDA-heavy, multi-hour, documented not done).
+- Gridline detail: real cell interiors show vertical brightness variation within cells
+  that sim renders flat — same black-overlay alpha question, one root cause.

@@ -60,7 +60,7 @@ def pin_loop(xa, ya, xv, yv):
 for target in [float(a) for a in sys.argv[1:]]:
     stop.clear()
     # pin at moderate height — camera centers on the player vertically
-    t = threading.Thread(target=pin_loop, args=(XA, YA, target, 300.0))
+    t = threading.Thread(target=pin_loop, args=(XA, YA, target, 170.0))
     t.start()
     time.sleep(2.2)  # camera lerp settle
     os.kill(pid, signal.SIGSTOP)
@@ -70,7 +70,7 @@ for target in [float(a) for a in sys.argv[1:]]:
                    env=dict(os.environ, DISPLAY=':0.0'), capture_output=True)
     os.kill(pid, signal.SIGCONT)
     stop.set(); t.join()
-    meta[out] = {'pin_x': target, 'pin_y': 300.0}
+    meta[out] = {'pin_x': target, 'pin_y': 170.0}
     print(f'x{target}: captured', flush=True)
 json.dump(meta, open('/tmp/pin_meta.json','w'), indent=1)
 print('done', flush=True)
