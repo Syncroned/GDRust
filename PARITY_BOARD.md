@@ -2228,3 +2228,17 @@ tuning). x4500 total mean unchanged at 14.56 — dominated by player-position
 noise and platform-cell channel brightness (sim blocks more saturated magenta
 than real's muted purple — block channel resolution question, ch resolutions
 verified white for 1004 so the block interiors use a different channel).
+
+## Handoff 144 — glow over-intensity is THE systematic visual residual
+
+Close-up x4500 comparison: sim glow edges render too wide/pink vs real tight
+white-hot; platform top edges too bright/thick; pink glow bleed around objects.
+Spike interiors and block interior STRUCTURE correct. Measured anomaly: block
+cell interiors exactly 2.0x real brightness (122 vs 61) even with glow disabled
+— rules out glow as cause for interior; suspects: (a) overlapping id2+id5 object
+pairs double-rendered where real unions them, (b) black-alpha interior texture
+not compositing correctly, (c) a channel value 2x. The exact-2.0 factor is a
+strong fingerprint — investigate whether real GD dedups co-located block/deco
+objects or whether square_05 decorations overlap square_02 solids in SM data.
+Real cell interior math validated: bg(158,3,255) x 0.4 = (63,1,102) ~= real
+(61,1,98) — real composites the black-alpha-0.6 texture correctly.
