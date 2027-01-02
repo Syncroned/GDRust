@@ -47,53 +47,64 @@ def snapshot(pid, regs):
     os.close(mem)
     return data
 
-def resolve_addrs(pid):
-    """scan for (x,y) pairs: y stays 100..110 while x sawtooths. Returns (xaddr,yaddr)."""
-    regs = regions(pid)
-    snaps = [snapshot(pid, regs)]
-    for _ in range(7):
-        time.sleep(0.45)
-        snaps.append(snapshot(pid, regs))
-    # candidates: y exactly ~105 in the FIRST snapshot only (spawn/death pauses
-    # guarantee a grounded moment); intersecting later snapshots would drop the
-    # real position whenever the player is airborne during one.
-    s0 = set()
-    for snap in snaps[:3]:
-        for start, buf in snap:
-            n = len(buf)//4*4
-            arr = np.frombuffer(buf[:n], dtype=np.float32)
-            for i in np.nonzero((arr > 104.9) & (arr < 105.1))[0]:
-                s0.add(start + i*4)
-    common = s0
-    def val_at(snap, addr):
-        for start, buf in snap:
-            if start <= addr < start + len(buf):
-                off = addr - start
-                if off + 4 <= len(buf):
-                    return np.frombuffer(buf[off:off+4], dtype=np.float32)[0]
+def _scan_y_candidates(pid):
+    """streaming single pass: addresses whose float is ~105 right now."""
+    mem = os.open(f'/proc/{pid}/mem', os.O_RDONLY)
+    out = set()
+    for start, size in regions(pid):
+        try:
+            buf = os.pread(mem, size, start)
+        except OSError:
+            continue
+        n = len(buf)//4*4
+        arr = np.frombuffer(buf[:n], dtype=np.float32)
+        for i in np.nonzero((arr > 104.9) & (arr < 105.1))[0]:
+            out.add(start + i*4)
+    os.close(mem)
+    return out
+
+def _read_f32(mem, addr):
+    try:
+        return np.frombuffer(os.pread(mem, 4, addr), dtype=np.float32)[0]
+    except OSError:
         return None
+
+def resolve_addrs(pid):
+    """scan for (x,y) pairs: y stays 100..110 while x sawtooths. Returns (xaddr,yaddr).
+    Memory-light streaming version: holds no full-heap snapshots (the game is
+    ~560MB rw and the previous 8-snapshot design OOMed under beam-farm load)."""
+    # pass 1: collect y~105 candidates across 3 short windows — a grounded y must
+    # appear in at least one early window (spawn/death pauses guarantee it).
+    cands = set()
+    for _ in range(3):
+        cands |= _scan_y_candidates(pid)
+        time.sleep(0.45)
+    cands = sorted(cands)
+    # pass 2: track x=addr-4 across 8 polls — keep pairs whose x rises and resets.
+    mem = os.open(f'/proc/{pid}/mem', os.O_RDONLY)
+    xs = {a: [] for a in cands}
+    for _ in range(8):
+        for a in cands:
+            xs[a].append(_read_f32(mem, a - 4))
+        time.sleep(0.45)
     candidates = []
-    for ya in common:
-        xa = ya - 4
-        vs = [val_at(snaps[k], xa) for k in range(8)]
+    for ya in cands:
+        vs = xs[ya]
         if any(v is None for v in vs): continue
         if all(1.0 <= v <= 30000 for v in vs):
             inc = sum(1 for a,b in zip(vs,vs[1:]) if b > a + 50)
             rst = sum(1 for a,b in zip(vs,vs[1:]) if b < a - 50)
             if inc >= 2 and rst >= 1:
-                candidates.append((xa, ya))
+                candidates.append((ya - 4, ya))
     if not candidates:
+        os.close(mem)
         return None, None
-    # verify by LIVE update rate: physics/node copies change at frame rate while
-    # the player moves; stale mirrors (1Hz) are useless for tick-accurate replay.
-    mem = os.open(f'/proc/{pid}/mem', os.O_RDONLY)
     def live_rate(xa):
         vals = []
         for _ in range(20):
-            try:
-                vals.append(np.frombuffer(os.pread(mem, 4, xa), dtype=np.float32)[0])
-            except OSError:
-                return -1
+            v = _read_f32(mem, xa)
+            if v is None: return -1
+            vals.append(v)
             time.sleep(0.025)
         return len(set(round(v, 2) for v in vals))
     scored = [(live_rate(xa), xa, ya) for xa, ya in candidates[:8]]
