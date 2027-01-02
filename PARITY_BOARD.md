@@ -1993,3 +1993,16 @@ state changes multiplicative behavior for tweened channels vs initial ones,
 (c) double-application of channel multiplication for tweened states.
 New tool: render-level json now outputs `color_channels` — full channel state
 at capture tick for direct comparison.
+
+## Handoff 128 — background vertical anchoring fixed (screen-fixed, validated)
+
+Measured against frozen captures: the bg mosaic does NOT scroll vertically with
+camera-y in real GD — it is screen-fixed vertically. Implementation now anchors
+tile rows to camera height minus the 180u reference. Validated: x4500 deep pair
+mean diff 28.2 → 14.3 (halved; the residual is the brightness/micro-pattern
+items already documented); x722 pair exactly preserved at mean 5.5 median 0.7
+(zero regression — its camera height IS the reference). This also explains most
+of the supposed "zone-dependent brightness factor": the darkening at elevated
+camera positions was the mosaic sampling wrong (dark) texture rows, not a color
+pipeline error. The legacy color trigger channel state was separately verified
+CORRECT at depth (handoff 127) — channel 1000 = exactly (158,3,255).

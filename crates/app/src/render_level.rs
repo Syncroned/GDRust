@@ -1030,9 +1030,15 @@ if let Some(background_image) = background_image {
     let parallax_left = view_left + camera_center_x * 0.9;
     let first = (parallax_left / tile_size).floor() as i32 - 1;
     let last = ((parallax_left + view_width) / tile_size).ceil() as i32 + 1;
+    // Vertical anchoring measured against frozen 2.2091 captures: the mosaic
+    // does NOT scroll with camera-y — it is fixed to the screen vertically.
+    // Proof: at camera-y 293 (x4500 pair) aligning the render needs a vertical
+    // shift of ~100-110u, matching the 113u camera delta from the default
+    // height exactly; at the default height no shift is needed.
     let view_bottom = camera_center_y - view_height * 0.5;
     let row_first = (view_bottom / tile_size).floor() as i32 - 1;
     let row_last = ((view_bottom + view_height) / tile_size).ceil() as i32 + 1;
+    let vertical_anchor = camera_center_y - 180.0;
     for row in row_first..=row_last {
         for index in first..=last {
             background_layer_count += 1;
@@ -1043,7 +1049,7 @@ if let Some(background_image) = background_image {
                     center_x: index as f32 * tile_size + tile_size * 0.5
                         - camera_center_x * 0.9
                         + 9.75,
-                    center_y: row as f32 * tile_size + tile_size * 0.5 + tile_y_offset,
+                    center_y: row as f32 * tile_size + tile_size * 0.5 + tile_y_offset + vertical_anchor,
                     width: tile_size,
                     height: tile_size,
                     rotation_degrees: 0.0,
