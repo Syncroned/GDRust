@@ -2764,3 +2764,30 @@ FINDINGS (banked for continuation):
   default; GDRT_GLOW_ALPHA env var exists for experiments.
 - x1600 negative diff: mean 13.6 median 1.0 — spike glow is the dominant
   remaining object-class error there; pillars/spikes/chain-dots aligned.
+
+## Handoff 173 — corridor fuzzing results + logging replay instrument
+- corridor_fuzz on cf entrance: instantly beat the beam (x17007 vs x16879) then
+  flat for 860+ rounds. Geometry decode: ascending saw staircase with diagonal
+  spine saws at half-step offsets ((16953,31),(16983,61),(17013,91),(17043,121),
+  (17073,151)) — x17007 death = spine saw at x17013 y91. The channel zigzags
+  around the spine; passing needs a coordinated multi-input weave that random
+  mutation cannot compose. Same shape of wall as xs/hf/em: razor valleys.
+- xs maze decode: rows at y94 / y218-232 / y308-326, ball death y201 = middle
+  row underside at corridor entry. Waypoint beam launched through corridor gaps.
+- NEW INSTRUMENT tools/replay_log.py: position-triggered replay with per-frame
+  (x,y) jsonl logging + auto-restart loop. Designed for tick-level ship-corridor
+  trajectory comparison sim-vs-binary (the razor-valley-falsification experiment:
+  if sim and binary diverge before death with identical inputs, physics gap is
+  localized; if they die identically, valley is genuinely razor).
+- Load note: corridor_fuzz spawns an 8-process pool each; multiple fuzzers +
+  beams + wine saturated the box to load ~90 (8 cores). Triaged: killed xs fuzzer
+  (negative value — window deletion regressed below beam), duplicate fd beams,
+  plateaued gd beam. Watch load before launching more.
+- PARTICLE DENSITY INVERTED FINDING: at x6500 (cube zone) sim shows 20262
+  yellowish particle pixels vs real 0 — but real drag particles are near-white
+  (255,255,228) so the filter excluded them. Measurement invalid; density tune
+  parked pending proper methodology. x6500 crop also showed sim cube absent from
+  the band — either camera-y error or timeline offset, unresolved.
+- Ball color decode parked: mint-green at x1600 can't come from alpha-blending
+  yellow over violet (green channel 255 exceeds both sources) — genuine channel
+  tinting; needs the color-trigger timeline decode.
