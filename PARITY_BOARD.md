@@ -2158,3 +2158,20 @@ predicts edge alpha also halves — observed edge 157,151,240 IS consistent — 
 single uniform 0.5 object alpha is actually the simplest consistent theory).
 ALSO this segment: bg mosaic vertical ramp validated approximately correct (profile
 comparison); beams relaunched on bp/em/hf/toe2 after iteration-cap exits.
+
+## Handoff 139 — spike alpha-0.5 shipped; sweep scorecard
+
+Spike base alpha 0.5 landed (validated: interior pixel-exact at x722, spike zone
+diff 42→31.7, apex edge within ~15 units via existing additive glow). Remaining
+diff decomposition post-fix — x722 mean 5.94 (hotspots: player-cube real-only
+r2c2 26.3, underground factor r3c0/c7 ~0.72x); x4500 mean 14.56 median 3.33
+(dominated by real-only player cube+trail and pad/interactive objects absent in
+composition renders); x5500 mean 15.31 median 3.33.
+OPEN measured factors: underground region renders ~1.35-1.4x too bright in sim
+at ALL depths (uniform factor — ground channel 1001 resolution or compositing
+factor, real effective ~(13,11,142) vs sim (18,15,197)-ish); block/decoration
+classes not yet alpha-audited (no bright reference pixels in SM captures).
+Mosaic micro-edge noise ~4/pixel is the irreducible floor for now.
+NEXT: physics slope port (stages in RESEARCH.md ~line 782) OR continue object-
+class alpha audits per class. Deep refs: deepy_{4500,5500,6500,7800,8800}.png
+all still valid frozen pairs.
