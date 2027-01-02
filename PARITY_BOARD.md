@@ -2359,3 +2359,20 @@ small residuals) — slopes are not the completion blocker.
   (IDA-heavy, multi-hour, documented not done).
 - Gridline detail: real cell interiors show vertical brightness variation within cells
   that sim renders flat — same black-overlay alpha question, one root cause.
+
+## handoff 153 — teleport captures are INVALID for color validation (important methodology)
+- Direct evidence: freeze-captured x7450 shows bright blue bg, but SM has legacy color
+  triggers at x7365 (id29 rgb(0,4,4) dur2, id30 rgb(0,24,25)) — natural play at x7450 is
+  mid-tween toward dark teal, never bright blue. Teleporting past triggers does NOT fire
+  them in the real game. Legacy trigger ids 29/30 ARE implemented in the sim runtime
+  (channels 1000/1001, verified in scene.rs) — the sim purple at x7450 is plausible-correct.
+- CONSEQUENCE: freeze/pin teleport captures may only be used for geometry/texture-detail
+  comparison in zones sharing the initial color state — never for color validation.
+  The validated deepy captures (x4500-8800) were natural-replay captures — those are sound.
+- CORRECT capture method for deep positions: replay the validated completion chain in the
+  real game (tools/replay_real_game.py) — natural trigger progression + freezes. This
+  doubles as end-to-end physics validation (if the 70-press chain survives in real GD,
+  physics parity is empirically demonstrated for the entire input sequence).
+- x/y memory-write teleport itself WORKS (verified: writes hold, deaths are velocity-
+  buildup-through-hazards during pin gaps + hazard interception on landing, not engine
+  failure). Scanner validate: y-write readback test in tools/freeze_capture.py flow.
