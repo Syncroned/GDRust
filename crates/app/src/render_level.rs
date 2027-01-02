@@ -443,17 +443,18 @@ for tick in 1..=ticks {
         ..follow_camera
     }
     .update_with_dt(&player_state, &mut camera, 1.0 / 240.0);
-    // Composition captures (--camera-x) sweep the trigger-activation x toward
-    // the target over the first half of the simulation so position-triggered
-    // color/BG tweens fire in level order and settle before the capture, even
+    // Composition captures advance trigger activation along the ideal player
+    // timeline (spawn x plus the live forward speed times elapsed ticks), so
+    // position-triggered color/BG tweens fire at the same tick they would in
+    // gameplay and in-progress tweens show their true intermediate state, even
     // though the physics player dies early without input.
-    let trigger_x = if let Some(target) = camera_x {
-        let sweep_ticks = (ticks / 2).max(1) as f64;
-        let progress = (tick as f64 / sweep_ticks).min(1.0);
-        player_state.x.min(15.0) + (target - 15.0) * progress
+    let forward_speed = if player_state.velocity_x > 1.0 {
+        player_state.velocity_x
     } else {
-        player_state.x
+        311.5801048278809
     };
+    let timeline_x = 15.0 + forward_speed * tick as f64 / 240.0;
+    let trigger_x = player_state.x.max(timeline_x);
     trigger_runtime.advance_with_player_input(
         trigger_x,
         player_state.y,
