@@ -2600,3 +2600,16 @@ and proven against the real binary:
   * yellow orbs/dots near ship-corridor grid portals missing at x8800
 - cf wall decoded: ceiling-saw corridor kills ceiling-sliding ship — precision descent
   timing, not physics. Beams grinding on corrected physics.
+
+## Handoff 164 — x8800/x6500 object-level findings (2027-01-02)
+
+- x6500 spike region: positions verified (objects present at same world coords);
+  residual diff is coverage detail — real spikes show cream-white (255,255,215)
+  gradient tops fading to black bases, sim's bright coverage extends differently.
+  Spike compositing in non-blue zones needs per-zone verification.
+- x8800 ship corridor: hanging yellow orb under the x9045 square-stack is NOT a ring
+  object (no id36/84/141/1022 in x8000-11000) — it's a composite child or
+  hanging-ball decoration class not yet rendered. Yellow dot decorations also
+  missing — likely a decoration object class gap.
+- x8800 comparison weak (median 12.7) partly because ship-corridor camera model
+  differs (elevated view) — needs ship-mode camera-y derivation.
