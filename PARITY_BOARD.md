@@ -2136,3 +2136,25 @@ hue-correct dark red-pink instead of white. IMPORTANT METHODOLOGY UNLOCK:
 docs_ref/ contains the full decompiled game (gd-ida-decomp.cpp, GameObject_decomp,
 BGL.cpp, BaseGameLayer.cpp) — authoritative answers to compositing questions
 should be mined there FIRST before youtube/pixel forensics.
+
+## Handoff 138 — spike alpha-0.5 mystery measured, mechanism OPEN
+
+MEASURED FACTS (frozen real 2.2091 frames): spike interiors render semi-transparent —
+at x722 interior is EXACTLY bg×0.5 in every channel (27,21,110 vs bg 52,42,214) with
+the mosaic seam visibly continuing through the interior; at x4500 ratio ~0.43. White
+edge core maxes ~(157,151,240) consistent with alpha-0.5 white over violet bg. The
+texture itself is opaque black interior (alpha 255, rgb 0). Ground-line pixels DO hit
+full white 255 — so 0.5 is object-class-specific, not a global pipeline factor.
+Sim currently renders opaque black (faithful texture compositing).
+REJECTED hypotheses: texture alpha (255 opaque), additive blending (would not darken),
+premultiplication double-count (no effect at alpha 255), channel opacity in legacy
+kS31-37 (all white, no key 7). OPEN candidates: per-object-class opacityMod in
+customObjectSetup (the giant nested-if in GameObject_decomp.cpp lines 2200-5600 —
+unexplored for id 8), detail/color-sprite compositing splitting edge/interior into
+separately-tinted sprites. NEXT: mine the x64 decomp body of customObjectSetup for
+objectID 0x8 branch; verify whether edge and interior are separate sprites in real
+(the edge stays bright while interior is dim — single-sprite uniform alpha 0.5
+predicts edge alpha also halves — observed edge 157,151,240 IS consistent — so a
+single uniform 0.5 object alpha is actually the simplest consistent theory).
+ALSO this segment: bg mosaic vertical ramp validated approximately correct (profile
+comparison); beams relaunched on bp/em/hf/toe2 after iteration-cap exits.
