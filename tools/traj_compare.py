@@ -32,27 +32,27 @@ def sim_y_at(x):
     f = (x - x0) / (x1 - x0)
     return sy[i-1] * (1-f) + sy[i] * f
 
-best = None
+# aggregate ALL runs: median dy per 250u x-bin; samples within 80u of a run's
+# death point are excluded (death-spiral pollution)
+XOFF = 17.6
+bins = {}
+ndead = 0
 for r, pts in sorted(runs.items()):
     if want_run and r != want_run: continue
+    if len(pts) < 20: continue
     mx = max(p[0] for p in pts)
-    if best is None or mx > best[0]:
-        best = (mx, r, pts)
-
-if best is None:
-    print('no runs'); sys.exit()
-mx, r, pts = best
-print(f'run{r}: {len(pts)} samples, max_x {mx:.0f}')
-# divergence profile in 500-wide x bins
-XOFF = 17.6  # mem-x behind sim/level x
-bins = {}
-for x, y in pts:
-    lx = x + XOFF  # convert mem-x to level-x
-    if lx < 100 or lx > mx: continue
-    b = int(lx // 500) * 500
-    d = y - sim_y_at(lx)
-    bins.setdefault(b, []).append(d)
-print('xbin  n  mean_dy  maxabs_dy')
+    for x, y in pts:
+        lx = x + XOFF
+        if lx < 100: continue
+        if x > mx - 80:  # near-death samples excluded
+            ndead += 1; continue
+        b = int(lx // 250) * 250
+        bins.setdefault(b, []).append(y - sim_y_at(lx))
+print(f'{len(runs)} runs aggregated, {ndead} death-near samples excluded')
+print('xbin  n  median_dy  mean_dy  p90abs')
 for b in sorted(bins):
-    ds = bins[b]
-    print(f'{b:6d} {len(ds):4d} {sum(ds)/len(ds):+8.2f} {max(abs(v) for v in ds):8.2f}')
+    ds = sorted(bins[b])
+    med = ds[len(ds)//2]
+    mean = sum(ds)/len(ds)
+    p90 = sorted(abs(v) for v in ds)[int(len(ds)*0.9)]
+    print(f'{b:6d} {len(ds):4d} {med:+9.2f} {mean:+8.2f} {p90:8.2f}')
