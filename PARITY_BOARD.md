@@ -2026,3 +2026,19 @@ there a separate opaque backing sprite? ALSO captured direct evidence of the
 cyan anomaly: a (0,255,255) pixel inside the real spike edge — the white edge
 is cyan-tinted in places, consistent with player-color-2 involvement in spike
 edge coloring.
+
+## Handoff 130 — spike compositing model resolved (channel question remains)
+
+Texture archaeology: spike_01 interior is NOT black in the texture — high-alpha
+interior pixels are rgb(151) gray, edges white. Pure-black real interiors +
+bright glowing edges therefore imply the GD compositing model: base sprite
+multiplied by a near-black/dark object color channel, with the bright edges
+provided by the ADDITIVE glow sprite in a different (bright) channel — the
+classic GD black-spike-with-neon-edge look. Sim currently tints the base with
+channel 1004 which resolves WHITE at depth in SM — wrong source. No channel in
+the sim state is black at x4500 (introspection printed them all), so either
+(a) spikes resolve to a channel the sim mistints (candidate 1001 dark purple),
+or (b) the object color channel state itself is wrong at depth. NEXT ACTION:
+determine the true object-color channel for legacy levels (probably channel 1
+or a legacy obj channel with its own trigger lineage), verify against the black
+block bodies in the same frames — blocks are also black-bodied in real.
