@@ -2303,3 +2303,21 @@ approach states or beam diversity collapse — needs the fitness to reward
 waypoint-approach more aggressively or waypoint repositioning after decode.
 Slope physics note: all slope oracle tests GREEN (3 ignored with documented
 small residuals) — slopes are not the completion blocker.
+
+## handoff 150 — spike compositing RESOLVED quantitatively, glow intensity fitted
+- **Spike model finalized with hard evidence** (do not churn again): uniform 0.5 object
+  alpha ON TOP of the texture's own vertical alpha gradient. Proof scan (frozen-722,
+  wy110 mid-spike): real interior brightness/bg = 0.53 where texture is opaque; white
+  edge core peaks at rgb-sum 533 = exactly 0.5-alpha white over violet bg. Texture-only
+  rendering (no 0.5) leaves interiors pure black — visibly wrong. The 0.5 WITH gradient
+  reproduces both. Interior validation: sim 154 (noglow) vs real ~165-198.
+- **Glow intensity fitted to 0.3** (now the default): reproduces both the hollow-interior
+  contribution (real adds ~26 over base) and the outer-halo rise profile. Mechanism
+  unknown — possibly object-opacity propagation to glow. x722 mean 5.96→5.73,
+  x4500 mean 12.61→12.33, median 0.0 held. 348 tests green.
+- **Texture facts**: spike_01 interior alpha varies 255 (apex) → 64 (base) in ALL sheet
+  variants; glow texture is hollow (center alpha 0) white rgb everywhere — additive
+  pipeline is mathematically correct (SrcAlpha/One), no blending bug.
+- **wp-beam gradient fix validated**: continuous approach gradient (replacing flat-200)
+  got deadlocked crossing both waypoints within 6 iterations (dist 0.0, x3357 threading).
+  xs advanced x20787→20869. All 6 wp beams relaunched with the fix.

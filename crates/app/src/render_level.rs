@@ -996,11 +996,14 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         );
                     }
                     if part.role == "base" && part.texture_name.starts_with("spike_") {
-                        // Frozen real-2.2091 frame measurements (x722/x4500 pairs): the
-                        // real game renders spike base sprites at ~0.5 effective opacity —
-                        // interiors measure exactly bg*0.5 uniform, apex edges reach only
-                        // ~239 even before glow. A uniform 0.5 object alpha plus the
-                        // additive glow sprite reproduces both exactly.
+                        // VALIDATED two-layer model (frozen-722 quantitative scan, wy110
+                        // mid-spike): real interior brightness/bg = 0.53 even where the
+                        // texture is opaque — a uniform ~0.5 object alpha on top of the
+                        // texture's own vertical alpha gradient. Cross-check: the white
+                        // edge outline peaks at rgb-sum 533 in real, exactly matching
+                        // 0.5-alpha white over the violet bg (no additive contribution at
+                        // the edge core). Do NOT remove this again — texture-only renders
+                        // interiors pure black where real shows translucent violet.
                         tint[3] *= std::env::var("GDRT_BASE_ALPHA")
                             .ok()
                             .and_then(|v| v.parse::<f32>().ok())
@@ -1010,10 +1013,15 @@ for (object, visual, z_order, main_depth, detail_depth, primary_channel, seconda
                         // gdplayer-reference semantics: the additive glow sprite renders
                         // with the unmodified channel rgba — the softness lives in the
                         // glow texture itself, not in a global intensity factor.
+                        // Empirically fitted against frozen real-2.2091 scans: 0.3
+                        // reproduces both the hollow-interior contribution (real ~26
+                        // vs base ~154) and the outer-halo rise profile at spike edges.
+                        // 1.0 over-floods interiors ~5x; exact mechanism unknown
+                        // (possibly object-opacity propagation to glow in the original).
                         let la = std::env::var("GDRT_GLOW_ALPHA")
                             .ok()
                             .and_then(|v| v.parse::<f32>().ok())
-                            .unwrap_or(1.0);
+                            .unwrap_or(0.3);
                         tint[3] *= la;
                         tint[0] *= la;
                         tint[1] *= la;
